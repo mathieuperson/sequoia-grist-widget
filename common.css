@@ -708,8 +708,8 @@ body {
 .count-muted { color: var(--text-muted); }
 
 /* ---------- Filtre à cases à cocher (menu déroulant) ---------- */
-/* Partagé : cifre-financement.html et pilotage.html l'utilisent via
-   createMultiSelect() / msFilterMarkup() de common.js. */
+/* Partagé : l'Espace (filtres de Projets et de CIFRE, champs multiples du
+   formulaire) l'utilise via createMultiSelect() / msFilterMarkup() de common.js. */
 .ms-filter { position: relative; }
 .ms-filter-btn {
   font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--border);

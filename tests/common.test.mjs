@@ -186,7 +186,7 @@ async function testFieldSaverCollapsesSameField() {
 await testFieldSaverIndependence();
 await testFieldSaverCollapsesSameField();
 
-// ---- Cross-table helpers (crm.html reads/writes tables it isn't mapped on) ----
+// ---- Cross-table helpers (l'Espace lit et écrit des tables sur lesquelles il n'est pas mappé) ----
 const x = (() => {
   const sb = { console, window: {}, document: undefined };
   vm.createContext(sb);
