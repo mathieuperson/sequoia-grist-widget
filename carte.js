@@ -1,0 +1,97 @@
+// Logique de l'onglet « Carte » d'espace.html : les structures sur une carte.
+//
+// Reprend de cartographie.html la lecture des coordonnées (colonnes
+// retrouvées par leur nom, virgule décimale acceptée, 0/0 et valeurs hors
+// bornes écartés) et y ajoute le filtrage sur les structures déjà
+// normalisées par l'Espace. Leaflet, lui, reste dans espace.html.
+//
+// Fonctions pures uniquement — ni `grist`, ni DOM, ni Leaflet —, couvertes
+// par tests/carte.test.mjs. Chargé après common.js (`normalizeKey`).
+
+const CARTE_LAT = ['latitude', 'Latitude', 'lat', 'geo_latitude', 'lat_wgs84'];
+const CARTE_LON = ['longitude', 'Longitude', 'lon', 'lng', 'long', 'geo_longitude', 'lon_wgs84'];
+
+// La Bretagne, quand rien n'est encore placé.
+const CARTE_CENTRE_DEFAUT = [48.1, -2.8];
+const CARTE_ZOOM_DEFAUT = 7;
+
+// Une coordonnée peut être un nombre ou un texte à virgule décimale (« 48,11 »).
+function versNombre(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  const t = v.trim().replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Les colonnes latitude / longitude parmi `colIds`, d'abord par nom exact,
+// puis sans tenir compte de la casse ni des accents.
+function colonnesGeo(colIds) {
+  const ids = colIds || [];
+  const trouver = (candidats) => candidats.find(c => ids.includes(c))
+    || ids.find(id => candidats.some(c => normalizeKey(id) === normalizeKey(c))) || null;
+  return { lat: trouver(CARTE_LAT), lon: trouver(CARTE_LON) };
+}
+
+// [lat, lon] si le point est plaçable, sinon null. 0/0 est presque toujours
+// une cellule vide convertie en nombre, pas un point dans le golfe de Guinée.
+function coordonnees(lat, lon) {
+  const a = versNombre(lat), b = versNombre(lon);
+  if (a === null || b === null) return null;
+  if (a < -90 || a > 90 || b < -180 || b > 180) return null;
+  if (a === 0 && b === 0) return null;
+  return [a, b];
+}
+
+// Le filtre de l'onglet sur les structures de l'Espace (`name`, `type`,
+// `piliers`, `isTeam`, `isProspect`) :
+//   - filtre : 'tous' | 'partenaires' (ni prospect ni équipe) | 'prospects' | 'equipes'
+//   - type : type d'acteur exact, '' pour tous
+//   - pilier : un pilier SequoIA, '' pour tous
+//   - q : recherche dans le nom
+function filtrerCarte(structures, f) {
+  const o = f || {};
+  const q = normalizeKey(o.q || '');
+  return (structures || []).filter(s => {
+    if (o.filtre === 'partenaires' && (s.isProspect || s.isTeam)) return false;
+    if (o.filtre === 'prospects' && !s.isProspect) return false;
+    if (o.filtre === 'equipes' && !s.isTeam) return false;
+    if (o.type && s.type !== o.type) return false;
+    if (o.pilier && !(s.piliers || []).includes(o.pilier)) return false;
+    if (q && !normalizeKey(s.name).includes(q)) return false;
+    return true;
+  });
+}
+
+// Sépare ce qui se place de ce qui manque. `coordsDe(s)` rend [lat, lon] ou null.
+function placer(structures, coordsDe) {
+  const places = [], sansCoords = [];
+  (structures || []).forEach(s => {
+    const c = coordsDe(s);
+    if (c) places.push({ s, coords: c }); else sansCoords.push(s);
+  });
+  return { places, sansCoords };
+}
+
+// L'emprise des points [[sud, ouest], [nord, est]], ou null s'il n'y en a pas.
+function emprise(points) {
+  if (!points || !points.length) return null;
+  let s = 90, o = 180, n = -90, e = -180;
+  points.forEach(([lat, lon]) => { s = Math.min(s, lat); n = Math.max(n, lat); o = Math.min(o, lon); e = Math.max(e, lon); });
+  return [[s, o], [n, e]];
+}
+
+// Une signature des filtres : la carte se recadre quand elle change, et garde
+// sinon le zoom choisi à la main (un nouveau rendu ne doit pas l'annuler).
+function signatureFiltres(f) {
+  const o = f || {};
+  return [o.filtre || '', o.type || '', o.pilier || '', normalizeKey(o.q || '')].join('|');
+}
+
+if (typeof window !== 'undefined') {
+  window.carte = {
+    CARTE_LAT, CARTE_LON, CARTE_CENTRE_DEFAUT, CARTE_ZOOM_DEFAUT,
+    versNombre, colonnesGeo, coordonnees, filtrerCarte, placer, emprise, signatureFiltres
+  };
+}

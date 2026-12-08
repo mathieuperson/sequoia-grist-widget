@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261113e">
+<link rel="stylesheet" href="./common.css?v=20261208">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261113e"></script>
-<script src="./pilotage.js?v=20261113e"></script>
-<script src="./espace.js?v=20261113e"></script>
-<script src="./finance.js?v=20261113e"></script>
+<script src="./common.js?v=20261208"></script>
+<script src="./pilotage.js?v=20261208"></script>
+<script src="./espace.js?v=20261208"></script>
+<script src="./finance.js?v=20261208"></script>
+<script src="./carte.js?v=20261208"></script>
+<script src="./cifre.js?v=20261208"></script>
+<!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
+     ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
 <style>
 /* Une application à onglets, dans la charte de common.css : fond gris
@@ -517,6 +521,56 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .fi-info { grid-template-columns: repeat(3, 1fr); }
 .fi-plan { margin: 14px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }
 @media (max-width: 720px) { .fi-info { grid-template-columns: 1fr 1fr; } }
+/* ---------- Carte (structures géolocalisées, Leaflet) ---------- */
+.ca-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.ca-map-card { overflow: hidden; padding: 0; }
+.ca-map { height: calc(100vh - 150px); min-height: 420px; background: #e8eeeb; }
+.ca-side { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+.ca-side h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 600; }
+.ca-leg { display: flex; flex-direction: column; gap: 4px; }
+.ca-leg div { display: flex; align-items: center; gap: 8px; }
+.ca-leg i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ca-leg .n { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ca-missing { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
+.ca-missing button { text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text); }
+.ca-missing button:hover { background: var(--es-surface-2); }
+.ca-missing small { color: var(--text-muted); }
+.ca-pin { display: block; width: 20px; height: 20px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.ca-cluster { width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--sequoia-green); color: #fff; border: 3px solid var(--sequoia-green-light); font-size: 12px; font-weight: 600; }
+.ca-pop { min-width: 220px; font-family: inherit; }
+.ca-pop-head { display: flex; gap: 10px; align-items: center; }
+.ca-pop b { display: block; font-size: 14px; }
+.ca-pop small { color: var(--text-muted); font-size: 12px; }
+.ca-pop .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.ca-pop p { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ca-pop .acts { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.ca-pop .acts a { font-size: 12px; }
+.leaflet-popup-content-wrapper { border-radius: 10px; }
+
+/* ---------- CIFRE (financement des thèses) ---------- */
+.cf-warn { padding: 9px 12px; border: 1px solid #f3d8a8; background: #fff8eb; color: #7a4a06; border-radius: 9px; font-size: 12.5px; line-height: 1.45; }
+.cf-pivot td, .cf-pivot th { white-space: nowrap; }
+.cf-pivot th { cursor: default; }
+.cf-pivot tbody tr { cursor: default; }
+.cf-pivot td.etab { font-weight: 600; vertical-align: top; background: var(--card-bg); }
+.cf-pivot th.an { text-align: center; border-left: 1px solid var(--es-sep); cursor: default; }
+.cf-pivot td.an1 { border-left: 1px solid var(--es-sep); }
+.cf-pivot tfoot td { font-weight: 650; border-top: 2px solid var(--border); border-bottom: 0; }
+.cf-chart { padding: 8px 16px 16px; }
+.cf-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-muted); padding: 0 16px 14px; }
+.cf-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.cf-bar:hover { opacity: .8; }
+.cf-reglages { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; padding: 14px 16px; align-items: end; }
+.cf-reglages label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+.cf-reglages input { height: 32px; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; }
+.cf-reglages .note { grid-column: 1 / -1; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+@media (max-width: 900px) {
+  .ca-layout { grid-template-columns: 1fr; }
+  .ca-map { height: 60vh; }
+}
+
 @media (max-width: 720px) {
   .es-tabs { margin-left: 0; width: 100%; }
   .es-hero h1 { font-size: 24px; }
@@ -542,8 +596,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       <button class="es-tab" data-vue="dashboard" type="button">Tableau de bord</button>
       <button class="es-tab" data-vue="projets" type="button">Projets</button>
       <button class="es-tab" data-vue="partenaires" type="button">Partenaires</button>
+      <button class="es-tab" data-vue="carte" type="button">Carte</button>
       <button class="es-tab" data-vue="contacts" type="button">Contacts</button>
       <button class="es-tab" data-vue="actions" type="button">Actions</button>
+      <button class="es-tab" data-vue="cifre" type="button">CIFRE</button>
       <button class="es-tab" data-vue="finance" type="button">Finance</button>
     </nav>
     <div id="pop-host"></div>
@@ -558,6 +614,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   'use strict';
   const H = escapeHtml;
   const E = window.espace;
+  const KC = window.carte;
+  const CF = window.cifre;
   const txt = (v) => (v === null || v === undefined) ? '' : String(formatValue(v)).trim();
   const nowTs = () => Math.floor(Date.now() / 1000);
   // Une ChoiceList arrive en ['L', …] : une pastille par valeur.
@@ -660,6 +718,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     contacts: { q: '', mode: 'tableau', tri: 'nom', asc: true },
     actions: { q: '', mode: 'kanban', miennes: false, faites: false, mois: null },
     finance: { sous: 'synthese', exercice: null, pfi: '', q: '', statut: '', categorie: '', affect: '', nouvelle: false },
+    // vue : centre et zoom laissés par l'utilisateur ; sig : les filtres pour lesquels ils valent.
+    carte: { q: '', filtre: 'tous', type: '', pilier: '', vue: null, sig: null },
+    cifre: { mode: 'tableau', universite: '', entreprise: '', laboratoire: '', annee: '', groupe: 'aucun', mesure: 'montant', reglages: false },
     sheet: null // { kind, id, tab }
   };
 
@@ -749,12 +810,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       try {
         const data = await fetchTableCached(structTableId);
         colsStructure = resoudreColsStructure(dataColumns(data), data);
+        colsGeo = KC.colonnesGeo(dataColumns(data));
         structures = recordsFromTableData(data);
       }
       catch (err) { console.error('Structures illisibles', err); }
     }
     D = construire(structures);
     await chargerFinance(force);
+    await chargerTheses(force);
   }
 
   // ---------------------------------------------------------------------
@@ -799,6 +862,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     RechercheStructure: ['recherche_structure', 'RechercheStructure']
   };
   let colsStructure = {};
+  let colsGeo = { lat: null, lon: null }; // latitude / longitude de la table Structures (onglet Carte)
   function resoudreColsStructure(ids, data) {
     const devinees = resolveColumns(ids, STRUCT_ROLES);
     const out = {};
@@ -834,7 +898,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         isTeam: !!(txt(sf(s, 'RechercheEquipeLabo')) || txt(sf(s, 'RechercheEquipeActivite'))),
         // « Laboratoire », « Équipe », « Institut »… : ce que la structure est dans la recherche.
         roleRecherche: normalizeKey(txt(sf(s, 'RechercheStructure'))),
-        isProspect: normalizeKey(categorie).includes('prospect')
+        isProspect: normalizeKey(categorie).includes('prospect'),
+        coords: colsGeo.lat && colsGeo.lon ? KC.coordonnees(s[colsGeo.lat], s[colsGeo.lon]) : null
       };
     });
     const sById = new Map(structures.map(s => [s.id, s]));
@@ -2294,6 +2359,307 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
 
   // ---------------------------------------------------------------------
+  // Vue : carte (structures géolocalisées)
+  // ---------------------------------------------------------------------
+  // Coordonnées lues dans la table Structures (colonnes latitude / longitude,
+  // retrouvées par leur nom). Leaflet est chargé à la première ouverture de
+  // l'onglet ; la carte est reconstruite à chaque rendu — le rendu remplace
+  // tout le contenu —, en gardant le cadrage choisi tant que les filtres ne
+  // changent pas.
+  let carteMap = null;
+  let leafletPromesse = null;
+
+  function chargerLeaflet() {
+    if (window.L && window.L.markerClusterGroup) return Promise.resolve();
+    if (leafletPromesse) return leafletPromesse;
+    ['vendor/leaflet.css', 'vendor/MarkerCluster.css'].forEach(href => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href;
+      document.head.appendChild(l);
+    });
+    const script = (src) => new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = () => ko(new Error('Chargement impossible : ' + src));
+      document.head.appendChild(s);
+    });
+    leafletPromesse = script('vendor/leaflet.js').then(() => script('vendor/leaflet.markercluster.js'))
+      .catch(err => { leafletPromesse = null; throw err; });
+    return leafletPromesse;
+  }
+
+  function libelleType(s) { return s.isTeam ? 'Équipe de recherche' : (s.type || 'Type non renseigné'); }
+
+  function popupCarte(s) {
+    const badges = s.piliers.map(v => '<span class="value-pill ' + pilierClass(v) + '">' + H(v) + '</span>').join('');
+    const sous = [libelleType(s), s.taille, s.isProspect ? 'Prospect' : ''].filter(Boolean).join(' · ');
+    return '<div class="ca-pop"><div class="ca-pop-head">' + logoStructure(s) + '<div><b>' + H(s.name) + '</b><small>' + H(sous) + '</small></div></div>' +
+      (badges ? '<div class="badges">' + badges + '</div>' : '') +
+      (s.description ? '<p>' + H(s.description) + '</p>' : '') +
+      '<div class="acts"><button type="button" class="es-btn primary" data-carte-fiche="' + s.id + '">Ouvrir la fiche</button>' +
+      (s.site ? '<a href="' + H(s.site) + '" target="_blank" rel="noopener">Site ↗</a>' : '') + '</div></div>';
+  }
+
+  function vueCarte() {
+    const f = ui.carte;
+    const types = Array.from(new Set(D.structures.map(s => s.type).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'fr'));
+    const piliers = Array.from(new Set(D.structures.flatMap(s => s.piliers))).sort((a, b) => a.localeCompare(b, 'fr'));
+    const liste = KC.filtrerCarte(D.structures, f);
+    const { places, sansCoords } = KC.placer(liste, s => s.coords);
+    const toolbar = '<div class="es-toolbar"><h1>Carte</h1>' +
+      '<input class="es-search" data-q="carte" placeholder="Rechercher une structure…" value="' + H(f.q) + '">' +
+      '<div class="es-seg">' + [['tous', 'Toutes'], ['partenaires', 'Partenaires'], ['prospects', 'Prospects'], ['equipes', 'Équipes']].map(([k, l]) =>
+        '<button type="button" data-set="carte.filtre" data-val="' + k + '" class="' + (f.filtre === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+      '<select class="es-select" data-set="carte.type" aria-label="Type d’acteur"><option value="">Tous les types</option>' +
+        types.map(t => '<option' + (t === f.type ? ' selected' : '') + '>' + H(t) + '</option>').join('') + '</select>' +
+      (piliers.length ? '<select class="es-select" data-set="carte.pilier" aria-label="Pilier SequoIA"><option value="">Tous les piliers</option>' +
+        piliers.map(p => '<option' + (p === f.pilier ? ' selected' : '') + '>' + H(p) + '</option>').join('') + '</select>' : '') +
+      '<span class="grow"></span><span class="es-count">' + places.length + ' sur la carte' +
+        (sansCoords.length ? ' · ' + sansCoords.length + ' sans coordonnées' : '') + '</span>' +
+      '<button type="button" class="es-btn" data-carte-recadrer>Recadrer</button></div>';
+    if (!colsGeo.lat || !colsGeo.lon) {
+      return '<div class="es-inner">' + toolbar + '<div class="es-card"><div class="es-empty">Colonnes de coordonnées introuvables dans la table des structures : ' +
+        'une latitude parmi ' + H(KC.CARTE_LAT.join(', ')) + ' et une longitude parmi ' + H(KC.CARTE_LON.join(', ')) + '.</div></div></div>';
+    }
+    // Légende : une ligne par type présent sur la carte, dans la couleur des pastilles.
+    const parType = new Map();
+    places.forEach(({ s }) => {
+      const k = libelleType(s);
+      if (!parType.has(k)) parType.set(k, { couleur: couleurStructure(s), n: 0 });
+      parType.get(k).n++;
+    });
+    const legende = Array.from(parType.entries()).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
+      '<div><i style="background:' + H(v.couleur) + '"></i><span>' + H(k) + '</span><span class="n">' + v.n + '</span></div>').join('');
+    const manquants = sansCoords.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(s =>
+      '<button type="button" data-sel-structure="' + s.id + '" title="Ouvrir la fiche pour compléter l’adresse">' + H(s.name) + ' <small>' + H(libelleType(s)) + '</small></button>').join('');
+    const cote = '<aside class="es-card ca-side"><div><h3>Légende</h3><div class="ca-leg">' + (legende || '<span class="es-count">Aucune structure placée.</span>') + '</div></div>' +
+      (sansCoords.length ? '<div><h3>Sans coordonnées (' + sansCoords.length + ')</h3><div class="ca-missing">' + manquants + '</div></div>' : '') + '</aside>';
+    return '<div class="es-inner">' + toolbar + '<div class="ca-layout"><div class="es-card ca-map-card"><div id="es-carte" class="ca-map" role="region" aria-label="Carte des structures"></div></div>' + cote + '</div></div>';
+  }
+
+  function demonterCarte() {
+    if (carteMap) { carteMap.remove(); carteMap = null; }
+  }
+
+  async function monterCarte() {
+    const el = $('es-carte');
+    if (!el) return;
+    try { await chargerLeaflet(); }
+    catch (err) {
+      console.error(err);
+      el.innerHTML = '<div class="es-empty">La carte n’a pas pu être chargée.</div>';
+      return;
+    }
+    // Un autre rendu a pu remplacer le conteneur pendant le chargement.
+    if (!el.isConnected) return;
+    demonterCarte();
+    const f = ui.carte;
+    const { places } = KC.placer(KC.filtrerCarte(D.structures, f), s => s.coords);
+    const map = L.map(el, { zoomControl: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const grappe = L.markerClusterGroup({
+      showCoverageOnHover: false, maxClusterRadius: 45,
+      iconCreateFunction: c => L.divIcon({ html: '<div class="ca-cluster">' + c.getChildCount() + '</div>', className: '', iconSize: [36, 36] })
+    });
+    places.forEach(({ s, coords }) => {
+      const m = L.marker(coords, {
+        title: s.name,
+        icon: L.divIcon({ className: '', html: '<span class="ca-pin" style="background:' + H(couleurStructure(s)) + '"></span>',
+          iconSize: [20, 20], iconAnchor: [10, 20], popupAnchor: [0, -18] })
+      });
+      m.bindPopup(() => popupCarte(s), { closeButton: true, maxWidth: 300 });
+      grappe.addLayer(m);
+    });
+    map.addLayer(grappe);
+    // Leaflet arrête la propagation des clics dans ses bulles : le bouton de
+    // la fiche est donc branché ici plutôt que par le gestionnaire global.
+    map.on('popupopen', (e) => {
+      const btn = e.popup.getElement().querySelector('[data-carte-fiche]');
+      if (btn) btn.addEventListener('click', () => voirStructure(Number(btn.dataset.carteFiche)));
+    });
+    const sig = KC.signatureFiltres(f);
+    const cadre = KC.emprise(places.map(p => p.coords));
+    if (f.vue && f.sig === sig) map.setView(f.vue.centre, f.vue.zoom);
+    else if (cadre) map.fitBounds(cadre, { padding: [30, 30], maxZoom: 12 });
+    else map.setView(KC.CARTE_CENTRE_DEFAUT, KC.CARTE_ZOOM_DEFAUT);
+    f.sig = sig;
+    map.on('moveend', () => { const c = map.getCenter(); f.vue = { centre: [c.lat, c.lng], zoom: map.getZoom() }; });
+    carteMap = map;
+    // La taille du conteneur n'est sûre qu'une fois la page mise en forme.
+    setTimeout(() => { if (carteMap === map) map.invalidateSize(); }, 0);
+  }
+
+  // ---------------------------------------------------------------------
+  // Vue : CIFRE (financement des thèses)
+  // ---------------------------------------------------------------------
+  // La table des thèses est lue par docApi, colonnes retrouvées par leur nom
+  // (cifre.js). Les paramètres de calcul (montants de la convention, durée)
+  // sont gardés dans les options du widget, comme dans cifre-financement.html.
+  let T = null; // { tableId, cols, theses, colonneFinancement }
+  let cifreCfg = Object.assign({}, CF.CIFRE_DEFAUTS);
+  let cifreCfgLu = false;
+  let cifrePivot = null; // le dernier pivot affiché, pour l'export
+
+  async function chargerTheses(force) {
+    if (!cifreCfgLu) {
+      cifreCfgLu = true;
+      try {
+        const v = await grist.getOption('cifreConfig');
+        if (v) cifreCfg = Object.assign({}, CF.CIFRE_DEFAUTS, typeof v === 'string' ? JSON.parse(v) : v);
+      } catch (err) { /* paramètres par défaut */ }
+    }
+    T = { tableId: null, cols: {}, theses: [], colonneFinancement: false };
+    for (const tableId of CF.CIFRE_TABLES) {
+      if (force) invalidateTableCache(tableId);
+      let data;
+      try { data = await fetchTableCached(tableId); } catch (err) { continue; }
+      const cols = resolveColumns(dataColumns(data), CF.CIFRE_ROLES);
+      // Le laboratoire est souvent une référence vers les structures : on affiche son nom.
+      let cibleLabo = null;
+      if (cols.Laboratoire) {
+        try {
+          const m = (await fetchColumnMeta(tableId)).find(x => x.id === cols.Laboratoire);
+          const r = m && /^Ref(?:List)?:(.+)$/.exec(m.type || '');
+          cibleLabo = r ? r[1] : null;
+        } catch (err) { /* lu comme du texte */ }
+      }
+      const val = (r, role) => (cols[role] ? r[cols[role]] : null);
+      const theses = recordsFromTableData(data).map(r => {
+        let labo = val(r, 'Laboratoire');
+        if (cibleLabo) {
+          const ids = refIdsFromValue(labo);
+          labo = cibleLabo === structTableId ? ids.map(nomS).join(', ') : ids.map(id => '#' + id).join(', ');
+        }
+        return {
+          id: r.id, Universite: val(r, 'Universite'), Entreprise: val(r, 'Entreprise'), DateDebut: val(r, 'DateDebut'),
+          EstCIFRE: val(r, 'EstCIFRE'), Laboratoire: labo, DureeAnnees: val(r, 'DureeAnnees'), MontantTotal: val(r, 'MontantTotal')
+        };
+      });
+      T = { tableId, cols, theses, colonneFinancement: !!cols.EstCIFRE };
+      return;
+    }
+  }
+
+  const CF_FILTRES = ['universite', 'entreprise', 'laboratoire', 'annee'];
+
+  function cifrePivotHtml(pv) {
+    if (!pv.groupList.length) return '<div class="es-card"><div class="es-empty">Aucune thèse CIFRE pour ces filtres.</div></div>';
+    const ys = pv.years;
+    const k = CF.formatKEuros;
+    const tete = '<thead><tr><th rowspan="2">Établissement</th><th rowspan="2">Entreprise</th><th rowspan="2" class="num">CIFRE</th><th rowspan="2" class="num">Montant total</th>' +
+      ys.map(y => '<th colspan="2" class="an">' + y + '</th>').join('') + '</tr><tr>' +
+      ys.map(() => '<th class="num an">Monétaire</th><th class="num">In-kind</th>').join('') + '</tr></thead>';
+    const corps = pv.groupList.map(g => g.rows.map((r, i) =>
+      '<tr>' + (i === 0 ? '<td class="etab" rowspan="' + g.rows.length + '">' + H(g.universite) + '</td>' : '') +
+      '<td>' + H(r.entreprise) + '</td><td class="num">' + r.nb + '</td><td class="num">' + H(k(r.montantTotal)) + '</td>' +
+      ys.map(y => { const c = r.parAnnee[y]; return '<td class="num an1">' + (c ? H(k(c.monetaire)) : '—') + '</td><td class="num">' + (c ? H(k(c.inKind)) : '—') + '</td>'; }).join('') +
+      '</tr>').join('')).join('');
+    const pied = '<tfoot><tr><td colspan="2">Total</td><td class="num">' + pv.totalNb + '</td><td class="num">' + H(k(pv.totalMontant)) + '</td>' +
+      ys.map(y => '<td class="num an1">' + H(k(pv.totauxAnnee[y].monetaire)) + '</td><td class="num">' + H(k(pv.totauxAnnee[y].inKind)) + '</td>').join('') + '</tr></tfoot>';
+    return '<div class="es-card es-table-wrap"><table class="es-table cf-pivot">' + tete + '<tbody>' + corps + '</tbody>' + pied + '</table></div>';
+  }
+
+  function cifreGraphiqueHtml(lignes, pv) {
+    const f = ui.cifre;
+    const ser = CF.seriesCifre(lignes, pv.years, f.groupe, f.mesure);
+    const fmt = f.mesure === 'montant' ? CF.formatKEuros : (v => String(Math.round(v)));
+    const svg = CF.svgBarres(pv.years.map(String), ser.series, { empile: ser.empile, formatValue: fmt, largeur: 1000, hauteur: 320,
+      titre: (f.mesure === 'montant' ? 'Montant CIFRE' : 'Thèses CIFRE actives') + ' par année' });
+    const legende = ser.series.length > 1 ? '<div class="cf-legend">' + ser.series.map(s => '<span><i style="background:' + H(s.color) + '"></i>' + H(s.label) + '</span>').join('') + '</div>' : '';
+    const groupes = [['aucun', 'Sans regroupement'], ['universite', 'Par établissement'], ['entreprise', 'Par entreprise'], ['laboratoire', 'Par laboratoire']];
+    const tete = '<div class="es-card-head"><h3>' + (f.mesure === 'montant' ? 'Montant par année' : 'Thèses actives par année') + '</h3><span class="aside" style="display:flex;gap:8px;align-items:center">' +
+      '<span class="es-seg">' + [['montant', 'Montant'], ['nombre', 'Nombre']].map(([v, l]) =>
+        '<button type="button" data-set="cifre.mesure" data-val="' + v + '" class="' + (f.mesure === v ? 'on' : '') + '">' + l + '</button>').join('') + '</span>' +
+      '<select class="es-select" data-set="cifre.groupe" aria-label="Regroupement">' + groupes.map(([v, l]) => '<option value="' + v + '"' + (f.groupe === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></span></div>';
+    const note = f.groupe !== 'aucun' ? '<div class="cf-legend">Les 6 catégories au plus gros montant sont affichées, les autres sont regroupées dans « Autres ».</div>' : '';
+    return '<div class="es-card">' + tete + '<div class="cf-chart">' + (svg || '<div class="es-empty">Rien à afficher pour ces filtres.</div>') + '</div>' + legende + note + '</div>';
+  }
+
+  function vueCifre() {
+    const f = ui.cifre;
+    if (!T || !T.tableId) {
+      return '<div class="es-inner"><div class="es-toolbar"><h1>CIFRE</h1></div><div class="es-card"><div class="es-empty">Aucune table de thèses dans le document (cherchée sous les noms ' +
+        H(CF.CIFRE_TABLES.join(', ')) + ').</div></div></div>';
+    }
+    const en = CF.enrichirTheses(T.theses, T.colonneFinancement, cifreCfg);
+    const vals = CF.valeursFiltres(en.lignes);
+    // Une valeur retenue qui a disparu (thèse modifiée) ne doit pas tout masquer.
+    CF_FILTRES.forEach(k => { if (f[k] && !vals[k].includes(f[k])) f[k] = ''; });
+    const lignes = CF.filtrerTheses(en.lignes, f);
+    const pv = CF.pivotCifre(lignes);
+    cifrePivot = pv;
+
+    const choix = (cle, libelle, tous) => '<select class="es-select" data-set="cifre.' + cle + '" aria-label="' + H(libelle) + '"><option value="">' + H(tous) + '</option>' +
+      vals[cle].map(v => '<option' + (v === f[cle] ? ' selected' : '') + '>' + H(v) + '</option>').join('') + '</select>';
+    const actifs = CF_FILTRES.some(k => f[k]);
+    const toolbar = '<div class="es-toolbar"><h1>CIFRE</h1>' +
+      choix('universite', 'Établissement', 'Tous les établissements') + choix('entreprise', 'Entreprise', 'Toutes les entreprises') +
+      choix('laboratoire', 'Laboratoire', 'Tous les laboratoires') + choix('annee', 'Année de début', 'Toutes les années') +
+      (actifs ? '<button type="button" class="es-btn" data-cifre-reset>Effacer les filtres</button>' : '') +
+      '<span class="grow"></span>' +
+      '<div class="es-seg">' + [['tableau', 'Tableau'], ['graphique', 'Graphique']].map(([k, l]) =>
+        '<button type="button" data-set="cifre.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+      '<button type="button" class="es-btn" data-cifre-export>Export CSV</button>' +
+      '<button type="button" class="es-btn" data-toggle="cifre.reglages" aria-expanded="' + f.reglages + '">Paramètres</button></div>';
+
+    // Ce que la table contient et ce qui est compté : la première chose à
+    // vérifier quand un total surprend.
+    const autres = en.exclues.reduce((n, e) => n + e[1], 0);
+    const diag = '<div class="es-count">' + T.theses.length + ' thèse' + (T.theses.length > 1 ? 's' : '') + ' dans la table ' + H(T.tableId) + ' · ' +
+      en.lignes.length + ' CIFRE' + (lignes.length !== en.lignes.length ? ' · ' + lignes.length + ' après filtres' : '') +
+      (autres ? ' · autres financements : ' + H(en.exclues.slice(0, 6).map(([v, n]) => v + ' (' + n + ')').join(', ')) + (en.exclues.length > 6 ? '…' : '') : '') + '</div>';
+    const avert = [];
+    if (!T.colonneFinancement) avert.push('Aucune colonne « type de financement » trouvée : toutes les thèses de la table sont comptées comme CIFRE.');
+    if (!T.cols.DateDebut) avert.push('Aucune colonne « date de début » trouvée : la répartition par année est vide.');
+    else if (pv.sansDate) avert.push(pv.sansDate + ' thèse' + (pv.sansDate > 1 ? 's' : '') + ' sans date de début : comptée' + (pv.sansDate > 1 ? 's' : '') + ' dans les totaux, absente' + (pv.sansDate > 1 ? 's' : '') + ' de la répartition par année.');
+
+    const kpi = (lbl, val, sub) => '<div class="es-card es-kpi"><div class="lbl">' + H(lbl) + '</div><div class="val">' + H(val) + '</div><div class="sub">' + H(sub || '') + '</div></div>';
+    const an = new Date().getFullYear();
+    const enCours = lignes.filter(l => l.parAnnee[an]).length;
+    const kpis = '<div class="es-kpis">' +
+      kpi('Thèses CIFRE', String(pv.totalNb), enCours + ' en cours en ' + an) +
+      kpi('Montant total', CF.formatKEuros(pv.totalMontant) || '0 k€', pv.totalNb ? CF.formatKEuros(pv.totalMontant / pv.totalNb) + ' par thèse en moyenne' : '') +
+      kpi('Établissements', String(pv.groupList.length), '') +
+      kpi('Entreprises', String(pv.nbEntreprises), 'partenaires des thèses') + '</div>';
+
+    const c = cifreCfg;
+    const reglages = f.reglages ? '<form class="es-card cf-reglages" data-cifre-reglages>' +
+      '<label>Salaire doctorant (€, monétaire)<input type="number" min="0" step="1000" name="doctorant" value="' + c.montantDoctorant + '"></label>' +
+      '<label>Contrat de recherche (€, monétaire)<input type="number" min="0" step="1000" name="contrat" value="' + c.montantContrat + '"></label>' +
+      '<label>Encadrement entreprise (€, in-kind)<input type="number" min="0" step="1000" name="encadrant" value="' + c.montantEncadrant + '"></label>' +
+      '<label>Durée par défaut (années)<input type="number" min="1" step="1" name="duree" value="' + c.dureeAnnees + '"></label>' +
+      '<div class="note">Valeurs de la convention CIFRE (200 k€ sur 3 ans : 120 k€ doctorant + 40 k€ contrat en monétaire, 40 k€ d’encadrement en in-kind), réparties à parts égales sur les années de la thèse. ' +
+      'Une thèse peut avoir sa propre durée ou son propre montant si la table a ces colonnes.</div>' +
+      '<div style="display:flex;gap:8px"><button type="submit" class="es-btn primary">Enregistrer</button><button type="button" class="es-btn" data-toggle="cifre.reglages">Annuler</button></div></form>' : '';
+
+    const corps = f.mode === 'graphique' ? cifreGraphiqueHtml(lignes, pv) : cifrePivotHtml(pv);
+    return '<div class="es-inner">' + toolbar + diag + avert.map(a => '<div class="cf-warn">' + H(a) + '</div>').join('') + reglages + kpis + corps + '</div>';
+  }
+
+  function exporterCifre() {
+    if (!cifrePivot) return;
+    const blob = new Blob(['﻿' + CF.csvCifre(cifrePivot)], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'financement-cifre.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function enregistrerReglagesCifre(form) {
+    const n = (nom, min, defaut) => { const v = Number(form[nom].value); return Number.isFinite(v) && v >= min ? v : defaut; };
+    cifreCfg = {
+      montantDoctorant: n('doctorant', 0, CF.CIFRE_DEFAUTS.montantDoctorant),
+      montantContrat: n('contrat', 0, CF.CIFRE_DEFAUTS.montantContrat),
+      montantEncadrant: n('encadrant', 0, CF.CIFRE_DEFAUTS.montantEncadrant),
+      dureeAnnees: Math.round(n('duree', 1, CF.CIFRE_DEFAUTS.dureeAnnees))
+    };
+    ui.cifre.reglages = false;
+    render();
+    try { await grist.setOption('cifreConfig', JSON.stringify(cifreCfg)); setStatus('Paramètres enregistrés ✓'); }
+    catch (err) { console.error(err); setStatus('Paramètres appliqués, mais pas enregistrés'); }
+  }
+
+  // ---------------------------------------------------------------------
   // Vue : finance (suivi budgétaire, import SIFAC)
   // ---------------------------------------------------------------------
   // Trois tables facultatives (Budget_lignes, Depenses, Sifac_lignes), dont
@@ -2673,11 +3039,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   function render() {
     if (!D) return;
     renderTop();
-    const vues = { dashboard: vueDashboard, projets: vueProjets, partenaires: vuePartenaires, contacts: vueContacts, actions: vueActions, finance: vueFinance };
+    const vues = { dashboard: vueDashboard, projets: vueProjets, partenaires: vuePartenaires, carte: vueCarte, contacts: vueContacts,
+      actions: vueActions, cifre: vueCifre, finance: vueFinance };
     const main = $('main');
     const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q;
     const caret = focus ? document.activeElement.selectionStart : null;
+    demonterCarte();
     main.innerHTML = (vues[ui.vue] || vueDashboard)();
+    if (ui.vue === 'carte') monterCarte();
     if (focus) {
       const champ = main.querySelector('[data-q="' + focus + '"]');
       if (champ) { champ.focus(); champ.setSelectionRange(caret, caret); }
@@ -2915,6 +3284,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       }
       return;
     }
+    if (t.closest('[data-carte-recadrer]')) { ui.carte.vue = null; ui.carte.sig = null; render(); return; }
+    if (t.closest('[data-cifre-export]')) { exporterCifre(); return; }
+    if (t.closest('[data-cifre-reset]')) { CF_FILTRES.forEach(k => { ui.cifre[k] = ''; }); render(); return; }
     // Un champ dans une ligne cliquable ne doit pas ouvrir la fiche.
     if (t.closest('select, input, textarea, .fi-drop')) return;
     const set = t.closest('button[data-set]');
@@ -2985,6 +3357,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   document.addEventListener('submit', (e) => {
     const form = e.target;
     if (form.id === 'ed-form') { e.preventDefault(); enregistrerEditeur(); return; }
+    if (form.hasAttribute('data-cifre-reglages')) { e.preventDefault(); enregistrerReglagesCifre(form); return; }
     if (form.dataset.noter) {
       e.preventDefault();
       const texte = form.texte.value.trim();

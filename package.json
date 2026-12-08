@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/common.test.mjs && node tests/pilotage.test.mjs && node tests/espace.test.mjs && node tests/finance.test.mjs",
+    "test": "node tests/common.test.mjs && node tests/pilotage.test.mjs && node tests/espace.test.mjs && node tests/finance.test.mjs && node tests/cifre.test.mjs && node tests/carte.test.mjs",
     "test:browser": "node tests/browser/run.mjs",
+    "test:browser:espace": "node tests/browser/espace-onglets.mjs",
     "preview": "node tests/browser/screenshot.mjs",
     "preview:pilotage": "node tests/browser/screenshot-pilotage.mjs",
     "preview:espace": "node tests/browser/screenshot-espace.mjs",
