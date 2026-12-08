@@ -45,10 +45,10 @@ function coordonnees(lat, lon) {
 }
 
 // Le filtre de l'onglet sur les structures de l'Espace (`name`, `type`,
-// `piliers`, `isTeam`, `isProspect`) :
+// `categorie`, `taille`, `piliers`, `axes`, `activites`, `isTeam`, `isProspect`) :
 //   - filtre : 'tous' | 'partenaires' (ni prospect ni équipe) | 'prospects' | 'equipes'
-//   - type : type d'acteur exact, '' pour tous
-//   - pilier : un pilier SequoIA, '' pour tous
+//   - type, categorie, taille : valeur exacte, '' pour toutes
+//   - pilier, axe, activite : une valeur de la liste, '' pour toutes
 //   - q : recherche dans le nom
 function filtrerCarte(structures, f) {
   const o = f || {};
@@ -58,10 +58,35 @@ function filtrerCarte(structures, f) {
     if (o.filtre === 'prospects' && !s.isProspect) return false;
     if (o.filtre === 'equipes' && !s.isTeam) return false;
     if (o.type && s.type !== o.type) return false;
+    if (o.categorie && s.categorie !== o.categorie) return false;
+    if (o.taille && s.taille !== o.taille) return false;
     if (o.pilier && !(s.piliers || []).includes(o.pilier)) return false;
+    if (o.axe && !(s.axes || []).includes(o.axe)) return false;
+    if (o.activite && !(s.activites || []).includes(o.activite)) return false;
     if (q && !normalizeKey(s.name).includes(q)) return false;
     return true;
   });
+}
+
+// Répartition des structures selon une facette, pour la vue Statistiques.
+// Une structure à plusieurs valeurs (plusieurs piliers) compte dans chacune :
+// c'est un décompte par facette, pas une répartition qui somme au total.
+// Au-delà de `max` valeurs, le reste est regroupé dans « Autres ».
+function repartition(structures, valeursDe, max) {
+  const n = max || 8;
+  const compte = new Map();
+  (structures || []).forEach(s => {
+    const vals = (valeursDe(s) || []).filter(Boolean);
+    if (!vals.length) { compte.set('Non renseigné', (compte.get('Non renseigné') || 0) + 1); return; }
+    vals.forEach(v => compte.set(v, (compte.get(v) || 0) + 1));
+  });
+  let lignes = Array.from(compte.entries()).map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'));
+  if (lignes.length > n) {
+    const reste = lignes.slice(n - 1).reduce((t, l) => t + l.count, 0);
+    lignes = lignes.slice(0, n - 1).concat({ label: 'Autres', count: reste });
+  }
+  return lignes;
 }
 
 // Sépare ce qui se place de ce qui manque. `coordsDe(s)` rend [lat, lon] ou null.
@@ -86,12 +111,13 @@ function emprise(points) {
 // sinon le zoom choisi à la main (un nouveau rendu ne doit pas l'annuler).
 function signatureFiltres(f) {
   const o = f || {};
-  return [o.filtre || '', o.type || '', o.pilier || '', normalizeKey(o.q || '')].join('|');
+  return [o.filtre || '', o.type || '', o.categorie || '', o.taille || '', o.pilier || '', o.axe || '', o.activite || '',
+    normalizeKey(o.q || '')].join('|');
 }
 
 if (typeof window !== 'undefined') {
   window.carte = {
     CARTE_LAT, CARTE_LON, CARTE_CENTRE_DEFAUT, CARTE_ZOOM_DEFAUT,
-    versNombre, colonnesGeo, coordonnees, filtrerCarte, placer, emprise, signatureFiltres
+    versNombre, colonnesGeo, coordonnees, filtrerCarte, repartition, placer, emprise, signatureFiltres
   };
 }

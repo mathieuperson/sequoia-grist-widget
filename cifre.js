@@ -126,14 +126,18 @@ function enrichirTheses(theses, colonneFinancement, cfg) {
   };
 }
 
-// Filtres de l'onglet : une valeur par dimension, '' pour « toutes ».
+// Filtres de l'onglet : par dimension, une liste de valeurs retenues (ou une
+// seule valeur) ; vide pour « toutes ».
 function filtrerTheses(lignes, f) {
   const filtres = f || {};
+  const garde = (cle, valeur) => {
+    const v = filtres[cle];
+    if (Array.isArray(v)) return !v.length || v.includes(String(valeur));
+    return !v || String(v) === String(valeur);
+  };
   return (lignes || []).filter(l =>
-    (!filtres.universite || l.universite === filtres.universite) &&
-    (!filtres.entreprise || l.entreprise === filtres.entreprise) &&
-    (!filtres.laboratoire || l.laboratoire === filtres.laboratoire) &&
-    (!filtres.annee || String(l.anneeDebut) === String(filtres.annee)));
+    garde('universite', l.universite) && garde('entreprise', l.entreprise) &&
+    garde('laboratoire', l.laboratoire) && garde('annee', l.anneeDebut));
 }
 
 // Les valeurs proposées par chaque filtre : celles des thèses CIFRE, triées.
