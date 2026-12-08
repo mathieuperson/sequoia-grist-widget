@@ -413,6 +413,57 @@ export function espaceConfig() {
   return cfg;
 }
 
+// L'Espace avec ses onglets Carte et CIFRE : des coordonnées sur les
+// structures (dont certaines manquantes, et une au format texte à virgule),
+// des piliers, et une table des thèses aux noms de colonnes du document réel
+// (export de l'école doctorale), dont le laboratoire est une référence.
+export function espaceCarteCifreConfig() {
+  const cfg = espaceConfig();
+  const st = cfg.tables.Structures;
+  // id -> [latitude, longitude] ; absent = pas encore géolocalisé.
+  const geo = {
+    1: [48.1066, -1.6942], 2: [48.1101, -1.6779], 3: [48.1086, -1.6807], 4: [48.1206, -1.6301],
+    5: [48.3926, -4.4859], 6: [48.1171, -1.6278], 8: [48.1308, -1.6285], 10: ['48,3829', '-4,4951'],
+    11: [47.2184, -1.5536], 12: [48.1173, -1.6359],
+    101: [48.1155, -1.6388], 102: [48.1155, -1.6388], 104: [48.1155, -1.6388], 107: [48.3585, -4.5703]
+  };
+  st.colIds.push('latitude', 'longitude');
+  st.data.latitude = st.data.id.map(id => (geo[id] ? geo[id][0] : null));
+  st.data.longitude = st.data.id.map(id => (geo[id] ? geo[id][1] : null));
+  st.data.pilier_sequoia = st.data.id.map(id => (id === 5 ? ['L', 'IA & sécurité'] : id === 10 || id === 6 ? ['L', 'IA & environnement'] : id === 4 ? ['L', 'IA & sécurité', 'IA fondamentale'] : ''));
+  st.data.acteur_categorie = st.data.id.map((id, i) => (id === 11 ? 'Prospect' : st.data.acteur_categorie[i]));
+
+  // [nom, lieu de thèse, entreprise, début, type de financement, laboratoire (id structure)]
+  const theses = [
+    ['A. Le Gall', 'Université de Rennes', 'Orange Innovation', D(2023, 10, 1), 'CIFRE', 101],
+    ['B. Morvan', 'Université de Rennes', 'Orange Innovation', D(2024, 10, 1), 'CIFRE', 104],
+    ['C. Tanguy', 'Université de Rennes', 'Kerlink', D(2025, 1, 1) - 3600, 'CIFRE', 102],
+    ['D. Riou', 'UBO', 'Thales SIX GTS France', D(2024, 11, 1), 'CIFRE', 107],
+    ['E. Prigent', 'UBO', 'Thales SIX GTS France', D(2022, 9, 1), 'CIFRE', 107],
+    ['F. Guillou', 'INSA Rennes', '', null, 'CIFRE', null],
+    ['G. Kerbrat', 'Université de Rennes', '', D(2024, 10, 1), 'Contrat doctoral', 101],
+    ['H. Jaouen', 'UBO', 'Région Bretagne', D(2023, 10, 1), 'ARED', 107],
+    ['I. Quéré', 'Université de Rennes', 'Orange Innovation', D(2025, 10, 1), 'CIFRE + ANR', 104]
+  ];
+  cfg.tables.Theses = {
+    colIds: ['Nom', 'Lieu_de_these', 'Financement_Doctorant', 'Date_de_debut_de_la_these', 'Type_de_financement', 'Reference'],
+    data: {
+      id: theses.map((_, i) => 701 + i),
+      Nom: theses.map(t => t[0]),
+      Lieu_de_these: theses.map(t => t[1]),
+      Financement_Doctorant: theses.map(t => t[2]),
+      Date_de_debut_de_la_these: theses.map(t => t[3]),
+      Type_de_financement: theses.map(t => t[4]),
+      Reference: theses.map(t => t[5] || 0)
+    }
+  };
+  cfg.columnsMeta.Theses = [
+    { id: 'Date_de_debut_de_la_these', fields: { type: 'DateTime:Europe/Paris', label: 'Date de début de la thèse' } },
+    refCol('Reference', 'Ref:Structures', 'Référence')
+  ];
+  return cfg;
+}
+
 // Un export SIFAC fictif (CSV, séparateur « ; », en-têtes tronqués comme SIFAC
 // les écrit) pour l'exercice `annee` du PFI SEQUOIA-IA. Chaque entrée :
 // [flux, libellé, tiers, code tiers, compte d'exécution, étapes…] où une étape

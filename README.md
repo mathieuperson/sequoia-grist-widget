@@ -8,7 +8,7 @@ Widgets personnalisés Grist pour le CRM SequoIA (déployés via GitHub Pages).
 |---|---|---|---|
 | **Pilotage Partenariats & Innovation** | `/pilotage.html` | Structures | Complet (lit et écrit Interactions / Opportunités / Actions) |
 | **CRM SequoIA — fiche 360** | `/crm.html` | Structures | Complet (lit et écrit Contacts / Interactions / Opportunités) |
-| **Espace SequoIA** | `/espace.html` | Structures | Complet (lit tout ; écrit Actions, Opportunités et les tables Finance) |
+| **Espace SequoIA** | `/espace.html` | Structures | Complet (lit tout, thèses comprises ; écrit Actions, Opportunités et les tables Finance) |
 | Dashboard financement CIFRE | `/cifre-financement.html` | Thèses (ou toute table de thèses doctorales) | Lecture |
 | Cartographie | `/cartographie.html` | Structures | Complet (`allowSelectBy`, suit la sélection Grist) |
 
@@ -172,7 +172,7 @@ Limites assumées :
 ### Espace SequoIA (`espace.html`)
 
 Une application à onglets qui rassemble tout le document au même endroit : **Tableau de bord**, **Projets**,
-**Partenaires**, **Contacts**, **Actions**. L'ergonomie s'inspire d'un espace de gestion de laboratoire (barre
+**Partenaires**, **Carte**, **Contacts**, **Actions**, **CIFRE** et **Finance**. L'ergonomie s'inspire d'un espace de gestion de laboratoire (barre
 d'onglets en pastilles, fiche qui glisse depuis la droite, vues cartes / tableau / calendrier, graphes de
 relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
 
@@ -226,8 +226,25 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
 - Dans les formulaires, les listes multiples montrent leurs valeurs en pastilles (retirables d'un clic) ; les colonnes
   « Laboratoire(s) / Équipe(s) / Établissement(s) Cluster » ne proposent que des structures de ce rôle.
 
-`espace.html?vue=projets` (ou `partenaires`, `contacts`, `actions`, `finance`) ouvre directement une vue. La logique pure vit
-dans `espace.js`, testée par `tests/espace.test.mjs`.
+- **Carte** : les structures placées d'après les colonnes `latitude` / `longitude` de la table Structures
+  (retrouvées par leur nom ; une virgule décimale est acceptée, un 0/0 est ignoré). Marqueurs regroupés en
+  grappes, dans la couleur de type d'acteur des autres vues ; filtres Toutes / Partenaires / Prospects / Équipes,
+  type d'acteur, pilier SequoIA et recherche. La bulle d'un marqueur ouvre la **fiche partenaire** de l'Espace. La
+  colonne de droite donne la légende et la liste des structures **sans coordonnées**, chacune cliquable pour
+  ouvrir sa fiche et la compléter. Le cadrage choisi à la main est gardé tant que les filtres ne changent pas.
+  Leaflet (`vendor/`) n'est chargé qu'à la première ouverture de l'onglet. Reprend `cartographie.html`.
+- **CIFRE** : financement des thèses CIFRE, repris de `cifre-financement.html`. La table des thèses (`Theses`)
+  est lue par docApi et ses colonnes retrouvées par leur nom — lieu de thèse, entreprise (`Financement_Doctorant`),
+  date de début, type de financement, laboratoire (une référence vers Structures, affichée par son nom) —, sans
+  association à faire. Indicateurs, pivot Établissement › Entreprise avec la répartition monétaire / in-kind par
+  année, graphique par année (montant ou nombre, regroupé ou non), filtres, export CSV. Une ligne de diagnostic
+  dit combien de thèses la table contient, combien comptent comme CIFRE et quels autres financements sont écartés.
+  Les **paramètres** de calcul (montants de la convention, durée) sont gardés dans les options du widget. Une
+  colonne DateTime au fuseau de Paris est lue au bon jour : une thèse commencée le 1er janvier compte dans son année.
+
+`espace.html?vue=projets` (ou `partenaires`, `carte`, `contacts`, `actions`, `cifre`, `finance`) ouvre directement
+une vue. La logique pure vit dans `espace.js`, `carte.js` et `cifre.js`, testées par `tests/espace.test.mjs`,
+`tests/carte.test.mjs` et `tests/cifre.test.mjs`.
 
 ### CRM SequoIA — fiche 360 (`crm.html`)
 
@@ -388,6 +405,13 @@ npm run test:browser
 ```
 
 Dans un environnement sans accès réseau pour télécharger Chromium, pointer `PLAYWRIGHT_CHROMIUM_PATH` vers un binaire déjà installé.
+
+Les onglets Carte et CIFRE de l'Espace ont leur propre suite (`tests/browser/espace-onglets.mjs`, jeu de données
+`espaceCarteCifreConfig()` aux noms de colonnes du document réel) :
+
+```
+npm run test:browser:espace
+```
 
 Le faux document simule aussi `docApi.applyUserActions` (AddRecord / UpdateRecord / RemoveRecord) et les points
 d'entrée REST des pièces jointes, ce dont `crm.html` a besoin pour écrire dans des tables sur lesquelles il n'est

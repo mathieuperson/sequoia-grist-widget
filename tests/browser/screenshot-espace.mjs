@@ -7,7 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildMockScript } from './mock-grist.mjs';
-import { espaceConfig, espaceFinanceConfig, sifacCsv } from './fixtures.mjs';
+import { espaceCarteCifreConfig, espaceConfig, espaceFinanceConfig, sifacCsv } from './fixtures.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(__dirname, '..', '..');
@@ -39,6 +39,9 @@ async function shot(name, { width = 1440, height = 1000, vue = null, apres = nul
     if (chemin && fs.existsSync(chemin)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(chemin, 'utf8') });
     return r.fulfill({ contentType: 'application/javascript', body: 'window.marked = { parse: (s) => s }; window.DOMPurify = { sanitize: (s) => s };' });
   });
+  // Tuiles OpenStreetMap (onglet Carte) : hors ligne, un fond uni suffit à vérifier la mise en page.
+  await page.route('**openstreetmap.org**', (r) => r.fulfill({ contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') }));
   await page.route('**/attachments/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ fileName: 'CR_signe.pdf', fileSize: 2048 }) }));
   await page.goto('file://' + path.join(REPO, 'espace.html') + (vue ? '?vue=' + vue : ''));
   await page.waitForSelector('.es-inner');
@@ -99,5 +102,12 @@ await shot('espace-finance-ecritures', { vue: 'finance', config: espaceFinanceCo
 await shot('espace-finance-fiche', { vue: 'finance', config: espaceFinanceConfig, apres: async (p) => {
   await importe(p); await p.click('[data-set="finance.sous"][data-val="depenses"]'); await p.click('.fi-table tbody tr >> text=Serveur GPU');
 } });
+await shot('espace-carte', { vue: 'carte', config: espaceCarteCifreConfig, apres: (p) => p.waitForSelector('.leaflet-container') });
+await shot('espace-carte-bulle', { vue: 'carte', config: espaceCarteCifreConfig, apres: async (p) => {
+  await p.fill('[data-q="carte"]', 'Kerlink'); await p.waitForTimeout(400); await p.locator('.ca-pin').first().click();
+} });
+await shot('espace-cifre-tableau', { vue: 'cifre', config: espaceCarteCifreConfig });
+await shot('espace-cifre-graphique', { vue: 'cifre', config: espaceCarteCifreConfig, apres: (p) => p.click('[data-set="cifre.mode"][data-val="graphique"]') });
+await shot('espace-cifre-parametres', { vue: 'cifre', config: espaceCarteCifreConfig, apres: (p) => p.click('[data-toggle="cifre.reglages"]') });
 await browser.close();
 if (erreurs) { console.error(erreurs + ' erreur(s)'); process.exit(1); }
