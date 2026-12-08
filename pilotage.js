@@ -476,7 +476,10 @@ function computeKpis(data, now) {
   return {
     actionsRetard: open.filter(a => urgenceOf(a.due, now) === 'retard').length,
     actionsSemaine: open.filter(a => ['aujourdhui', 'semaine'].includes(urgenceOf(a.due, now))).length,
-    partenairesARelancer: partnersToFollowUp(d.partners, { seuil: 30, now }).length,
+    // Le compte et sa jauge portent sur la même population : les partenaires
+    // (hors prospects) qui ont un projet actif. Compter tous les partenaires
+    // sans contact donnait « 152 sur 9 ».
+    partenairesARelancer: partnersToFollowUp(avecProjet, { seuil: 30, now }).length,
     projetsEnDiscussion: discussion.length,
     pipelinePondere: sumMontants(pondere),
     dossiersADeposer: aDeposer.length,

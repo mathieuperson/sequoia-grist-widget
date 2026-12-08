@@ -250,7 +250,13 @@ const KPI_PROJECTS = PROJECTS.map(pr => pr.id === 8 ? Object.assign({}, pr, { de
 const kpis = p.computeKpis({ projects: KPI_PROJECTS, partners: KPI_PARTNERS, actions: KPI_ACTIONS }, NOW);
 eq(kpis.actionsRetard, 1, 'kpi: 1 action en retard');
 eq(kpis.actionsSemaine, 4, 'kpi: actions à échéance sous 7 jours (aujourd\'hui inclus)');
-eq(kpis.partenairesARelancer, 4, 'kpi: partenaires sans contact depuis 30 j');
+// Les fixtures de projets ne portent que `partnerId` : aucun partenaire n'y a de projet actif au sens de `partnerIds`.
+eq(kpis.partenairesARelancer, 0, 'kpi: à relancer = partenaires avec projet actif sans contact depuis 30 j');
+eq(p.computeKpis({
+  projects: [{ id: 1, stage: 'Montage', partnerIds: [1] }, { id: 2, stage: 'Montage', partnerIds: [2] }],
+  partners: [{ id: 1, name: 'A', lastContact: D(2026, 5, 1) }, { id: 2, name: 'B', lastContact: NOW }, { id: 3, name: 'C', lastContact: null }],
+  actions: []
+}, NOW).partenairesARelancer, 1, 'kpi: un partenaire sans projet actif ne compte pas, même jamais contacté');
 eq(kpis.projetsEnDiscussion, 6, 'kpi: projets en discussion (Idée -> Recherche d\'équipe)');
 eq(kpis.pipelinePondere, 5215000, 'kpi: pipeline pondéré = Qualification -> Contractualisation');
 eq(p.formatMontantOrDash(kpis.pipelinePondere), '5,2 M€', 'kpi: pipeline pondéré affiché 5,2 M€');
