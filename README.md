@@ -180,9 +180,16 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
   ce qui allume les filtres « Mes projets » (colonne de contacts des opportunités) et « Mes actions ». La cloche
   liste les actions en retard ou dues dans la semaine et les échéances de projet à 30 jours ; les alertes
   consultées sont marquées comme vues.
-- **Tableau de bord** : bandeau aux couleurs des trois piliers, indicateurs, échanges par mois, projets par étape,
-  partenaires les plus engagés, réseau partenaires ↔ projets actifs, alertes.
-- **Projets** : cartes groupées par étape (glisser une carte change son étape), par type ou par partenaire ;
+- **Tableau de bord** : bandeau aux couleurs des trois piliers ; les **sept indicateurs du Pilotage** (actions en
+  retard, cette semaine, partenaires à relancer, projets en discussion, pipeline pondéré, dossiers à déposer, CIFRE
+  identifiées), chacun avec sa jauge et son total ; partenaires à relancer (projets en cours, sans contact depuis
+  30 j, avec leur prochaine action), à faire cette semaine, dispositifs structurants ; échanges par mois, projets
+  par étape avec leur montant, partenaires les plus engagés, réseau partenaires ↔ projets actifs, alertes,
+  dernières interactions.
+- **Projets** : cartes groupées par étape (glisser une carte, ou son menu « Déplacer vers… », change son étape ;
+  « + Opportunité » au pied d'une colonne crée un projet à cette étape), par type ou par partenaire ; filtres à
+  choix multiples **Dispositif**, **Partenaire** et **Équipe / laboratoire** repris du Pilotage, avec pastilles
+  retirables (un projet sans partenaire se filtre comme « projet interne ») ;
   tableau triable ; calendrier annuel du début à l'échéance. La fiche d'un projet montre sa progression dans le
   temps, ses échanges (directs ou par ricochet via les actions) avec extrait du CR, ses actions (cochables, ajout
   rapide), ses personnes et ses **liens**.
@@ -192,7 +199,7 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
   par lien, `Libellé | https://…`). Si une colonne manque, le widget propose de l'ajouter. Si l'instance refuse
   l'envoi de fichiers depuis le widget, le message dit pourquoi et rappelle qu'on peut déposer le fichier
   directement dans la cellule `Documents` du projet dans Grist : il apparaît alors dans la fiche.
-- **Partenaires** : quatre vues. **Fiche** (par défaut, comme le CRM) : la liste des structures à gauche, à droite
+- **Partenaires** : filtres par type, pilier et axe SequoIA ; quatre vues. **Fiche** (par défaut, comme le CRM) : la liste des structures à gauche, à droite
   la fiche 360° — en-tête (logo, piliers, axes, site), indicateurs (dernier contact et seuil de relance à 90 j,
   échanges, projets, prochaine action), projets, contacts (copie des adresses), actions (ajout rapide) et
   historique des échanges dont chaque **compte rendu se déplie en entier**, avec suites et pièces jointes ; « Tout
@@ -200,8 +207,23 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
   montant, contacts, échanges, dernier contact, actions, prochaine action). **Cartes** et **Graphe**. Filtres
   Partenaires / À relancer / Prospects / Équipes / Tous. Cliquer une structure n'importe où dans l'Espace ouvre sa fiche.
 - **Contacts** : tableau triable et graphe contacts ↔ structures.
-- **Actions** : kanban par `Statut` si la colonne existe (glisser une carte change le statut), sinon par
-  urgence ; calendrier mensuel avec les échéances de projet.
+- **Actions** : quatre vues.
+  - **Liste** (par défaut) : la todo du Pilotage — actions groupées par urgence (en retard, aujourd'hui, cette
+    semaine, plus tard, sans échéance, différées), triées par priorité puis par enjeu, avec motif, étape, effort
+    estimé et charge du jour ; **saisie en une ligne** (« Relancer @Thales sur #TrustAI lundi !! ~30min », avec
+    aperçu de ce qui est compris) ; **report** en un clic (demain, lundi, +1 semaine) ; **actions suggérées** par le
+    moteur de règles de `pilotage.js` ; filtre « moins de 15 min » ; terminées du jour et historique ; clavier
+    `n`, `j`/`k`, `x`, `e`/Entrée, `1`–`3`, `/`. Les actions déduites des échanges (« Prochaine échéance »,
+    « Suites ») y figurent : les cocher vide l'échéance de l'échange (restaurée si l'on décoche), « → action » en
+    fait une vraie action. Les colonnes optionnelles `Priorite`, `Duree_min`, `Debut` et `Recurrence` de la table
+    des actions s'allument comme dans le Pilotage ; cocher une action récurrente crée la suivante. L'état propre au
+    pilotage (actions déduites cochées, suggestions écartées) est gardé dans les options du widget, clé `pilotage`.
+  - **Kanban** par `Statut` si la colonne existe (glisser une carte change le statut), sinon par échéance ;
+    regroupable aussi par partenaire, priorité ou urgence.
+  - **Matrice** d'Eisenhower : important (colonne `Important`, sinon priorité haute) × urgent (échéance) ; déplacer
+    une carte re-décide sa priorité et son échéance.
+  - **Calendrier** mensuel avec les échéances de projet.
+  La fiche d'une action a un bouton « ✎ Modifier » (formulaire construit d'après les colonnes de la table).
 
 - **Finance** : suivi budgétaire à partir des exports SIFAC — synthèse par exercice (prévu, engagé, facturé,
   payé, reste, courbe de consommation, catégories, lignes budgétaires), dépenses ventilables sur les lignes
@@ -229,15 +251,18 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
 - **Carte** : les structures placées d'après les colonnes `latitude` / `longitude` de la table Structures
   (retrouvées par leur nom ; une virgule décimale est acceptée, un 0/0 est ignoré). Marqueurs regroupés en
   grappes, dans la couleur de type d'acteur des autres vues ; filtres Toutes / Partenaires / Prospects / Équipes,
-  type d'acteur, pilier SequoIA et recherche. La bulle d'un marqueur ouvre la **fiche partenaire** de l'Espace. La
+  type d'acteur, pilier SequoIA et recherche, et sous « Filtres » catégorie, secteur, taille et axe. La vue
+  **Statistiques** donne la répartition des structures filtrées par type, pilier, axe, secteur et taille (ces deux
+  derniers sur les seules entreprises). La bulle d'un marqueur ouvre la **fiche partenaire** de l'Espace. La
   colonne de droite donne la légende et la liste des structures **sans coordonnées**, chacune cliquable pour
   ouvrir sa fiche et la compléter. Le cadrage choisi à la main est gardé tant que les filtres ne changent pas.
   Leaflet (`vendor/`) n'est chargé qu'à la première ouverture de l'onglet. Reprend `cartographie.html`.
 - **CIFRE** : financement des thèses CIFRE, repris de `cifre-financement.html`. La table des thèses (`Theses`)
   est lue par docApi et ses colonnes retrouvées par leur nom — lieu de thèse, entreprise (`Financement_Doctorant`),
   date de début, type de financement, laboratoire (une référence vers Structures, affichée par son nom) —, sans
-  association à faire. Indicateurs, pivot Établissement › Entreprise avec la répartition monétaire / in-kind par
-  année, graphique par année (montant ou nombre, regroupé ou non), filtres, export CSV. Une ligne de diagnostic
+  association à faire. Indicateurs (dont la répartition des thèses par établissement), pivot Établissement ›
+  Entreprise avec la répartition monétaire / in-kind par année, graphique par année (montant ou nombre, regroupé
+  ou non), filtres à choix multiples, export CSV. Une ligne de diagnostic
   dit combien de thèses la table contient, combien comptent comme CIFRE et quels autres financements sont écartés.
   Les **paramètres** de calcul (montants de la convention, durée) sont gardés dans les options du widget. Une
   colonne DateTime au fuseau de Paris est lue au bon jour : une thèse commencée le 1er janvier compte dans son année.

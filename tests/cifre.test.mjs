@@ -69,6 +69,8 @@ eq(c.filtrerTheses(en.lignes, { universite: 'UBO' }).map(l => l.id), [3, 4], 'fi
 eq(c.filtrerTheses(en.lignes, { annee: '2025' }).map(l => l.id), [2, 3], 'filtrerTheses: année de début');
 eq(c.filtrerTheses(en.lignes, { entreprise: 'Orange', laboratoire: 'IRISA' }).length, 2, 'filtrerTheses: cumul');
 eq(c.filtrerTheses(en.lignes, {}).length, 4, 'filtrerTheses: aucun filtre');
+eq(c.filtrerTheses(en.lignes, { universite: ['UBO', 'Université de Rennes'], annee: ['2025'] }).map(l => l.id), [2, 3], 'filtrerTheses: choix multiples');
+eq(c.filtrerTheses(en.lignes, { entreprise: [] }).length, 4, 'filtrerTheses: liste vide = toutes');
 const vf = c.valeursFiltres(en.lignes);
 eq(vf.universite, ['UBO', 'Université de Rennes'], 'valeursFiltres: universités triées');
 eq(vf.annee, ['2024', '2025'], 'valeursFiltres: années sans les thèses non datées');

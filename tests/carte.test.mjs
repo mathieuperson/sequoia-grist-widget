@@ -47,6 +47,12 @@ eq(k.filtrerCarte(S, { filtre: 'equipes' }).map(s => s.id), [3], 'filtrerCarte: 
 eq(k.filtrerCarte(S, { type: 'Economique' }).map(s => s.id), [1, 2], 'filtrerCarte: type');
 eq(k.filtrerCarte(S, { pilier: 'IA & environnement' }).map(s => s.id), [1, 4], 'filtrerCarte: pilier');
 eq(k.filtrerCarte(S, { q: 'cedre' }).map(s => s.id), [4], 'filtrerCarte: recherche sans accent');
+const S2 = S.map((s, i) => Object.assign({ categorie: i === 0 ? 'Prospect' : 'Partenaire', taille: i < 2 ? 'Grand groupe' : '', axes: i === 3 ? ['Océan'] : [], activites: i < 2 ? ['Défense', 'Télécoms'] : [] }, s));
+eq(k.filtrerCarte(S2, { categorie: 'Partenaire', taille: 'Grand groupe' }).map(s => s.id), [2], 'filtrerCarte: catégorie et taille');
+eq(k.filtrerCarte(S2, { axe: 'Océan' }).map(s => s.id), [4], 'filtrerCarte: axe');
+eq(k.filtrerCarte(S2, { activite: 'Défense' }).map(s => s.id), [1, 2], 'filtrerCarte: activité (liste)');
+eq(k.repartition(S2, s => s.piliers), [{ label: 'IA & environnement', count: 2 }, { label: 'IA & sécurité', count: 1 }, { label: 'Non renseigné', count: 1 }], 'repartition: une structure par pilier, non renseigné compté');
+eq(k.repartition(S2, s => [s.name], 3).map(l => l.label), ['Cédre', 'COMBO', 'Autres'], 'repartition: au-delà du maximum, « Autres »');
 
 // ---- Placement et emprise ----
 const coords = { 1: [48.36, -4.55], 2: [48.11, -1.67] };

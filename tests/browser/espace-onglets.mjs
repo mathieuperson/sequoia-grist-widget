@@ -118,12 +118,17 @@ async function testCifre(browser) {
   ok((await page.locator('.cf-warn').allInnerTexts()).some(t => t.includes('1 thèse sans date de début')), 'avertissement : une thèse sans date');
   const entetes = await page.locator('.cf-pivot thead th.an[colspan]').allInnerTexts();
   ok(entetes.join(',') === '2022,2023,2024,2025,2026,2027', 'années 2022 → 2027 (thèse du 1er janvier 2025 à minuit Paris comptée en 2025) — ' + entetes.join(','));
-  const labos = await page.locator('select[data-set="cifre.laboratoire"] option').allInnerTexts();
-  ok(labos.includes('TARAN') && labos.includes('LinkMedia'), 'les laboratoires (références) sont affichés par leur nom');
-
-  await page.selectOption('select[data-set="cifre.laboratoire"]', 'TARAN');
-  await page.waitForTimeout(200);
-  ok((await page.locator('.es-kpi .val').first().innerText()) === '2', 'filtre laboratoire TARAN : 2 thèses');
+  await page.click('#cf-laboratoire .ms-filter-btn');
+  const labos = await page.locator('#cf-laboratoire .ms-option').allInnerTexts();
+  ok(labos.map(l => l.trim()).includes('TARAN') && labos.map(l => l.trim()).includes('LinkMedia'), 'les laboratoires (références) sont affichés par leur nom');
+  // Choix multiple : TARAN et LinkMedia ; la vue suit à la fermeture du panneau.
+  await page.check('#cf-laboratoire .ms-option:has-text("TARAN") input');
+  await page.check('#cf-laboratoire .ms-option:has-text("LinkMedia") input');
+  await page.click('h1');
+  await page.waitForTimeout(250);
+  ok((await page.locator('.es-kpi .val').first().innerText()) === '3', 'filtre laboratoires TARAN + LinkMedia : 3 thèses');
+  ok((await page.locator('#cf-laboratoire .ms-count').innerText()).includes('2'), 'le bouton du filtre annonce 2 valeurs retenues');
+  ok((await page.locator('.es-kpi').nth(2).locator('.st-seg').count()) >= 2, 'la répartition des thèses par établissement est sous l’indicateur');
   await page.click('[data-cifre-reset]');
   await page.waitForTimeout(200);
   ok((await page.locator('.es-kpi .val').first().innerText()) === '6', '« Effacer les filtres » revient à 6');

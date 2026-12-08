@@ -108,6 +108,11 @@ await shot('espace-carte-bulle', { vue: 'carte', config: espaceCarteCifreConfig,
 } });
 await shot('espace-cifre-tableau', { vue: 'cifre', config: espaceCarteCifreConfig });
 await shot('espace-cifre-graphique', { vue: 'cifre', config: espaceCarteCifreConfig, apres: (p) => p.click('[data-set="cifre.mode"][data-val="graphique"]') });
+await shot('espace-actions-liste', { vue: 'actions', height: 1400 });
+await shot('espace-actions-matrice', { vue: 'actions', apres: (p) => p.click('[data-set="actions.mode"][data-val="matrice"]') });
+await shot('espace-actions-kanban-partenaire', { vue: 'actions', apres: async (p) => { await p.click('[data-set="actions.mode"][data-val="kanban"]'); await p.click('[data-set="actions.groupe"][data-val="partenaire"]'); } });
+await shot('espace-projets-filtres', { vue: 'projets', apres: async (p) => { await p.click('#pf-dispositifs .ms-filter-btn'); await p.check('#pf-dispositifs .ms-option:has-text("CIFRE") input'); await p.click('h1'); await p.waitForTimeout(200); } });
+await shot('espace-carte-stats', { vue: 'carte', config: espaceCarteCifreConfig, height: 1200, apres: (p) => p.click('[data-set="carte.mode"][data-val="stats"]') });
 await shot('espace-cifre-parametres', { vue: 'cifre', config: espaceCarteCifreConfig, apres: (p) => p.click('[data-toggle="cifre.reglages"]') });
 await browser.close();
 if (erreurs) { console.error(erreurs + ' erreur(s)'); process.exit(1); }

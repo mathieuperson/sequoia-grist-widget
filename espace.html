@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261208">
+<link rel="stylesheet" href="./common.css?v=20261208a">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261208"></script>
-<script src="./pilotage.js?v=20261208"></script>
-<script src="./espace.js?v=20261208"></script>
-<script src="./finance.js?v=20261208"></script>
-<script src="./carte.js?v=20261208"></script>
-<script src="./cifre.js?v=20261208"></script>
+<script src="./common.js?v=20261208a"></script>
+<script src="./pilotage.js?v=20261208a"></script>
+<script src="./espace.js?v=20261208a"></script>
+<script src="./finance.js?v=20261208a"></script>
+<script src="./carte.js?v=20261208a"></script>
+<script src="./cifre.js?v=20261208a"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -521,6 +521,121 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .fi-info { grid-template-columns: repeat(3, 1fr); }
 .fi-plan { margin: 14px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; }
 @media (max-width: 720px) { .fi-info { grid-template-columns: 1fr 1fr; } }
+/* ---------- Pilotage (repris de pilotage.html, classes pil-*) ---------- */
+:root {
+  --pil-surface-2: #fafbfa; --pil-kanban-col: #edf0ee; --pil-sep: #eef1ef; --pil-warn: #8a6b22; --pil-warn-soft: #c19a3c;
+  --pil-suggest-bg: #fbfaf4; --pil-suggest-border: #e4e2d2; --pil-bar: #8fae96;
+  --pil-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+.es-kpi .val.danger { color: var(--danger); }
+.es-kpi .val.green { color: var(--sequoia-green); }
+.pil-kpi-es .mt { margin-top: 7px; width: 100%; }
+.pil-kpi-es .mt-track { flex: 1; width: auto; }
+.es-hbar.wide { grid-template-columns: 130px 1fr auto; }
+.pil-link { background: none; border: 0; padding: 0; font: inherit; font-size: 11.5px; color: var(--sequoia-green); cursor: pointer; text-decoration: underline; }
+.pil-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--pil-sep); }
+.pil-row:last-child { border-bottom: 0; }
+.pil-row.click { cursor: pointer; }
+.pil-row.click:hover .pil-row-title { color: var(--sequoia-green-dark); text-decoration: underline; }
+.pil-row-main { min-width: 0; flex: 1; }
+.pil-row-title { font-size: 13px; font-weight: 600; }
+.pil-row-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.pil-row-side { text-align: right; white-space: nowrap; font-family: var(--pil-mono); font-size: 10.5px; color: var(--text-muted); }
+.pil-row-side .danger { color: var(--danger); }
+.pil-row-side .warn { color: var(--pil-warn); }
+.pil-dot { width: 7px; height: 7px; border-radius: 20px; flex: none; margin-top: 6px; background: var(--status-default); }
+.pil-dot.danger { background: var(--danger); }
+.pil-dot.warn { background: var(--pil-warn-soft); }
+.pil-dot.ok { background: var(--pil-bar); }
+.pil-dot.muted { background: var(--status-default); }
+.pil-tag { display: inline-block; font-family: var(--pil-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+.tag-autre { background: #eef0ef; color: #5a625e; }
+.pil-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pil-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 5px 3px 9px; border: 1px solid var(--border);
+  border-radius: 20px; background: var(--sequoia-green-light); color: var(--sequoia-green-dark); font-size: 12px; }
+.pil-chip button { border: 0; background: none; color: inherit; cursor: pointer; font: inherit; line-height: 1; padding: 4px 6px; border-radius: 20px; min-width: 24px; }
+.pil-chip button:hover { background: rgba(0,0,0,.07); }
+.pil-filter-reset { border: 0; background: none; font: inherit; font-size: 12px; color: var(--text-muted); cursor: pointer; text-decoration: underline; padding: 6px 4px; }
+.pil-col-add { width: 100%; min-height: 36px; margin-top: 8px; padding: 7px; border: 1px dashed var(--border); border-radius: 8px; background: none;
+  font: inherit; font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+.pil-col-add:hover { border-color: var(--sequoia-green); color: var(--sequoia-green); background: var(--card-bg); }
+.pil-move { margin-top: 8px; width: 100%; font: inherit; font-size: 11.5px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card-bg); color: var(--text-muted); opacity: 0; transition: opacity .12s; }
+.es-pcard:hover .pil-move, .es-pcard:focus-within .pil-move, .pil-move:focus { opacity: 1; }
+@media (hover: none) { .pil-move { opacity: 1; } }
+.pil-suggest { background: var(--pil-suggest-bg); border: 1px solid var(--pil-suggest-border); border-radius: 12px; }
+.pil-suggest-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--pil-suggest-border); }
+.pil-suggest-row:last-child { border-bottom: 0; }
+.pil-suggest-why { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+.pil-group-head { display: flex; align-items: center; gap: 9px; padding: 12px 16px; border-bottom: 1px solid var(--pil-sep); }
+.pil-group-title { font-size: 15px; font-weight: 600; }
+.pil-group-count { font-family: var(--pil-mono); font-size: 10.5px; color: var(--text-muted); }
+.pil-group-rule { margin-left: auto; font-family: var(--pil-mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.pil-action { display: flex; gap: 11px; align-items: flex-start; padding: 11px 6px; border-bottom: 1px solid var(--pil-sep); cursor: pointer; border-radius: 6px; }
+.pil-action:last-child { border-bottom: 0; }
+.pil-action:hover { background: var(--es-surface-2); }
+.pil-action.cursor { background: var(--sequoia-green-light); }
+.pil-check { width: 18px; height: 18px; margin: 1px 0 0; flex: none; cursor: pointer; accent-color: var(--sequoia-green); }
+.pil-check-wrap { display: flex; align-items: flex-start; justify-content: center; min-width: 40px; min-height: 40px; margin: -10px 0 -10px -10px; padding: 10px; cursor: default; }
+.pil-action-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.pil-action-ctx { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.pil-action-tags { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.pil-motif { font-family: var(--pil-mono); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; background: var(--pil-kanban-col); color: var(--text-muted); }
+.pil-motif.danger { background: #f7e8e5; color: #8f2f1c; }
+.pil-motif.warn { background: #f8f0e0; color: var(--pil-warn); }
+.pil-motif.ok { background: var(--sequoia-green-light); color: var(--sequoia-green-dark); }
+.pil-stage-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+.pil-action-side { margin-left: auto; text-align: right; white-space: nowrap; }
+.pil-action-due { font-family: var(--pil-mono); font-size: 10.5px; color: var(--text-muted); }
+.pil-action-due.danger { color: var(--danger); }
+.pil-action-effort { font-family: var(--pil-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 4px; }
+.pil-action.done .pil-action-title { text-decoration: line-through; }
+.pil-action.done { opacity: .55; }
+.pil-snooze { display: flex; gap: 4px; justify-content: flex-end; margin-top: 5px; opacity: 0; transition: opacity .12s; cursor: default; }
+.pil-action:hover .pil-snooze, .pil-action:focus-within .pil-snooze, .pil-action.cursor .pil-snooze { opacity: 1; }
+@media (hover: none) { .pil-snooze { opacity: 1; } }
+.pil-snooze-btn { font: inherit; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-muted); cursor: pointer; }
+.pil-snooze-btn:hover { border-color: var(--sequoia-green); color: var(--sequoia-green-dark); }
+.pil-prio { font-family: var(--pil-mono); font-weight: 700; font-size: 12px; margin-right: 5px; }
+.pil-prio.haute { color: var(--danger); }
+.pil-prio.basse { color: var(--text-muted); font-weight: 400; }
+.pil-quick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pil-quick-input { flex: 1; min-width: 260px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; font: inherit; font-size: 13.5px; background: var(--card-bg); color: var(--text); }
+.pil-quick-input:focus-visible { outline: 2px solid var(--sequoia-green); outline-offset: -1px; }
+.pil-quick-hint { flex-basis: 100%; font-family: var(--pil-mono); font-size: 10.5px; color: var(--text-muted); min-height: 14px; }
+.pil-act-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pil-kbd-help { margin-left: auto; font-size: 10.5px; color: var(--text-muted); }
+.pil-kbd-help kbd { font-family: var(--pil-mono); font-size: 10px; padding: 1px 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--pil-surface-2); }
+.pil-done-jour { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 10px 0 2px; font-weight: 600; }
+.pil-eisenhower { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 900px) { .pil-eisenhower { grid-template-columns: 1fr; } }
+.pil-eis { border-radius: 12px; padding: 12px 13px; border: 1px solid transparent; }
+.pil-eis.faire { background: #fef2f2; border-color: #fecaca; }
+.pil-eis.planifier { background: #eff6ff; border-color: #bfdbfe; }
+.pil-eis.deleguer { background: #fffbeb; border-color: #fde68a; }
+.pil-eis.limiter { background: var(--pil-surface-2); border-color: var(--border); }
+.pil-eis-head { display: flex; align-items: center; gap: 8px; }
+.pil-eis-titre { font-size: 13px; font-weight: 700; }
+.pil-kcol-count { margin-left: auto; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.75); border-radius: 999px; padding: 1px 8px; }
+.pil-eis-regle { font-size: 11px; color: var(--text-muted); margin: 1px 0 9px; }
+.pil-eis-body { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.pil-kcol-vide { font-size: 12px; color: var(--text-muted); font-style: italic; padding: 8px 4px; }
+.pil-kc { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+.pil-kc-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.pil-kc-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pil-kc-tags { margin-top: 6px; }
+.pil-kc-prio { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; background: var(--pil-surface-2); color: var(--text-muted); }
+.pil-kc-prio.haute { background: #fee2e2; color: #991b1b; }
+.pil-kc-prio.basse { background: #e6f4ea; color: #14532d; }
+.pil-kc-imp { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 10.5px; font-weight: 700; background: #fef3c7; color: #92400e; }
+.pil-kc-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.pil-kc-due { font-size: 11px; color: var(--text-muted); }
+.pil-kc-due.retard { color: var(--danger); font-weight: 700; }
+.pil-kc-due.aujourdhui { color: var(--sequoia-green-dark); font-weight: 700; }
+.pil-kc-move { margin-left: auto; max-width: 150px; border: 1px solid var(--border); border-radius: 7px; background: var(--card-bg); font-size: 11px; padding: 2px 4px; font-family: inherit; }
+.pil-kc-source { margin-left: auto; font-size: 10.5px; color: var(--text-muted); font-style: italic; }
+.ca-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+
 /* ---------- Carte (structures géolocalisées, Leaflet) ---------- */
 .ca-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
 .ca-map-card { overflow: hidden; padding: 0; }
@@ -680,7 +795,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Commentaire: ['Commentaire', 'Commentaires', 'Notes'],
         Liens: ['Liens', 'Liens_documents', 'Pieces_jointes_liens'],
         // Colonne Pièces jointes : retenue seulement si le document la déclare de ce type.
-        Documents: ['Documents', 'Fichiers', 'Pieces_jointes', 'PJ', 'Attachments']
+        Documents: ['Documents', 'Fichiers', 'Pieces_jointes', 'PJ', 'Attachments'],
+        // Optionnelles : la règle de suggestion « pièce manquante » s'allume quand elles existent.
+        PiecesAttendues: ['PiecesAttendues', 'Lettres attendues', 'Pièces attendues'],
+        PiecesRecues: ['PiecesRecues', 'Lettres reçues', 'Pièces reçues']
       }
     },
     actions: {
@@ -697,7 +815,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Contacts: ['Contacts', 'Contact', 'Contact(s)', 'Interlocuteurs'],
         Notes: ['Notes', 'Note', 'Commentaire', 'Détail'],
         Statut: ['Statut', 'Status', 'Etat', 'État', 'Colonne', 'Avancement'],
-        Important: ['Important', 'Importante', 'Importance_haute', 'Strategique', 'Stratégique']
+        Important: ['Important', 'Importante', 'Importance_haute', 'Strategique', 'Stratégique'],
+        // Optionnelles, comme dans le Pilotage : chacune allume sa fonction le
+        // jour où la colonne existe (priorité, durée, report, récurrence).
+        Priorite: ['Priorite', 'Priorité', 'Importance'],
+        Duree: ['Duree_min', 'Duree', 'Durée', 'Durée (min)', 'Duree_minutes', 'Estimation'],
+        Debut: ['Debut', 'Début', 'Date_debut', 'A_partir_de', 'Differee'],
+        Recurrence: ['Recurrence', 'Récurrence', 'Repetition', 'Répétition']
       }
     }
   };
@@ -713,14 +837,18 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   let D = null; // modèle normalisé
   const ui = {
     vue: new URLSearchParams(location.search).get('vue') || 'dashboard',
-    projets: { q: '', mode: 'cartes', groupe: 'etape', type: '', tri: 'echeance', asc: true, annee: new Date().getFullYear(), miens: false },
-    partenaires: { q: '', mode: 'fiche', filtre: 'partenaires', type: '', sel: null, tri: 'dernier', asc: false, deplies: new Set(), toutDeplier: false },
+    // dispositifs / partenairesF / equipes : filtres à choix multiples du kanban (repris du Pilotage).
+    projets: { q: '', mode: 'cartes', groupe: 'etape', type: '', tri: 'echeance', asc: true, annee: new Date().getFullYear(), miens: false,
+      dispositifs: [], partenairesF: [], equipes: [] },
+    partenaires: { q: '', mode: 'fiche', filtre: 'partenaires', type: '', pilier: '', axe: '', sel: null, tri: 'dernier', asc: false, deplies: new Set(), toutDeplier: false },
     contacts: { q: '', mode: 'tableau', tri: 'nom', asc: true },
-    actions: { q: '', mode: 'kanban', miennes: false, faites: false, mois: null },
+    // liste : la todo du Pilotage (urgence, saisie rapide, suggestions) ; courtes : « moins de 15 min » ;
+    // curseur : la ligne visée par le clavier ; groupe : colonnes du kanban.
+    actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut' },
     finance: { sous: 'synthese', exercice: null, pfi: '', q: '', statut: '', categorie: '', affect: '', nouvelle: false },
     // vue : centre et zoom laissés par l'utilisateur ; sig : les filtres pour lesquels ils valent.
-    carte: { q: '', filtre: 'tous', type: '', pilier: '', vue: null, sig: null },
-    cifre: { mode: 'tableau', universite: '', entreprise: '', laboratoire: '', annee: '', groupe: 'aucun', mesure: 'montant', reglages: false },
+    carte: { q: '', filtre: 'tous', type: '', pilier: '', categorie: '', taille: '', axe: '', activite: '', plus: false, mode: 'carte', vue: null, sig: null },
+    cifre: { mode: 'tableau', universite: [], entreprise: [], laboratoire: [], annee: [], groupe: 'aucun', mesure: 'montant', reglages: false },
     sheet: null // { kind, id, tab }
   };
 
@@ -795,6 +923,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       Object.values(related).forEach(r => { if (r.tableId) invalidateTableCache(r.tableId); });
       if (structTableId) invalidateTableCache(structTableId);
     }
+    await chargerOptionsPilotage();
     const keys = Object.keys(RELATED);
     const res = await Promise.all(keys.map(resolveRelated));
     keys.forEach((k, i) => { related[k] = res[i]; });
@@ -895,6 +1024,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         taille: txt(sf(s, 'Taille')),
         piliers: listeChoix(sf(s, 'PilierSequoia')),
         axes: listeChoix(sf(s, 'AxeSequoia')),
+        activites: listeChoix(sf(s, 'Activite')),
         isTeam: !!(txt(sf(s, 'RechercheEquipeLabo')) || txt(sf(s, 'RechercheEquipeActivite'))),
         // « Laboratoire », « Équipe », « Institut »… : ce que la structure est dans la recherche.
         roleRecherche: normalizeKey(txt(sf(s, 'RechercheStructure'))),
@@ -936,7 +1066,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         docs: colDocuments() ? attachmentIdsFromValue(r[colDocuments()]) : null,
         partnerIds,
         teamIds: toutes.filter(id => !partnerIds.includes(id)),
-        contactIds: idsPar(r, colsVers('opportunites', ct.tableId))
+        contactIds: idsPar(r, colsVers('opportunites', ct.tableId)),
+        piecesAttendues: oc.PiecesAttendues ? Number(r[oc.PiecesAttendues]) || 0 : 0,
+        piecesRecues: oc.PiecesRecues ? Number(r[oc.PiecesRecues]) || 0 : 0
       };
     });
     const pById = new Map(projets.map(p => [p.id, p]));
@@ -966,8 +1098,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       label: txt(r[aco.Intitule]) || 'Action sans intitulé',
       due: r[aco.Echeance] || null,
       done: !!r[aco.Fait],
+      // Même format que les actions déduites des échanges (« 2026-09-18 »).
+      doneOn: aco.FaitLe && r[aco.FaitLe] ? gristDateToInputValue(r[aco.FaitLe]) : null,
       statut: txt(r[aco.Statut]),
       important: aco.Important ? !!r[aco.Important] : false,
+      // null : la table n'a pas de colonne Important (la matrice lit alors la priorité).
+      importantCol: !!aco.Important,
+      priorite: txt(r[aco.Priorite]),
+      duree: aco.Duree ? Number(r[aco.Duree]) || null : null,
+      start: aco.Debut ? r[aco.Debut] || null : null,
+      recurrence: txt(r[aco.Recurrence]),
       notes: aco.Notes ? stripHtml(String(r[aco.Notes] || '')) : '',
       projectIds: idsPar(r, colsVers('actions', op.tableId, aco.Opportunite)),
       partnerIds: idsPar(r, colsVers('actions', structTableId, aco.Partenaires)),
@@ -1006,6 +1146,61 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // ---------------------------------------------------------------------
   // Éléments communs
   // ---------------------------------------------------------------------
+  // Les valeurs distinctes d'une facette des structures (liste rendue par `f`), triées.
+  function valeursDe(f) {
+    return Array.from(new Set(D.structures.flatMap(s => (f(s) || []).filter(Boolean)))).sort((a, b) => a.localeCompare(b, 'fr'));
+  }
+  // Un filtre à valeur unique de la barre d'outils ; absent s'il n'y a rien à choisir.
+  function choixSimple(chemin, libelle, tous, valeurs, courant) {
+    if (!valeurs.length) return '';
+    return '<select class="es-select" data-set="' + H(chemin) + '" aria-label="' + H(libelle) + '"><option value="">' + H(tous) + '</option>' +
+      valeurs.map(v => '<option' + (v === courant ? ' selected' : '') + '>' + H(v) + '</option>').join('') + '</select>';
+  }
+
+  // Filtres à choix multiples (même composant que le Pilotage et le CRM). Le
+  // rendu remplace toute la vue : les filtres sont donc déclarés pendant le
+  // rendu, montés juste après, et la vue n'est redessinée qu'à la fermeture
+  // du panneau — redessiner à chaque case cochée le refermerait sous le curseur.
+  let multisAMonter = [];
+  let multiSale = false;
+  let multiARouvrir = null;
+  function filtreMulti(id, libelle, valeurs, retenues, surChangement) {
+    multisAMonter.push({ id, valeurs, retenues: retenues.filter(v => valeurs.includes(v)), surChangement });
+    return msFilterMarkup(id, libelle, 'Tous');
+  }
+  function monterMultis() {
+    const liste = multisAMonter;
+    multisAMonter = [];
+    liste.forEach(m => {
+      const root = document.getElementById(m.id);
+      if (!root) return;
+      createMultiSelect(root, { values: m.valeurs, selected: m.retenues, labelAll: 'Tous',
+        onChange: (sel) => { m.surChangement(sel); multiSale = true; } });
+      const panneau = root.querySelector('.ms-filter-panel');
+      new MutationObserver(() => {
+        if (!panneau.hidden || !multiSale) return;
+        multiSale = false;
+        // Un autre panneau vient peut-être de s'ouvrir : il le reste après le rendu.
+        const ouvert = document.querySelector('#main .ms-filter-panel:not([hidden])');
+        multiARouvrir = ouvert ? ouvert.parentElement.id : null;
+        render();
+      }).observe(panneau, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    if (multiARouvrir) {
+      const btn = document.querySelector('#' + CSS.escape(multiARouvrir) + ' .ms-filter-btn');
+      multiARouvrir = null;
+      if (btn) btn.click();
+    }
+  }
+  // Les valeurs retenues restent visibles, et se retirent d'un clic.
+  function pastillesFiltres(defs) {
+    const chips = [];
+    defs.forEach(([chemin, valeurs]) => valeurs.forEach(v => chips.push('<span class="pil-chip">' + H(v) +
+      '<button type="button" data-unfiltre="' + H(chemin) + '" data-val="' + H(v) + '" aria-label="Retirer le filtre ' + H(v) + '">×</button></span>')));
+    return chips.length ? '<div class="pil-filter-chips">' + chips.join('') +
+      '<button type="button" class="pil-filter-reset" data-unfiltre-tout="' + H(defs.map(d => d[0]).join(',')) + '">Tout effacer</button></div>' : '';
+  }
+
   const PALETTE_TYPES = { economique: '#2563eb', recherche: '#7c3aed', institutionnel: '#0891b2', academique: '#7c3aed' };
   function couleurStructure(s) {
     if (!s) return '#94a3b8';
@@ -1162,11 +1357,6 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const m = moi();
     const partenaires = D.structures.filter(s => !s.isTeam && !s.isProspect);
     const actifs = D.projets.filter(actif);
-    const enCours = D.projets.filter(p => isStageIn(p.stage, 'lance'));
-    const pipeline = sumMontants(D.projets.filter(p => isStageIn(p.stage, 'pondere')));
-    const ouvertes = D.actions.filter(a => !a.done);
-    const retard = ouvertes.filter(a => a.due && E.joursAvant(a.due, now) < 0);
-    const ech90 = D.echanges.filter(e => e.date && E.joursAvant(e.date, now) >= -90);
     const actifsPart = new Set(actifs.flatMap(p => p.partnerIds));
 
     const hero = '<section class="es-hero"><span class="es-blob b1"></span><span class="es-blob b2"></span><span class="es-blob b3"></span>' +
@@ -1175,24 +1365,18 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       H(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</p></div>' +
       '<div class="es-hero-stats"><div><b>' + actifs.length + '</b><span>projets actifs</span></div>' +
       '<div><b>' + H(formatMontantCompact(sumMontants(actifs)) || '0 €') + '</b><span>engagés ou en montage</span></div>' +
-      '<div><b>' + actifsPart.size + '</b><span>partenaires impliqués</span></div></div></div></section>';
+      '<div><b>' + actifsPart.size + '</b><span>partenaires impliqués</span></div>' +
+      '<div><b>' + partenaires.length + '</b><span>partenaires au total</span></div></div></div></section>';
 
-    const kpi = (lbl, val, sub, alerte, vue) => '<div class="es-card es-kpi"' + (vue ? ' data-vue="' + vue + '" style="cursor:pointer"' : '') + '><div class="lbl">' + H(lbl) +
-      '</div><div class="val">' + H(val) + '</div><div class="sub' + (alerte ? ' alerte' : '') + '">' + H(sub) + '</div></div>';
-    const kpis = '<div class="es-kpis">' +
-      kpi('Partenaires', String(partenaires.length), actifsPart.size + ' avec un projet actif', false, 'partenaires') +
-      kpi('Projets en cours', String(enCours.length), actifs.length - enCours.length + ' en discussion ou montage', false, 'projets') +
-      kpi('Pipeline pondéré', formatMontantCompact(pipeline) || '0 €', 'qualification → contractualisation', false, 'projets') +
-      kpi('Actions ouvertes', String(ouvertes.length), retard.length ? retard.length + ' en retard' : 'aucune en retard', retard.length > 0, 'actions') +
-      kpi('Échanges (90 j)', String(ech90.length), D.echanges.length + ' au total', false, null) +
-      '</div>';
+    // Les sept indicateurs du Pilotage, chacun avec sa jauge et son total.
+    const kpis = kpisPilotage();
 
-    // Projets par étape
-    const parEtape = D.etapes.map(st => ({ st, n: D.projets.filter(p => p.stage === st).length })).filter(x => x.n);
+    // Projets par étape, avec le montant cumulé de chaque étape (le pipeline du Pilotage).
+    const parEtape = D.etapes.map(st => { const l = D.projets.filter(p => p.stage === st); return { st, n: l.length, montant: sumMontants(l) }; }).filter(x => x.n);
     const maxE = Math.max(1, ...parEtape.map(x => x.n));
     const etapesHtml = parEtape.length ? parEtape.map(x =>
-      '<div class="es-hbar"><span class="nom" title="' + H(x.st) + '">' + H(x.st) + '</span><div class="track"><div class="fill" style="width:' +
-      (x.n / maxE * 100).toFixed(1) + '%;background:' + stageColor(x.st) + '"></div></div><span class="n">' + x.n + '</span></div>').join('')
+      '<div class="es-hbar wide"><span class="nom" title="' + H(x.st) + '">' + H(x.st) + '</span><div class="track"><div class="fill" style="width:' +
+      (x.n / maxE * 100).toFixed(1) + '%;background:' + stageColor(x.st) + '"></div></div><span class="n">' + x.n + ' · ' + H(formatMontantOrDash(x.montant)) + '</span></div>').join('')
       : '<div class="es-empty">Aucun projet.</div>';
 
     // Top partenaires
@@ -1223,19 +1407,38 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="es-card"><div class="es-card-head"><h3>Alertes</h3><span class="aside">30 prochains jours</span></div><div class="es-card-body">' + alertesHtml + '</div></div>' +
       '</div>';
 
-    return '<div class="es-inner">' + hero + kpis + charts + bas + '</div>';
+    // Les derniers échanges (le tableau du Pilotage), chacun ouvrant son compte rendu.
+    const derniers = D.echanges.filter(e => e.date).slice(0, 8);
+    const echangesHtml = '<div class="es-card es-table-wrap"><div class="es-card-head"><h3>Dernières interactions</h3><span class="aside">date décroissante</span></div>' +
+      (derniers.length ? '<table class="es-table"><thead><tr><th>Date</th><th>Structure</th><th>Contact</th><th>Type</th><th>Compte rendu</th></tr></thead><tbody>' +
+        derniers.map(e => '<tr data-open="echange:' + e.id + '"><td class="num">' + H(formatDate(e.date)) + '</td><td>' + H(nomsS(e.partnerIds)) + '</td><td>' +
+          H(e.contactIds.map(id => (D.cById.get(id) || {}).name).filter(Boolean).join(', ')) + '</td><td>' + H(e.type) + '</td><td>' + H(excerpt(e.cr || e.objet, 90)) + '</td></tr>').join('') +
+        '</tbody></table>' : '<div class="es-empty">Aucune interaction enregistrée.</div>') + '</div>';
+    return '<div class="es-inner">' + hero + kpis + blocsPilotage() + charts + bas + echangesHtml + '</div>';
   }
 
   // ---------------------------------------------------------------------
   // Vue : projets
   // ---------------------------------------------------------------------
+  // Les valeurs d'un projet pour les trois filtres du Pilotage. Un projet
+  // sans partenaire se filtre comme « projet interne » : une catégorie, pas un trou.
+  const PROJET_INTERNE = 'Projet interne (sans partenaire)';
+  function valeursFiltreProjet(p) {
+    return {
+      dispositifs: [p.type || 'Sans dispositif'],
+      partenairesF: p.partnerIds.length ? p.partnerIds.map(nomS) : [PROJET_INTERNE],
+      equipes: p.teamIds.length ? p.teamIds.map(nomS) : ['Sans équipe']
+    };
+  }
   function projetsFiltres() {
     const f = ui.projets;
     const m = moi();
-    return D.projets.filter(p =>
-      correspond(f.q, [p.title, p.type, p.stage, nomsS(p.partnerIds.concat(p.teamIds))]) &&
-      (!f.type || p.type === f.type) &&
-      (!f.miens || (m && p.contactIds.includes(m.id))));
+    return D.projets.filter(p => {
+      const v = valeursFiltreProjet(p);
+      return correspond(f.q, [p.title, p.type, p.stage, nomsS(p.partnerIds.concat(p.teamIds))]) &&
+        ['dispositifs', 'partenairesF', 'equipes'].every(k => !f[k].length || v[k].some(x => f[k].includes(x))) &&
+        (!f.miens || (m && p.contactIds.includes(m.id)));
+    });
   }
 
   function carteProjet(p) {
@@ -1247,22 +1450,29 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       barreTemps(p) +
       '<div class="foot"><span title="Échanges">💬 ' + lies.echanges.length + '</span><span title="Actions ouvertes">☑ ' +
       lies.actions.filter(a => !a.done).length + '</span>' + (p.echeance ? '<span>' + H(formatDate(p.echeance)) + '</span>' : '') +
-      '<span class="m">' + H(formatMontantOrDash(p.montant)) + '</span></div></article>';
+      '<span class="m">' + H(formatMontantOrDash(p.montant)) + '</span></div>' +
+      // Déplacer sans glisser (clavier, écran tactile) : le menu fait la même chose que le glisser-déposer.
+      (ui.projets.groupe === 'etape' && related.opportunites.cols.Statut ? '<select class="pil-move" data-move-projet="' + p.id + '" aria-label="Déplacer « ' + H(p.title) + ' » vers une autre étape">' +
+        '<option value="">Déplacer vers…</option>' + D.etapes.filter(e => e !== p.stage).map(e => '<option>' + H(e) + '</option>').join('') + '</select>' : '') +
+      '</article>';
   }
 
   function vueProjets() {
     const f = ui.projets;
     const liste = projetsFiltres();
-    const types = Array.from(new Set(D.projets.map(p => p.type).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'fr'));
+    // Filtres à choix multiples, sur les valeurs réellement présentes : jamais un filtre qui ne rendrait rien.
+    const options = (k) => Array.from(new Set(D.projets.flatMap(p => valeursFiltreProjet(p)[k]))).sort((a, b) => a.localeCompare(b, 'fr'));
+    const multi = (k, lib) => filtreMulti('pf-' + k, lib, options(k), f[k], (sel) => { f[k] = sel; });
+    const masques = D.projets.length - liste.length;
     const toolbar = '<div class="es-toolbar"><h1>Projets</h1>' +
       '<input class="es-search" data-q="projets" placeholder="Rechercher un projet, un partenaire…" value="' + H(f.q) + '">' +
-      '<select class="es-select" data-set="projets.type"><option value="">Tous les types</option>' +
-        types.map(t => '<option' + (t === f.type ? ' selected' : '') + '>' + H(t) + '</option>').join('') + '</select>' +
+      multi('dispositifs', 'Dispositif') + multi('partenairesF', 'Partenaire') + multi('equipes', 'Équipe / laboratoire') +
       (moi() ? '<button type="button" class="es-btn' + (f.miens ? ' primary' : '') + '" data-toggle="projets.miens">Mes projets</button>' : '') +
-      '<span class="grow"></span><span class="es-count">' + liste.length + ' projet' + (liste.length > 1 ? 's' : '') + '</span>' +
+      '<span class="grow"></span><span class="es-count">' + liste.length + ' projet' + (liste.length > 1 ? 's' : '') + (masques ? ' sur ' + D.projets.length : '') + '</span>' +
       '<button type="button" class="es-btn" data-new="opportunites">+ Opportunité</button>' +
       '<div class="es-seg">' + [['cartes', 'Cartes'], ['tableau', 'Tableau'], ['calendrier', 'Calendrier']].map(([k, l]) =>
-        '<button type="button" data-set="projets.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+        '<button type="button" data-set="projets.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+      pastillesFiltres([['projets.dispositifs', f.dispositifs], ['projets.partenairesF', f.partenairesF], ['projets.equipes', f.equipes]]);
 
     let corps = '';
     if (f.mode === 'cartes') {
@@ -1279,7 +1489,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
           '<div class="es-col"' + (grp === 'etape' ? ' data-drop-etape="' + H(g.cle) + '"' : '') + '><div class="es-col-head">' +
           (grp === 'etape' ? '<i style="background:' + stageColor(g.cle) + '"></i>' : '') + H(g.cle) + '<span class="n">' + g.elements.length + '</span></div>' +
           '<div class="es-col-sum">' + H(formatMontantOrDash(sumMontants(g.elements))) + '</div>' +
-          '<div class="es-col-cards">' + g.elements.map(carteProjet).join('') + '</div></div>').join('') + '</div>';
+          '<div class="es-col-cards">' + g.elements.map(carteProjet).join('') + '</div>' +
+          // Créer une opportunité directement à l'étape de la colonne.
+          (grp === 'etape' && g.cle !== 'Sans étape' ? '<button type="button" class="pil-col-add" data-new="opportunites" data-etape="' + H(g.cle) + '">+ Opportunité</button>' : '') +
+          '</div>').join('') + '</div>';
     } else if (f.mode === 'tableau') {
       const cols = [['title', 'Projet'], ['type', 'Type'], ['stage', 'Étape'], ['partenaires', 'Partenaires'], ['montant', 'Montant'],
         ['debut', 'Début'], ['echeance', 'Échéance'], ['echanges', 'Échanges'], ['actions', 'Actions']];
@@ -1358,7 +1571,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return D.structures.filter(s => {
       const cat = f.filtre === 'tous' ? true : f.filtre === 'prospects' ? s.isProspect : f.filtre === 'equipes' ? s.isTeam
         : f.filtre === 'relancer' ? bilanStructure(s).aRelancer : (!s.isProspect && !s.isTeam);
-      return cat && (!f.type || s.type === f.type) && correspond(f.q, [s.name, s.type, s.activite, s.axe, s.pilier, s.description]);
+      return cat && (!f.type || s.type === f.type) && (!f.pilier || s.piliers.includes(f.pilier)) && (!f.axe || s.axes.includes(f.axe)) &&
+        correspond(f.q, [s.name, s.type, s.activite, s.axe, s.pilier, s.description]);
     });
   }
   function statsStructure(s) { return bilanStructure(s); }
@@ -1379,6 +1593,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="es-seg">' + [['partenaires', 'Partenaires'], ['relancer', 'À relancer'], ['prospects', 'Prospects'], ['equipes', 'Équipes'], ['tous', 'Tous']].map(([k, l]) =>
         '<button type="button" data-set="partenaires.filtre" data-val="' + k + '" class="' + (f.filtre === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
       '<select class="es-select" data-set="partenaires.type"><option value="">Tous les types</option>' + types.map(t => '<option' + (t === f.type ? ' selected' : '') + '>' + H(t) + '</option>').join('') + '</select>' +
+      choixSimple('partenaires.pilier', 'Pilier SequoIA', 'Tous les piliers', valeursDe(s => s.piliers), f.pilier) +
+      choixSimple('partenaires.axe', 'Axe SequoIA', 'Tous les axes', valeursDe(s => s.axes), f.axe) +
       '<span class="grow"></span><span class="es-count">' + liste.length + ' structure' + (liste.length > 1 ? 's' : '') + '</span>' +
       '<button type="button" class="es-btn" data-new="structures">+ Structure</button>' +
       '<div class="es-seg">' + [['fiche', 'Fiche'], ['tableau', 'Vue globale'], ['cartes', 'Cartes'], ['graphe', 'Graphe']].map(([k, l]) =>
@@ -1623,6 +1839,20 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
   function colonnesActions(liste) {
     const now = nowTs();
+    // Regroupements repris du Pilotage : par partenaire, par priorité, par
+    // échéance. Seul le statut se déplace d'une colonne à l'autre.
+    const g = ui.actions.groupe;
+    const nonVides = (groupes) => groupes.filter(x => x.elements.length);
+    if (g === 'partenaire') {
+      const nom = (a) => (a.partnerIds.length ? nomS(a.partnerIds[0]) : 'Interne');
+      const noms = Array.from(new Set(liste.map(nom))).sort((x, y) => x.localeCompare(y, 'fr'));
+      return { draggable: false, groupes: E.grouper(liste, nom, noms, 'Interne') };
+    }
+    if (g === 'priorite') return { draggable: false, groupes: nonVides(E.grouper(liste, a => ((prioriteOf(a.priorite) || {}).label || 'Normale'), PILOTAGE_PRIORITES.map(p => p.label), 'Normale')) };
+    if (g === 'echeance') {
+      const lib = (a) => (a.done ? 'Faites' : (PILOTAGE_URGENCES.find(u => u.key === urgenceOfAction(a, new Date())) || {}).label);
+      return { draggable: false, groupes: nonVides(E.grouper(liste, lib, PILOTAGE_URGENCES.map(u => u.label).concat(['Faites']), 'Sans échéance')) };
+    }
     if (related.actions.cols.Statut) {
       const ordre = statutActionChoices.length ? statutActionChoices : Array.from(new Set(liste.map(a => a.statut).filter(Boolean)));
       return { draggable: true, groupes: E.grouper(liste, a => a.statut, ordre, 'Sans statut') };
@@ -1637,17 +1867,22 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
   function vueActions() {
     const f = ui.actions;
-    if (!related.actions.tableId) {
-      return '<div class="es-inner"><div class="es-toolbar"><h1>Actions</h1></div><div class="es-card"><div class="es-empty">Aucune table d’actions dans ce document (Actions_MP ou Actions).</div></div></div>';
-    }
-    const liste = actionsFiltrees();
+    const avecTable = !!related.actions.tableId;
+    // La liste et la matrice tiennent aussi sans table d'actions (actions déduites des échanges).
+    if (!avecTable && !['liste', 'matrice'].includes(f.mode)) f.mode = 'liste';
+    const liste = avecTable ? actionsFiltrees() : [];
+    const ouvertesListe = actionsListe().filter(a => !a.done).length;
+    const modes = [['liste', 'Liste'], ['kanban', 'Kanban'], ['matrice', 'Matrice'], ['calendrier', 'Calendrier']].filter(([k]) => avecTable || ['liste', 'matrice'].includes(k));
     const toolbar = '<div class="es-toolbar"><h1>Actions</h1>' +
       '<input class="es-search" data-q="actions" placeholder="Rechercher une action, un projet…" value="' + H(f.q) + '">' +
       (moi() ? '<button type="button" class="es-btn' + (f.miennes ? ' primary' : '') + '" data-toggle="actions.miennes">Mes actions</button>' : '') +
-      '<button type="button" class="es-btn' + (f.faites ? ' primary' : '') + '" data-toggle="actions.faites">Voir les faites</button>' +
-      '<span class="grow"></span><span class="es-count">' + liste.filter(a => !a.done).length + ' ouverte(s)</span>' +
-      '<div class="es-seg">' + [['kanban', 'Kanban'], ['calendrier', 'Calendrier']].map(([k, l]) =>
+      (['kanban', 'calendrier'].includes(f.mode) ? '<button type="button" class="es-btn' + (f.faites ? ' primary' : '') + '" data-toggle="actions.faites">Voir les faites</button>' : '') +
+      '<span class="grow"></span><span class="es-count">' + (['liste', 'matrice'].includes(f.mode) ? ouvertesListe : liste.filter(a => !a.done).length) + ' ouverte(s)</span>' +
+      (avecTable ? '<button type="button" class="es-btn" data-new="actions">+ Action</button>' : '') +
+      '<div class="es-seg">' + modes.map(([k, l]) =>
         '<button type="button" data-set="actions.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+    if (f.mode === 'liste') return '<div class="es-inner">' + toolbar + vueActionsListe() + '</div>';
+    if (f.mode === 'matrice') return '<div class="es-inner">' + toolbar + vueMatrice() + '</div>';
     let corps;
     if (f.mode === 'calendrier') {
       const base = f.mois ? new Date(f.mois) : new Date();
@@ -1675,7 +1910,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         '<div class="es-month">' + ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'].map(n => '<div class="dname">' + n + '</div>').join('') + cases + '</div></div>';
     } else {
       const { draggable, groupes } = colonnesActions(liste);
-      corps = (draggable ? '' : '<div class="es-count">Colonnes calculées d’après l’échéance — ajoutez une colonne « Statut » à la table des actions pour un kanban libre.</div>') +
+      const regroupement = '<div class="es-toolbar"><span class="es-count">Grouper par</span><div class="es-seg">' +
+        [['statut', related.actions.cols.Statut ? 'Statut' : 'Échéance (défaut)'], ['partenaire', 'Partenaire'], ['priorite', 'Priorité'], ['echeance', 'Urgence']].map(([k, l]) =>
+          '<button type="button" data-set="actions.groupe" data-val="' + k + '" class="' + (f.groupe === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+      corps = regroupement + (draggable || f.groupe !== 'statut' ? '' : '<div class="es-count">Colonnes calculées d’après l’échéance — ajoutez une colonne « Statut » à la table des actions pour un kanban libre.</div>') +
         '<div class="es-board">' + groupes.map(g =>
           '<div class="es-col"' + (draggable ? ' data-drop-statut="' + H(g.cle) + '"' : '') + '><div class="es-col-head">' + H(g.cle) +
           '<span class="n">' + g.elements.length + '</span></div><div class="es-col-cards">' + g.elements
@@ -1894,9 +2132,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 
   function ficheAction(a) {
     const j = a.due ? E.joursAvant(a.due, nowTs()) : null;
+    const prio = prioriteOf(a.priorite);
     const head = '<div class="es-sheet-top">' + (a.statut ? '<span class="es-badge">' + H(a.statut) + '</span>' : '') + (a.important ? '<span class="es-badge" style="background:#fef3c7">★ Importante</span>' : '') +
+      (prio && prio.key !== 'normale' ? '<span class="es-badge">Priorité ' + H(prio.label.toLowerCase()) + '</span>' : '') +
+      '<button type="button" class="es-btn" data-edit="actions:' + a.id + '">✎ Modifier</button>' +
       '<button type="button" class="es-btn icon close" data-close aria-label="Fermer">✕</button></div><h2>' + H(a.label) + '</h2>' +
-      '<div class="desc">' + (a.due ? 'Échéance ' + H(formatDate(a.due)) + ' (' + H(jRel(j)) + ')' : 'Sans échéance') + (a.done ? ' · faite' : '') + '</div>' +
+      '<div class="desc">' + (a.due ? 'Échéance ' + H(formatDate(a.due)) + ' (' + H(jRel(j)) + ')' : 'Sans échéance') + (a.done ? ' · faite' + (a.doneOn ? ' le ' + H(formatDate(inputValueToGristDate(a.doneOn))) : '') : '') +
+      (a.duree ? ' · ' + H(formatEffort(a.duree)) : '') + (a.start ? ' · à partir du ' + H(formatDate(a.start)) : '') + (a.recurrence ? ' · ↻ ' + H(a.recurrence) : '') + '</div>' +
       '<div class="es-pills">' + a.projectIds.map(id => '<button type="button" class="es-pill" data-open="projet:' + id + '">' + H((D.pById.get(id) || {}).title || '#' + id) + ' <small>projet</small></button>').join('') +
       a.partnerIds.map(id => '<button type="button" class="es-pill" data-open="structure:' + id + '">' + H(nomS(id)) + '</button>').join('') +
       a.contactIds.map(id => D.cById.get(id)).filter(Boolean).map(c => '<button type="button" class="es-pill" data-open="contact:' + c.id + '">' + H(c.name) + '</button>').join('') + '</div>';
@@ -1914,10 +2156,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // document (texte, nombre, date, choix, référence…) : une colonne ajoutée
   // dans Grist apparaît d'elle-même, sans toucher au widget. Les colonnes
   // formules ne sont pas modifiables et n'apparaissent pas.
-  const EDIT_TITRES = { contacts: 'contact', structures: 'structure', interactions: 'échange', opportunites: 'opportunité' };
-  const EDIT_NOUVEAU = { contacts: 'Nouveau contact', structures: 'Nouvelle structure', interactions: 'Nouvel échange', opportunites: 'Nouvelle opportunité' };
+  const EDIT_TITRES = { contacts: 'contact', structures: 'structure', interactions: 'échange', opportunites: 'opportunité', actions: 'action' };
+  const EDIT_NOUVEAU = { contacts: 'Nouveau contact', structures: 'Nouvelle structure', interactions: 'Nouvel échange', opportunites: 'Nouvelle opportunité', actions: 'Nouvelle action' };
   // Rôles dont la colonne est une date : de quoi la reconnaître même sans métadonnées.
-  const ROLES_DATE = ['Date', 'ProchaineEcheance', 'DateDebut', 'Echeance', 'FaitLe'];
+  const ROLES_DATE = ['Date', 'ProchaineEcheance', 'DateDebut', 'Echeance', 'FaitLe', 'Debut'];
 
   function tableDe(cle) { return cle === 'structures' ? structTableId : (related[cle] || {}).tableId; }
 
@@ -2078,6 +2320,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     editeur = { cle, id: id || null, meta, valeurs, selects: {}, retour };
     ui.sheet = { kind: 'edit' };
     const nom = rec ? (cle === 'structures' ? nomS(id) : cle === 'contacts' ? (D.cById.get(id) || {}).name : cle === 'opportunites' ? (D.pById.get(id) || {}).title
+      : cle === 'actions' ? (D.aById.get(id) || {}).label
       : [formatDate((D.eById.get(id) || {}).date), (D.eById.get(id) || {}).objet].filter(Boolean).join(' · ')) : '';
     const sheet = $('sheet');
     sheet.innerHTML = '<div class="es-sheet-head"><div class="es-sheet-top"><span class="es-badge">' + H(id ? 'Modifier ' + EDIT_TITRES[cle] : EDIT_NOUVEAU[cle]) + '</span>' +
@@ -2303,9 +2546,19 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         if (c && c.structureIds.length) liste(r.cols.Partenaires, c.structureIds.slice(0, 1));
       }
     } else if (cle === 'contacts' && contexte.structure) liste(r.cols.Structures, [contexte.structure]);
-    else if (cle === 'opportunites') {
+    else if (cle === 'actions') {
+      if (contexte.projet) {
+        liste(r.cols.Opportunite, [contexte.projet]);
+        const p = D.pById.get(contexte.projet);
+        if (p) liste(r.cols.Partenaires, p.partnerIds);
+      }
       if (contexte.structure) liste(r.cols.Partenaires, [contexte.structure]);
-      if (r.cols.Statut && D.etapes.length) d[r.cols.Statut] = D.etapes[0];
+      if (moi()) liste(r.cols.Contacts, [moi().id]);
+    } else if (cle === 'opportunites') {
+      if (contexte.structure) liste(r.cols.Partenaires, [contexte.structure]);
+      // « + Opportunité » au pied d'une colonne du kanban : l'étape de la colonne.
+      if (r.cols.Statut && contexte.etape) d[r.cols.Statut] = contexte.etape;
+      else if (r.cols.Statut && D.etapes.length) d[r.cols.Statut] = D.etapes[0];
       if (r.cols.DateDebut) d[r.cols.DateDebut] = today;
     }
     return d;
@@ -2359,6 +2612,558 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
 
   // ---------------------------------------------------------------------
+  // Pilotage (repris de pilotage.html) : la todo par urgence, la saisie
+  // rapide, le report, les suggestions, les sept indicateurs, les relances
+  // et les dispositifs structurants. La logique est celle de pilotage.js ;
+  // ici, seulement le modèle qu'elle attend, le rendu et les écritures.
+  // ---------------------------------------------------------------------
+  // État propre au pilotage, dans les options du widget sous la même clé que
+  // pilotage.html : actions déduites des échanges cochées (et l'échéance
+  // qu'on leur a retirée), suggestions écartées, origine d'une action.
+  let optPil = { done: {}, dismissed: [], origin: {}, dueBackup: {} };
+  let optPilLu = false;
+  let optPilRev = 0;
+  async function chargerOptionsPilotage() {
+    if (optPilLu) return;
+    optPilLu = true;
+    try {
+      const v = await grist.getOption('pilotage');
+      if (v) Object.assign(optPil, typeof v === 'string' ? JSON.parse(v) : v);
+    } catch (err) { /* état vide */ }
+    ['done', 'origin', 'dueBackup'].forEach(k => { if (!optPil[k] || typeof optPil[k] !== 'object') optPil[k] = {}; });
+    if (!Array.isArray(optPil.dismissed)) optPil.dismissed = [];
+  }
+  async function sauverOptionsPilotage() {
+    optPilRev++;
+    try { await grist.setOption('pilotage', JSON.stringify(optPil)); } catch (err) { console.error('setOption', err); }
+  }
+
+  const jourCle = () => new Date().toISOString().slice(0, 10);
+  const dansJours = (n) => dayStart() + n * 86400;
+
+  // Projet le plus avancé (hors étapes closes) d'un partenaire : c'est celui
+  // auquel rattacher une action qui ne cite pas d'opportunité.
+  function projetLePlusAvance(projects, partnerIds) {
+    return projects.filter(p => p.partnerIds.some(id => partnerIds.includes(id)))
+      .filter(p => !isStageIn(p.stage, 'clos'))
+      .sort((a, b) => stageRank(b.stage) - stageRank(a.stage))[0] || null;
+  }
+
+  // Le modèle de pilotage.js, construit depuis celui de l'Espace. Recalculé
+  // quand le document ou les options changent.
+  let MP = null;
+  function modelePilotage() {
+    if (MP && MP.D === D && MP.rev === optPilRev) return MP.m;
+    const interactions = D.echanges.map(e => ({
+      id: e.id, date: e.date, type: e.type, objet: e.objet, cr: e.crBrut, suites: e.suites, due: e.prochaine,
+      partnerIds: e.partnerIds, contactIds: e.contactIds, projectIds: e.projectIds
+    }));
+    const projects = D.projets.map(p => ({
+      id: p.id, title: p.title, dispositif: p.type, stage: p.stage, montant: p.montant || null,
+      partnerIds: p.partnerIds, partnerId: p.partnerIds.length ? p.partnerIds[0] : null, partnerName: nomsS(p.partnerIds),
+      teamIds: p.teamIds, teamNames: p.teamIds.map(nomS), hasTeam: p.teamIds.length > 0,
+      // Faute d'historique des étapes, la date de début dit « depuis quand ».
+      stageSince: p.debut, depotDue: p.echeance, piecesAttendues: p.piecesAttendues, piecesRecues: p.piecesRecues
+    }));
+    const projectById = new Map(projects.map(p => [p.id, p]));
+    const partners = D.structures.filter(s => !s.isTeam).map(s => ({
+      id: s.id, name: s.name, type: s.type, categorie: s.categorie, activite: s.activite, prospect: s.isProspect,
+      lastContact: lastInteractionFor(interactions, s.id)
+    }));
+    const partnerById = new Map(partners.map(p => [p.id, p]));
+    const teams = D.structures.filter(s => s.isTeam).map(s => ({ id: s.id, name: s.name }));
+    // Le contexte d'une action. Un projet deviné (le plus avancé du
+    // partenaire, faute de rattachement) ne prête rien à l'action — ni étape,
+    // ni montant, ni date de dépôt : seulement son titre, à proposer.
+    const contexte = (project, partner, devine) => {
+      const porte = devine ? null : project;
+      return {
+        partnerId: partner ? partner.id : null, partnerName: partner ? partner.name : '',
+        partnerLastContact: partner ? partner.lastContact : null,
+        projectId: porte ? porte.id : null, projectTitle: porte ? porte.title : '',
+        projetDevine: devine && project ? { id: project.id, title: project.title } : null,
+        stage: porte ? porte.stage : '', montant: porte ? porte.montant : null, hasTeam: porte ? porte.hasTeam : true,
+        stageSince: porte ? porte.stageSince : null, depotDue: porte ? porte.depotDue : null, depotLabel: partner ? partner.name : ''
+      };
+    };
+    const tableActions = D.actions.map(a => {
+      const direct = a.projectIds.map(id => projectById.get(id)).find(Boolean);
+      const project = direct || projetLePlusAvance(projects, a.partnerIds);
+      const partner = a.partnerIds.map(id => partnerById.get(id)).find(Boolean) || null;
+      const cle = 'act:' + a.id;
+      return Object.assign({
+        id: cle, rowId: a.id, source: 'table', label: a.label, due: a.due, done: a.done, doneOn: a.doneOn, notes: a.notes,
+        interactionId: a.interactionIds.length ? a.interactionIds[0] : null, priorite: a.priorite, duree: a.duree, start: a.start,
+        recurrence: a.recurrence, statut: a.statut, contactIds: a.contactIds, important: a.importantCol ? a.important : null,
+        partnerIds: a.partnerIds, origin: optPil.origin[cle] || 'manuelle'
+      }, contexte(project, partner, !direct));
+    });
+    // Les actions déduites des échanges (« Prochaine échéance », « Suites ») :
+    // affichées et cochables le temps que la liste en cours se vide.
+    const deduites = interactions.filter(i => i.due || i.suites).map(i => {
+      const cle = 'int:' + i.id;
+      const direct = i.projectIds.map(id => projectById.get(id)).find(Boolean);
+      const project = direct || projetLePlusAvance(projects, i.partnerIds);
+      const partner = i.partnerIds.map(id => partnerById.get(id)).find(Boolean) || null;
+      return Object.assign({
+        id: cle, rowId: i.id, source: 'interaction', label: i.suites || ('Relancer ' + (partner ? partner.name : 'ce partenaire')),
+        due: i.due, done: !!optPil.done[cle], doneOn: optPil.done[cle] || null, notes: '', interactionId: i.id,
+        priorite: '', duree: null, start: null, recurrence: '', statut: '', contactIds: i.contactIds, important: null,
+        partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle'
+      }, contexte(project, partner, !direct));
+    });
+    const m = {
+      projects, partners, teams, interactions, projectById,
+      actions: tableActions.concat(deduites), hasActionTable: !!related.actions.tableId,
+      contacts: D.contacts.length, stages: D.etapes
+    };
+    MP = { D, rev: optPilRev, m };
+    return m;
+  }
+
+  function libelleEcheance(due, now) {
+    const d = daysSince(due, now);
+    if (d === null) return 'sans échéance';
+    if (d > 0) return 'retard ' + d + ' j';
+    if (d === 0) return "aujourd'hui";
+    return 'dans ' + (-d) + ' j';
+  }
+
+  // ---- Tableau de bord : les sept indicateurs, relances, semaine, dispositifs ----
+  function kpisPilotage() {
+    const now = new Date();
+    const k = computeKpis(modelePilotage(), now);
+    // `part` = [valeur, total(, unité)] : la jauge donne l'échelle qu'un nombre
+    // seul n'a pas — cinq partenaires à relancer sur six ou sur soixante.
+    const carte = (lbl, val, sub, ton, part, vue) => '<div class="es-card es-kpi pil-kpi-es"' + (vue ? ' data-vue="' + vue + '" style="cursor:pointer"' : '') + '>' +
+      '<div class="lbl">' + H(lbl) + '</div><div class="val' + (ton ? ' ' + ton : '') + '">' + H(val) + '</div>' +
+      (part && Number(part[1]) > 0 ? meterMarkup(part[0], part[1], { mode: 'part', label: 'sur ' + (part[2] === '€' ? formatMontantCompact(part[1]) : String(part[1])), unit: part[2] || '' }) : '') +
+      '<div class="sub">' + H(sub) + '</div></div>';
+    return '<div class="es-kpis">' +
+      carte('Actions en retard', String(k.actionsRetard), 'à traiter en priorité', k.actionsRetard ? 'danger' : '', [k.actionsRetard, k.actionsOuvertes], 'actions') +
+      carte('Actions cette semaine', String(k.actionsSemaine), 'échéance sous 7 jours', '', [k.actionsSemaine, k.actionsOuvertes], 'actions') +
+      carte('Partenaires à relancer', String(k.partenairesARelancer), 'sans contact depuis 30 j', '', [k.partenairesARelancer, k.partenairesActifs], 'partenaires') +
+      carte('Projets en discussion', String(k.projetsEnDiscussion), 'idée → recherche d’équipe', '', [k.projetsEnDiscussion, k.projetsActifs], 'projets') +
+      carte('Pipeline pondéré', formatMontantOrDash(k.pipelinePondere), 'qualification → contractualisation', 'green', [k.pipelinePondere, k.pipelineTotal, '€'], 'projets') +
+      carte('Dossiers à déposer', String(k.dossiersADeposer), 'échéance de dépôt à venir', '', [k.dossiersADeposer, k.projetsActifs], 'projets') +
+      carte('CIFRE identifiées', String(k.cifreIdentifiees), k.cifreLancees ? 'dont ' + k.cifreLancees + ' lancée' + (k.cifreLancees > 1 ? 's' : '') : 'hors étapes closes',
+        '', [k.cifreIdentifiees, k.projetsActifs], 'projets') +
+      '</div>';
+  }
+
+  // La prochaine action d'un partenaire : son action ouverte la plus urgente,
+  // à défaut ce que le moteur de suggestions propose pour lui.
+  function prochaineActionDe(m, partnerId, suggestions) {
+    const groupes = groupActionsByUrgence(m.actions.filter(a => !a.done && a.partnerId === partnerId), new Date());
+    if (groupes.length) return groupes[0].actions[0].label;
+    const sg = (suggestions || []).find(x => x.partnerId === partnerId);
+    return sg ? sg.label + ' (suggéré)' : '';
+  }
+
+  function blocsPilotage() {
+    const m = modelePilotage();
+    const now = new Date();
+    const suggestions = runSuggestionRules(m, { now, dismissed: optPil.dismissed });
+    // Seuls les partenaires qui portent un projet en cours : relancer un acteur
+    // sans montage n'est pas le sujet du pilotage.
+    const actifsDe = (id) => m.projects.filter(p => p.partnerIds.includes(id) && !isStageIn(p.stage, 'clos'));
+    const relances = partnersToFollowUp(m.partners.filter(p => !p.prospect && actifsDe(p.id).length), { seuil: 30, now }).slice(0, 6);
+    const relancesHtml = relances.length ? relances.map(o =>
+      '<div class="pil-row click" data-open="structure:' + o.partner.id + '"><div class="pil-row-main"><div class="pil-row-title">' + H(o.partner.name) + '</div>' +
+      '<div class="pil-row-meta">' + H(actifsDe(o.partner.id).map(p => p.title).join(' · ')) + '</div>' +
+      '<div class="pil-row-meta">' + H(prochaineActionDe(m, o.partner.id, suggestions) || 'Aucune action planifiée') + '</div></div>' +
+      '<div class="pil-row-side"><span class="' + relanceTone(o.days) + '">' + H(o.days === null ? 'jamais contacté' : formatAnciennete(o.days)) + '</span><br>' +
+      H(o.partner.lastContact ? formatDate(o.partner.lastContact) : '—') + '</div></div>').join('')
+      : '<div class="es-empty">Aucun partenaire à relancer.</div>';
+    const semaine = groupActionsByUrgence(m.actions, now).filter(g => ['retard', 'aujourdhui', 'semaine'].includes(g.key))
+      .reduce((tout, g) => tout.concat(g.actions.map(a => ({ a, g }))), []).slice(0, 6);
+    const semaineHtml = semaine.length ? semaine.map(({ a, g }) => {
+      const d = daysSince(a.due, now);
+      return '<div class="pil-row click" data-todo="' + H(a.id) + '"><div class="pil-dot ' + g.tone + '"></div><div class="pil-row-main"><div class="pil-row-title">' + H(a.label) + '</div>' +
+        '<div class="pil-row-meta">' + H([a.partnerName, a.projectTitle].filter(Boolean).join(' · ')) + '</div></div>' +
+        '<div class="pil-row-side"><span class="' + (d > 0 ? 'danger' : '') + '">' + H(libelleEcheance(a.due, now)) + '</span></div></div>';
+    }).join('') : '<div class="es-empty">Rien à faire sous 7 jours.</div>';
+    // Les dispositifs structurants, comptés sur les projets actifs.
+    const actifs = m.projects.filter(p => !isStageIn(p.stage, 'clos'));
+    const dispositifs = PILOTAGE_DISPOSITIFS.map(d => ({ label: d.label, liste: actifs.filter(p => dispositifOf(p.dispositif) === d) })).filter(g => g.liste.length);
+    const dispositifsHtml = dispositifs.length ? dispositifs.map(g =>
+      '<div class="pil-row"><div class="pil-row-main"><div class="pil-row-title">' + H(g.label) + '</div><div class="pil-row-meta">' + H(projectHolders(g.liste)) + '</div></div>' +
+      '<div class="pil-row-side">' + g.liste.length + '<br>' + H(formatMontantOrDash(sumMontants(g.liste))) + '</div></div>').join('')
+      : '<div class="es-empty">Aucun dispositif en cours.</div>';
+    const carte = (titre, aside, corps) => '<div class="es-card"><div class="es-card-head"><h3>' + H(titre) + '</h3><span class="aside">' + aside + '</span></div><div class="es-card-body">' + corps + '</div></div>';
+    return '<div class="es-grid-3">' +
+      carte('Partenaires à relancer', 'projets en cours · sans contact depuis 30 j', relancesHtml) +
+      carte('À faire cette semaine', '<button type="button" class="pil-link" data-vue-actions-liste>Tout voir</button>', semaineHtml) +
+      carte('Dispositifs structurants', 'projets actifs', dispositifsHtml) + '</div>';
+  }
+
+  // ---- Actions : la liste du Pilotage ----
+  function actionsListe() {
+    const f = ui.actions;
+    const m = modelePilotage();
+    const moiC = moi();
+    return m.actions.filter(a =>
+      correspond(f.q, [a.label, a.partnerName, a.projectTitle, a.notes]) &&
+      (!f.miennes || (moiC && (a.contactIds || []).includes(moiC.id))));
+  }
+
+  function ligneTodo(a, now) {
+    const m = modelePilotage();
+    const motif = actionMotif(a, { now, relanceSeuil: 30 });
+    const effort = formatEffort(estimatedEffortMinutes(a));
+    const d = daysSince(a.due, now);
+    const prio = prioriteOf(a.priorite);
+    const recur = parseRecurrence(a.recurrence);
+    return '<div class="pil-action' + (a.done ? ' done' : '') + (ui.actions.curseur === a.id ? ' cursor' : '') + '" data-todo="' + H(a.id) + '">' +
+      '<label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') +
+      ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<div class="pil-row-main"><div class="pil-action-title">' +
+      (prio && prio.key !== 'normale' ? '<span class="pil-prio ' + prio.key + '" title="Priorité ' + H(prio.label.toLowerCase()) + '">' + (prio.key === 'haute' ? '!!' : '!') + '</span>' : '') +
+      (a.important ? '<span class="es-imp" title="Importante">★</span> ' : '') + H(a.label) + '</div>' +
+      '<div class="pil-action-ctx">' + H(a.partnerName || 'Interne') + (a.projectTitle ? ' · ' + H(a.projectTitle) : '') +
+      (a.projetDevine && !a.projectTitle ? ' · <i title="Projet le plus avancé du partenaire, non rattaché à l’action">' + H(a.projetDevine.title) + '</i>' : '') + '</div>' +
+      '<div class="pil-action-tags">' +
+      (motif ? '<span class="pil-motif ' + motif.tone + '">' + H(motif.label) + '</span>' : '') +
+      (a.stage ? '<span class="pil-stage-chip" style="background:' + stageColor(a.stage) + ';color:' + stageTextColor(a.stage) + '">' + H(a.stage) + '</span>' +
+        statusProgressMarkup(a.stage, m.stages, { label: false }) : '') +
+      (a.source === 'interaction' ? '<span class="pil-tag tag-autre">issue d’un échange</span>' +
+        (m.hasActionTable && !a.done ? '<button type="button" class="pil-snooze-btn" data-todo-reprendre="' + H(a.id) + '" title="En faire une action de la table, rattachée à l’échange">→ action</button>' : '') : '') +
+      (recur ? '<span class="pil-tag tag-autre" title="Cocher créera l’occurrence suivante">↻ ' + H(a.recurrence) + '</span>' : '') +
+      (a.start && isDeferred(a, now) ? '<span class="pil-tag tag-autre">à partir du ' + H(formatDate(a.start)) + '</span>' : '') +
+      '</div></div>' +
+      '<div class="pil-action-side"><div class="pil-action-due' + (d !== null && d > 0 && !a.done ? ' danger' : '') + '">' + H(libelleEcheance(a.due, now)) + '</div>' +
+      (effort ? '<div class="pil-action-effort">' + H(effort) + '</div>' : '') +
+      (a.done ? '' : '<div class="pil-snooze">' + snoozeTargets(now).map(c =>
+        '<button type="button" class="pil-snooze-btn" data-todo-reporter="' + H(a.id) + '" data-due="' + c.due + '" title="Reporter à ' + H(c.label.toLowerCase()) + '">' + H(c.label) + '</button>').join('') + '</div>') +
+      '</div></div>';
+  }
+
+  function vueActionsListe() {
+    const f = ui.actions;
+    const now = new Date();
+    const m = modelePilotage();
+    const visibles = actionsListe().filter(a => !f.courtes || a.done || estimatedEffortMinutes(a) <= 15);
+    const ouvertes = visibles.filter(a => !a.done);
+    const terminees = visibles.filter(a => a.done).sort((x, y) => String(y.doneOn || '').localeCompare(String(x.doneOn || '')));
+    const duJourFait = terminees.filter(a => a.doneOn === jourCle());
+    const avant = terminees.filter(a => a.doneOn !== jourCle());
+    const retard = ouvertes.filter(a => urgenceOf(a.due, now) === 'retard').length;
+    const duJour = ouvertes.filter(a => ['retard', 'aujourdhui'].includes(urgenceOf(a.due, now)));
+    const suggestions = runSuggestionRules(m, { now, dismissed: optPil.dismissed });
+    const sous = '<div class="es-count">' + ouvertes.length + ' action' + (ouvertes.length > 1 ? 's' : '') + ' ouverte' + (ouvertes.length > 1 ? 's' : '') +
+      ' · ' + retard + ' en retard' + (duJour.length ? ' · ' + H(formatEffort(chargeOf(duJour))) + ' à traiter aujourd’hui' : '') + ' · triées par urgence et par enjeu</div>';
+    // La capture en une ligne : l'échéance et les rattachements se lisent dans la phrase.
+    const rapide = '<div class="pil-quick"><input class="pil-quick-input" id="es-quick" placeholder="Nouvelle action : « Relancer @Thales sur #TrustAI lundi !! ~30min »" ' +
+      'aria-label="Ajouter une action en une ligne" autocomplete="off"><button type="button" class="es-btn primary" data-quick-ajouter>Ajouter</button>' +
+      '<div class="pil-quick-hint" id="es-quick-hint"></div></div>';
+    const filtres = '<div class="pil-act-filters"><button type="button" class="es-btn' + (f.courtes ? ' primary' : '') + '" data-toggle="actions.courtes" aria-pressed="' + f.courtes + '">Moins de 15 min</button>' +
+      '<span class="pil-kbd-help"><kbd>n</kbd> nouvelle · <kbd>j</kbd>/<kbd>k</kbd> parcourir · <kbd>x</kbd> cocher · <kbd>e</kbd> ouvrir · <kbd>1</kbd>-<kbd>3</kbd> reporter · <kbd>/</kbd> rechercher</span></div>';
+    const blocSugg = suggestions.length ? '<section class="pil-suggest"><div class="es-card-head"><h3>Actions suggérées</h3><span class="aside">déduites des données du CRM</span></div><div class="es-card-body">' +
+      suggestions.map(sg => '<div class="pil-suggest-row"><div class="pil-row-main"><div class="pil-row-title">' + H(sg.label) + '</div><div class="pil-suggest-why">' + H(sg.why) + '</div></div>' +
+        '<button type="button" class="es-btn" data-suggest="' + H(sg.id) + '">Ajouter</button></div>').join('') + '</div></section>' : '';
+    const groupes = groupActionsByUrgence(visibles, now).map(g =>
+      '<section class="es-card"><div class="pil-group-head"><span class="pil-dot ' + g.tone + '" style="margin-top:0"></span><span class="pil-group-title">' + H(g.label) + '</span>' +
+      '<span class="pil-group-count">' + g.actions.length + '</span>' + (g.rule ? '<span class="pil-group-rule">' + H(g.rule) + '</span>' : '') + '</div>' +
+      '<div class="es-card-body">' + g.actions.map(a => ligneTodo(a, now)).join('') + '</div></section>').join('');
+    // Les terminées restent consultables, groupées par jour d'achèvement.
+    const parJour = [];
+    avant.forEach(a => { const k = a.doneOn || ''; const der = parJour[parJour.length - 1]; if (der && der.k === k) der.l.push(a); else parJour.push({ k, l: [a] }); });
+    const blocFait = terminees.length ? '<section class="es-card"><div class="es-card-head"><h3>Terminées</h3><span class="aside">' + terminees.length + '</span></div><div class="es-card-body">' +
+      (duJourFait.length ? '<div class="pil-done-jour">Aujourd’hui</div>' + duJourFait.map(a => ligneTodo(a, now)).join('') : '') +
+      (avant.length ? (f.historique ? parJour.map(g => '<div class="pil-done-jour">' + H(g.k ? formatDate(inputValueToGristDate(g.k)) : 'Date inconnue') + '</div>' +
+        g.l.map(a => ligneTodo(a, now)).join('')).join('') : '') +
+        '<button type="button" class="es-btn" data-toggle="actions.historique">' + (f.historique ? 'Masquer l’historique' : 'Voir les ' + avant.length + ' terminée' + (avant.length > 1 ? 's' : '') + ' avant aujourd’hui') + '</button>' : '') +
+      '</div></section>' : '';
+    return sous + rapide + filtres + blocSugg + (groupes || '<div class="es-card"><div class="es-empty">Aucune action ouverte. Écrivez la première ci-dessus.</div></div>') + blocFait;
+  }
+
+  // ---- Matrice d'Eisenhower ----
+  // « Urgent » se lit de l'échéance ; « important » de la colonne Important
+  // si la table en a une, sinon de la priorité haute. Déplacer une carte
+  // re-décide : priorité et échéance suivent la case, et on dit ce qui change.
+  const EISENHOWER = [
+    { key: 'faire', important: true, urgent: true, titre: 'Faire maintenant', regle: 'important et urgent' },
+    { key: 'planifier', important: true, urgent: false, titre: 'Planifier', regle: 'important, pas urgent' },
+    { key: 'deleguer', important: false, urgent: true, titre: 'Déléguer ou expédier', regle: 'urgent, pas important' },
+    { key: 'limiter', important: false, urgent: false, titre: 'Plus tard', regle: 'ni l’un ni l’autre' }
+  ];
+  const estUrgente = (a, now) => ['retard', 'aujourdhui', 'semaine'].includes(urgenceOfAction(a, now));
+  const estImportante = (a) => (a.important !== null && a.important !== undefined ? !!a.important : (prioriteOf(a.priorite) || {}).key === 'haute');
+
+  function vueMatrice() {
+    const now = new Date();
+    const liste = actionsListe().filter(a => !a.done);
+    const carteM = (a, q) => {
+      const prio = prioriteOf(a.priorite);
+      return '<article class="pil-kc" data-todo="' + H(a.id) + '"><div class="pil-kc-title">' + H(a.label) + '</div>' +
+        '<div class="pil-kc-meta">' + H(a.partnerName || 'Interne') + (a.projectTitle ? ' · ' + H(a.projectTitle) : '') + '</div>' +
+        (prio || a.important ? '<div class="pil-kc-tags">' + (prio ? '<span class="pil-kc-prio ' + prio.key + '">' + H(prio.label) + '</span> ' : '') +
+          (a.important ? '<span class="pil-kc-imp">★ important</span>' : '') + '</div>' : '') +
+        '<div class="pil-kc-foot"><span class="pil-kc-due ' + urgenceOf(a.due, now) + '">' + H(libelleEcheance(a.due, now)) + '</span>' +
+        (a.source === 'table' ? '<select class="pil-kc-move" data-todo-quadrant="' + H(a.id) + '" aria-label="Déplacer « ' + H(a.label) + ' »"><option value="" disabled selected>Déplacer vers…</option>' +
+          EISENHOWER.map(x => '<option value="' + x.key + '"' + (x.key === q ? ' disabled' : '') + '>' + H(x.titre) + (x.key === q ? ' (ici)' : '') + '</option>').join('') + '</select>'
+          : '<span class="pil-kc-source">issue d’un échange</span>') + '</div></article>';
+    };
+    const cases = EISENHOWER.map(q => {
+      const dedans = liste.filter(a => estImportante(a) === q.important && estUrgente(a, now) === q.urgent);
+      return '<section class="pil-eis ' + q.key + '"><div class="pil-eis-head"><span class="pil-eis-titre">' + H(q.titre) + '</span><span class="pil-kcol-count">' + dedans.length + '</span></div>' +
+        '<div class="pil-eis-regle">' + H(q.regle) + '</div><div class="pil-eis-body">' + (dedans.length ? dedans.map(a => carteM(a, q.key)).join('') : '<div class="pil-kcol-vide">Rien ici</div>') + '</div></section>';
+    }).join('');
+    return '<div class="pil-eisenhower">' + cases + '</div><div class="es-count">« Important » suit ' +
+      (related.actions.cols.Important ? 'la colonne Important de la table des actions.' : 'la priorité haute (une colonne « Important » dans la table des actions la remplacerait).') +
+      ' Déplacer une carte re-décide : la priorité et l’échéance suivent la case. Un clic sur la carte l’ouvre.</div>';
+  }
+
+  // ---- Écritures ----
+  async function apresEcriture(msg) {
+    await charger(false);
+    render();
+    setStatus(msg || 'Enregistré ✓');
+  }
+
+  // L'occurrence suivante reprend tout de l'action soldée sauf son état.
+  function champsOccurrence(a, due) {
+    const ac = related.actions;
+    const f = {};
+    const pose = (col, v) => { if (col && v !== null && v !== undefined && v !== '') f[col] = v; };
+    pose(ac.cols.Intitule, a.label);
+    pose(ac.cols.Echeance, due);
+    pose(ac.cols.Recurrence, a.recurrence);
+    pose(ac.cols.Priorite, a.priorite);
+    pose(ac.cols.Duree, a.duree);
+    pose(ac.cols.Notes, a.notes);
+    if (ac.cols.Partenaires && a.partnerIds && a.partnerIds.length) f[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, a.partnerIds);
+    if (ac.cols.Opportunite && a.projectId) f[ac.cols.Opportunite] = colValue(ac, ac.cols.Opportunite, [a.projectId]);
+    if (ac.cols.Contacts && a.contactIds && a.contactIds.length) f[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, a.contactIds);
+    return f;
+  }
+
+  // Cocher : dans la table, « Fait » et « Fait le » (et l'occurrence suivante
+  // d'une action récurrente) ; pour une action déduite, l'échéance de
+  // l'échange est vidée — et restaurée si l'on décoche.
+  async function basculerTodo(cle, fait) {
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    if (!a) return;
+    try {
+      setStatus('Enregistrement…');
+      if (a.source === 'table') {
+        const ac = related.actions;
+        if (!ac.cols.Fait) { setStatus('Colonne « Fait » introuvable'); return; }
+        const fields = { [ac.cols.Fait]: fait };
+        if (ac.cols.FaitLe) fields[ac.cols.FaitLe] = fait ? dansJours(0) : null;
+        const suite = fait ? nextOccurrence(a.recurrence, a.due, new Date()) : null;
+        await updateRecord(ac.tableId, a.rowId, fields);
+        if (suite !== null) await addRecord(ac.tableId, champsOccurrence(a, suite));
+        await apresEcriture(suite !== null ? 'Fait ✓ — prochaine le ' + formatDate(suite) : (fait ? 'Action faite ✓' : 'Action rouverte'));
+        return;
+      }
+      const it = related.interactions;
+      if (fait) {
+        optPil.done[cle] = jourCle();
+        if (it.tableId && it.cols.ProchaineEcheance && a.due) {
+          optPil.dueBackup[cle] = a.due;
+          await updateRecord(it.tableId, a.rowId, { [it.cols.ProchaineEcheance]: null });
+        }
+      } else {
+        delete optPil.done[cle];
+        if (it.tableId && it.cols.ProchaineEcheance && optPil.dueBackup[cle] !== undefined) {
+          await updateRecord(it.tableId, a.rowId, { [it.cols.ProchaineEcheance]: optPil.dueBackup[cle] });
+          delete optPil.dueBackup[cle];
+        }
+      }
+      await sauverOptionsPilotage();
+      await apresEcriture(fait ? 'Action faite ✓' : 'Action rouverte');
+    } catch (err) { console.error(err); setStatus('Erreur d’enregistrement'); toast('Enregistrement impossible', true); }
+  }
+
+  // Reporter : l'échéance de l'action, ou celle de l'échange qui la porte.
+  async function reporterTodo(cle, due) {
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    if (!a) return;
+    const rel = a.source === 'table' ? related.actions : related.interactions;
+    const col = a.source === 'table' ? rel.cols.Echeance : rel.cols.ProchaineEcheance;
+    if (!rel.tableId || !col) { setStatus('Aucune colonne d’échéance'); return; }
+    try { await updateRecord(rel.tableId, a.rowId, { [col]: due }); await apresEcriture('Reporté au ' + formatDate(due)); }
+    catch (err) { console.error(err); toast('Enregistrement impossible', true); }
+  }
+
+  // Un indice de saisie vise une ligne par son nom, sans exiger l'exactitude :
+  // « @thales » trouve « Thales SIX GTS France ».
+  function trouverApprox(liste, indice, champ) {
+    if (!indice) return null;
+    const k = normalizeKey(indice);
+    if (!k) return null;
+    return liste.find(x => normalizeKey(x[champ]) === k) || liste.find(x => normalizeKey(x[champ]).includes(k)) ||
+      liste.find(x => k.includes(normalizeKey(x[champ]))) || null;
+  }
+
+  function apercuRapide() {
+    const champ = $('es-quick'), hint = $('es-quick-hint');
+    if (!champ || !hint) return;
+    const brut = champ.value.trim();
+    if (!brut) { hint.textContent = ''; return; }
+    const m = modelePilotage();
+    const p = parseQuickAction(brut, new Date());
+    const bouts = [];
+    if (p.due !== null) bouts.push('échéance ' + formatDate(p.due));
+    const part = trouverApprox(m.partners, p.partnerHint, 'name');
+    const proj = trouverApprox(m.projects, p.projectHint, 'title');
+    if (p.partnerHint) bouts.push(part ? 'partenaire ' + part.name : 'partenaire « ' + p.partnerHint + ' » inconnu');
+    if (p.projectHint) bouts.push(proj ? 'opportunité ' + proj.title : 'opportunité « ' + p.projectHint + ' » inconnue');
+    if (p.priorite) bouts.push('priorité ' + p.priorite.toLowerCase());
+    if (p.duree) bouts.push(formatEffort(p.duree));
+    hint.textContent = (p.label || '(intitulé vide)') + (bouts.length ? ' — ' + bouts.join(', ') : '');
+  }
+
+  async function ajouterRapide() {
+    const champ = $('es-quick');
+    if (!champ) return;
+    const m = modelePilotage();
+    const p = parseQuickAction(champ.value, new Date());
+    if (!p.label) { toast('Un intitulé est nécessaire', true); return; }
+    const part = trouverApprox(m.partners, p.partnerHint, 'name');
+    const proj = trouverApprox(m.projects, p.projectHint, 'title');
+    const ac = related.actions, it = related.interactions;
+    try {
+      if (ac.tableId) {
+        const f = {};
+        if (ac.cols.Intitule) f[ac.cols.Intitule] = p.label;
+        if (ac.cols.Echeance && p.due !== null) f[ac.cols.Echeance] = p.due;
+        if (ac.cols.Partenaires && part) f[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, [part.id]);
+        else if (ac.cols.Partenaires && proj && proj.partnerIds.length) f[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, proj.partnerIds);
+        if (ac.cols.Opportunite && proj) f[ac.cols.Opportunite] = colValue(ac, ac.cols.Opportunite, [proj.id]);
+        if (ac.cols.Priorite && p.priorite) f[ac.cols.Priorite] = p.priorite;
+        if (ac.cols.Duree && p.duree) f[ac.cols.Duree] = p.duree;
+        if (ac.cols.Contacts && moi()) f[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
+        await addRecord(ac.tableId, f);
+      } else if (it.tableId) {
+        // Sans table d'actions, une suite prévue dans les échanges — sans date,
+        // pour ne pas fausser le « dernier contact » du partenaire.
+        const f = {};
+        if (it.cols.Suites) f[it.cols.Suites] = p.label;
+        if (it.cols.Objet) f[it.cols.Objet] = p.label;
+        if (it.cols.ProchaineEcheance && p.due !== null) f[it.cols.ProchaineEcheance] = p.due;
+        if (it.cols.Partenaires && part) f[it.cols.Partenaires] = colValue(it, it.cols.Partenaires, [part.id]);
+        await addRecord(it.tableId, f);
+      } else { toast('Aucune table pour enregistrer l’action', true); return; }
+      ui.actions.curseur = null;
+      await apresEcriture('Action ajoutée ✓');
+      const suivant = $('es-quick');
+      if (suivant) suivant.focus();
+    } catch (err) { console.error(err); toast('Ajout impossible', true); }
+  }
+
+  async function accepterSuggestion(id) {
+    const m = modelePilotage();
+    const sg = runSuggestionRules(m, { now: new Date(), dismissed: optPil.dismissed }).find(x => x.id === id);
+    if (!sg) return;
+    const ac = related.actions, it = related.interactions;
+    const f = {};
+    let tableId = null, prefixe = '';
+    if (ac.tableId) {
+      tableId = ac.tableId; prefixe = 'act:';
+      if (ac.cols.Intitule) f[ac.cols.Intitule] = sg.label;
+      if (ac.cols.Echeance) f[ac.cols.Echeance] = dansJours(7);
+      if (ac.cols.Partenaires && sg.partnerId) f[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, [sg.partnerId]);
+      if (ac.cols.Opportunite && sg.projectId) f[ac.cols.Opportunite] = colValue(ac, ac.cols.Opportunite, [sg.projectId]);
+      if (ac.cols.Contacts && moi()) f[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
+    } else if (it.tableId) {
+      tableId = it.tableId; prefixe = 'int:';
+      if (it.cols.Suites) f[it.cols.Suites] = sg.label;
+      if (it.cols.Objet) f[it.cols.Objet] = sg.label;
+      if (it.cols.ProchaineEcheance) f[it.cols.ProchaineEcheance] = dansJours(7);
+      if (it.cols.Partenaires && sg.partnerId) f[it.cols.Partenaires] = colValue(it, it.cols.Partenaires, [sg.partnerId]);
+      if (it.cols.Opportunites && sg.projectId) f[it.cols.Opportunites] = colValue(it, it.cols.Opportunites, [sg.projectId]);
+    } else return;
+    try {
+      const rowId = await addRecord(tableId, f);
+      optPil.dismissed.push(sg.id);
+      if (rowId) optPil.origin[prefixe + rowId] = 'suggestion';
+      await sauverOptionsPilotage();
+      await apresEcriture('Action ajoutée ✓');
+    } catch (err) { console.error(err); toast('Ajout impossible', true); }
+  }
+
+  // Une action déduite d'un échange devient une vraie action de la table,
+  // rattachée à l'échange ; l'échange garde son compte rendu et perd sa suite.
+  async function reprendreCommeAction(cle) {
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    const ac = related.actions, it = related.interactions;
+    const e = a && D.eById.get(a.rowId);
+    if (!a || !e || !ac.tableId) return;
+    const f = {};
+    if (ac.cols.Intitule) f[ac.cols.Intitule] = a.label;
+    if (ac.cols.Echeance && a.due) f[ac.cols.Echeance] = a.due;
+    if (ac.cols.Interaction) f[ac.cols.Interaction] = colValue(ac, ac.cols.Interaction, [a.rowId]);
+    if (ac.cols.Partenaires && e.partnerIds.length) f[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, e.partnerIds);
+    if (ac.cols.Opportunite && e.projectIds.length) f[ac.cols.Opportunite] = colValue(ac, ac.cols.Opportunite, e.projectIds);
+    if (ac.cols.Contacts && e.contactIds.length) f[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, e.contactIds);
+    try {
+      await addRecord(ac.tableId, f);
+      const vide = {};
+      if (it.cols.Suites) vide[it.cols.Suites] = '';
+      if (it.cols.ProchaineEcheance) vide[it.cols.ProchaineEcheance] = null;
+      if (Object.keys(vide).length) await updateRecord(it.tableId, a.rowId, vide);
+      await apresEcriture('Action reprise ✓');
+    } catch (err) { console.error(err); toast('Reprise impossible', true); }
+  }
+
+  async function deplacerEisenhower(cle, caseCible) {
+    const ac = related.actions;
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    const q = EISENHOWER.find(x => x.key === caseCible);
+    if (!a || !q || a.source !== 'table' || !ac.tableId) return;
+    const fields = {}, changements = [];
+    if (estImportante(a) !== q.important) {
+      if (ac.cols.Important) { fields[ac.cols.Important] = q.important; changements.push(q.important ? 'marquée importante' : 'plus importante'); }
+      else if (ac.cols.Priorite) {
+        const choix = PILOTAGE_PRIORITES.find(p => p.key === (q.important ? 'haute' : 'normale'));
+        fields[ac.cols.Priorite] = choix.label; changements.push('priorité ' + choix.label.toLowerCase());
+      }
+    }
+    if (estUrgente(a, new Date()) !== q.urgent && ac.cols.Echeance) {
+      // Urgent : aujourd'hui ; pas urgent : dans deux semaines, hors de la fenêtre de la semaine.
+      fields[ac.cols.Echeance] = q.urgent ? dansJours(0) : dansJours(14);
+      changements.push('échéance ' + (q.urgent ? 'aujourd’hui' : 'dans deux semaines'));
+    }
+    if (!changements.length) { toast('Rien à changer : elle y est déjà'); render(); return; }
+    try { await updateRecord(ac.tableId, a.rowId, fields); await apresEcriture(q.titre + ' — ' + changements.join(', ')); }
+    catch (err) { console.error(err); toast('Enregistrement impossible', true); }
+  }
+
+  // Ouvrir une ligne : la fiche de l'action, ou l'échange dont elle est déduite.
+  function ouvrirTodo(cle) {
+    const [src, id] = cle.split(':');
+    if (src === 'act') ouvrir('action:' + id);
+    else ouvrirEditeur('interactions', Number(id));
+  }
+
+  // Clavier de la liste : n, j/k, x, e/Entrée, 1-3, /.
+  function clavierListe(e) {
+    if (ui.vue !== 'actions' || ui.actions.mode !== 'liste' || editeur || ui.sheet) return false;
+    const t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, button, a, [contenteditable]')) return false;
+    if (e.metaKey || e.ctrlKey || e.altKey) return false;
+    const lignes = Array.from(document.querySelectorAll('#main .pil-action:not(.done)')).map(l => l.dataset.todo);
+    const i = lignes.indexOf(ui.actions.curseur);
+    const marquer = (cle) => {
+      ui.actions.curseur = cle;
+      document.querySelectorAll('#main .pil-action.cursor').forEach(l => l.classList.remove('cursor'));
+      const l = cle && document.querySelector('#main .pil-action[data-todo="' + CSS.escape(cle) + '"]');
+      if (l) { l.classList.add('cursor'); l.scrollIntoView({ block: 'nearest' }); }
+    };
+    if (e.key === 'n') { const q = $('es-quick'); if (q) { e.preventDefault(); q.focus(); } return true; }
+    if (e.key === '/') { const q = document.querySelector('[data-q="actions"]'); if (q) { e.preventDefault(); q.focus(); } return true; }
+    if (e.key === 'j') { e.preventDefault(); marquer(lignes[Math.min(lignes.length - 1, i + 1)] || null); return true; }
+    if (e.key === 'k') { e.preventDefault(); marquer(lignes[Math.max(0, i - 1)] || null); return true; }
+    if (!ui.actions.curseur || i < 0) return false;
+    if (e.key === 'x') { e.preventDefault(); basculerTodo(ui.actions.curseur, true); return true; }
+    if (e.key === 'e' || e.key === 'Enter') { e.preventDefault(); ouvrirTodo(ui.actions.curseur); return true; }
+    if (['1', '2', '3'].includes(e.key)) { e.preventDefault(); reporterTodo(ui.actions.curseur, snoozeTargets(new Date())[Number(e.key) - 1].due); return true; }
+    return false;
+  }
+
+  // ---------------------------------------------------------------------
   // Vue : carte (structures géolocalisées)
   // ---------------------------------------------------------------------
   // Coordonnées lues dans la table Structures (colonnes latitude / longitude,
@@ -2405,6 +3210,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const piliers = Array.from(new Set(D.structures.flatMap(s => s.piliers))).sort((a, b) => a.localeCompare(b, 'fr'));
     const liste = KC.filtrerCarte(D.structures, f);
     const { places, sansCoords } = KC.placer(liste, s => s.coords);
+    const plusActifs = ['categorie', 'activite', 'taille', 'axe'].filter(k => f[k]).length;
     const toolbar = '<div class="es-toolbar"><h1>Carte</h1>' +
       '<input class="es-search" data-q="carte" placeholder="Rechercher une structure…" value="' + H(f.q) + '">' +
       '<div class="es-seg">' + [['tous', 'Toutes'], ['partenaires', 'Partenaires'], ['prospects', 'Prospects'], ['equipes', 'Équipes']].map(([k, l]) =>
@@ -2413,9 +3219,20 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         types.map(t => '<option' + (t === f.type ? ' selected' : '') + '>' + H(t) + '</option>').join('') + '</select>' +
       (piliers.length ? '<select class="es-select" data-set="carte.pilier" aria-label="Pilier SequoIA"><option value="">Tous les piliers</option>' +
         piliers.map(p => '<option' + (p === f.pilier ? ' selected' : '') + '>' + H(p) + '</option>').join('') + '</select>' : '') +
-      '<span class="grow"></span><span class="es-count">' + places.length + ' sur la carte' +
-        (sansCoords.length ? ' · ' + sansCoords.length + ' sans coordonnées' : '') + '</span>' +
-      '<button type="button" class="es-btn" data-carte-recadrer>Recadrer</button></div>';
+      '<button type="button" class="es-btn' + (f.plus || plusActifs ? ' primary' : '') + '" data-toggle="carte.plus" aria-expanded="' + f.plus + '">Filtres' +
+        (plusActifs ? ' (' + plusActifs + ')' : '') + ' ' + (f.plus ? '▴' : '▾') + '</button>' +
+      '<span class="grow"></span><span class="es-count">' + (f.mode === 'stats' ? liste.length + ' structure' + (liste.length > 1 ? 's' : '') : places.length + ' sur la carte' +
+        (sansCoords.length ? ' · ' + sansCoords.length + ' sans coordonnées' : '')) + '</span>' +
+      (f.mode === 'stats' ? '' : '<button type="button" class="es-btn" data-carte-recadrer>Recadrer</button>') +
+      '<div class="es-seg">' + [['carte', 'Carte'], ['stats', 'Statistiques']].map(([k, l]) =>
+        '<button type="button" data-set="carte.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+      (f.plus ? '<div class="es-toolbar">' +
+        choixSimple('carte.categorie', 'Catégorie', 'Toutes les catégories', valeursDe(s => [s.categorie]), f.categorie) +
+        choixSimple('carte.activite', 'Secteur d’activité', 'Tous les secteurs', valeursDe(s => s.activites), f.activite) +
+        choixSimple('carte.taille', 'Taille', 'Toutes les tailles', valeursDe(s => [s.taille]), f.taille) +
+        choixSimple('carte.axe', 'Axe SequoIA', 'Tous les axes', valeursDe(s => s.axes), f.axe) +
+        (plusActifs ? '<button type="button" class="es-btn" data-carte-effacer>Effacer ces filtres</button>' : '') + '</div>' : '');
+    if (f.mode === 'stats') return '<div class="es-inner">' + toolbar + statsCarte(liste) + '</div>';
     if (!colsGeo.lat || !colsGeo.lon) {
       return '<div class="es-inner">' + toolbar + '<div class="es-card"><div class="es-empty">Colonnes de coordonnées introuvables dans la table des structures : ' +
         'une latitude parmi ' + H(KC.CARTE_LAT.join(', ')) + ' et une longitude parmi ' + H(KC.CARTE_LON.join(', ')) + '.</div></div></div>';
@@ -2434,6 +3251,30 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const cote = '<aside class="es-card ca-side"><div><h3>Légende</h3><div class="ca-leg">' + (legende || '<span class="es-count">Aucune structure placée.</span>') + '</div></div>' +
       (sansCoords.length ? '<div><h3>Sans coordonnées (' + sansCoords.length + ')</h3><div class="ca-missing">' + manquants + '</div></div>' : '') + '</aside>';
     return '<div class="es-inner">' + toolbar + '<div class="ca-layout"><div class="es-card ca-map-card"><div id="es-carte" class="ca-map" role="region" aria-label="Carte des structures"></div></div>' + cote + '</div></div>';
+  }
+
+  // Vue Statistiques (reprise de cartographie.html) : la répartition des
+  // structures filtrées par facette. Secteur et taille ne portent que sur les
+  // entreprises : les autres acteurs n'ont pas ces champs, ce qui gonflait un
+  // « Non renseigné » sans rapport avec la question.
+  function statsCarte(liste) {
+    const eco = liste.filter(s => !s.isTeam && normalizeKey(s.type).includes('economique'));
+    const blocs = [
+      ['Type d’acteur', liste, s => [libelleType(s)], 'structure', (l) => { const x = liste.find(s => libelleType(s) === l); return x ? couleurStructure(x) : '#94a3b8'; }],
+      ['Pilier SequoIA', liste, s => s.piliers, 'structure', (l) => ({ core: '#8c62b3', secu: '#4fa5d8', env: '#4cae8c' })[pilierClass(l)] || '#94a3b8'],
+      ['Axe SequoIA', liste, s => s.axes, 'structure', () => 'var(--sequoia-green)'],
+      ['Secteur d’activité (entreprises)', eco, s => s.activites, 'entreprise', () => 'var(--sequoia-green)'],
+      ['Taille d’entreprise', eco, s => [s.taille], 'entreprise', () => 'var(--sequoia-green)']
+    ];
+    return '<div class="es-count">Calculées sur les structures filtrées ci-dessus. Une structure à plusieurs valeurs compte dans chacune.</div>' +
+      '<div class="ca-stats">' + blocs.map(([titre, population, valeurs, unite, couleur]) => {
+        const lignes = KC.repartition(population, valeurs, 8);
+        const max = Math.max(1, ...lignes.map(l => l.count));
+        return '<div class="es-card"><div class="es-card-head"><h3>' + H(titre) + '</h3><span class="aside">' + population.length + ' ' + unite + (population.length > 1 ? 's' : '') + '</span></div>' +
+          '<div class="es-card-body">' + (lignes.length ? lignes.map(l => '<div class="es-hbar"><span class="nom" title="' + H(l.label) + '">' + H(l.label) + '</span><div class="track"><div class="fill" style="width:' +
+            (l.count / max * 100).toFixed(1) + '%;background:' + H(l.label === 'Non renseigné' || l.label === 'Autres' ? '#c3c7c5' : couleur(l.label)) + '"></div></div><span class="n">' + l.count + '</span></div>').join('')
+            : '<div class="es-empty">Aucune donnée.</div>') + '</div></div>';
+      }).join('') + '</div>';
   }
 
   function demonterCarte() {
@@ -2583,17 +3424,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const en = CF.enrichirTheses(T.theses, T.colonneFinancement, cifreCfg);
     const vals = CF.valeursFiltres(en.lignes);
     // Une valeur retenue qui a disparu (thèse modifiée) ne doit pas tout masquer.
-    CF_FILTRES.forEach(k => { if (f[k] && !vals[k].includes(f[k])) f[k] = ''; });
+    CF_FILTRES.forEach(k => { f[k] = (f[k] || []).filter(v => vals[k].includes(v)); });
     const lignes = CF.filtrerTheses(en.lignes, f);
     const pv = CF.pivotCifre(lignes);
     cifrePivot = pv;
 
-    const choix = (cle, libelle, tous) => '<select class="es-select" data-set="cifre.' + cle + '" aria-label="' + H(libelle) + '"><option value="">' + H(tous) + '</option>' +
-      vals[cle].map(v => '<option' + (v === f[cle] ? ' selected' : '') + '>' + H(v) + '</option>').join('') + '</select>';
-    const actifs = CF_FILTRES.some(k => f[k]);
+    // Choix multiples, comme dans cifre-financement.html : CIFRE + Chaire, deux établissements…
+    const choix = (cle, libelle) => filtreMulti('cf-' + cle, libelle, vals[cle], f[cle], (sel) => { f[cle] = sel; });
+    const actifs = CF_FILTRES.some(k => f[k].length);
     const toolbar = '<div class="es-toolbar"><h1>CIFRE</h1>' +
-      choix('universite', 'Établissement', 'Tous les établissements') + choix('entreprise', 'Entreprise', 'Toutes les entreprises') +
-      choix('laboratoire', 'Laboratoire', 'Tous les laboratoires') + choix('annee', 'Année de début', 'Toutes les années') +
+      choix('universite', 'Établissement') + choix('entreprise', 'Entreprise') + choix('laboratoire', 'Laboratoire') + choix('annee', 'Année de début') +
       (actifs ? '<button type="button" class="es-btn" data-cifre-reset>Effacer les filtres</button>' : '') +
       '<span class="grow"></span>' +
       '<div class="es-seg">' + [['tableau', 'Tableau'], ['graphique', 'Graphique']].map(([k, l]) =>
@@ -2613,12 +3453,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     else if (pv.sansDate) avert.push(pv.sansDate + ' thèse' + (pv.sansDate > 1 ? 's' : '') + ' sans date de début : comptée' + (pv.sansDate > 1 ? 's' : '') + ' dans les totaux, absente' + (pv.sansDate > 1 ? 's' : '') + ' de la répartition par année.');
 
     const kpi = (lbl, val, sub) => '<div class="es-card es-kpi"><div class="lbl">' + H(lbl) + '</div><div class="val">' + H(val) + '</div><div class="sub">' + H(sub || '') + '</div></div>';
+    // La répartition des thèses par établissement, sous le compte : trois
+    // établissements dont un porte tout ne se lisent pas comme trois parts égales.
+    const kpiEtab = (p) => '<div class="es-card es-kpi"><div class="lbl">Établissements</div><div class="val">' + p.groupList.length + '</div>' +
+      stackMarkup(p.groupList.map(g => ({ label: g.universite, value: g.rows.reduce((n, r) => n + r.nb, 0) })), { unit: 'thèses', resteLabel: 'autres établissements' }) + '</div>';
     const an = new Date().getFullYear();
     const enCours = lignes.filter(l => l.parAnnee[an]).length;
     const kpis = '<div class="es-kpis">' +
       kpi('Thèses CIFRE', String(pv.totalNb), enCours + ' en cours en ' + an) +
       kpi('Montant total', CF.formatKEuros(pv.totalMontant) || '0 k€', pv.totalNb ? CF.formatKEuros(pv.totalMontant / pv.totalNb) + ' par thèse en moyenne' : '') +
-      kpi('Établissements', String(pv.groupList.length), '') +
+      kpiEtab(pv) +
       kpi('Entreprises', String(pv.nbEntreprises), 'partenaires des thèses') + '</div>';
 
     const c = cifreCfg;
@@ -3045,8 +3889,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q;
     const caret = focus ? document.activeElement.selectionStart : null;
     demonterCarte();
+    multisAMonter = [];
     main.innerHTML = (vues[ui.vue] || vueDashboard)();
-    if (ui.vue === 'carte') monterCarte();
+    monterMultis();
+    if (ui.vue === 'carte' && ui.carte.mode !== 'stats') monterCarte();
     if (focus) {
       const champ = main.querySelector('[data-q="' + focus + '"]');
       if (champ) { champ.focus(); champ.setSelectionRange(caret, caret); }
@@ -3070,13 +3916,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       toast('Enregistrement impossible : ' + (err && err.message ? err.message : err), true);
     }
   }
-  function basculerFaite(id, fait) {
-    const ac = related.actions;
-    if (!ac.cols.Fait) return;
-    const fields = { [ac.cols.Fait]: fait };
-    if (ac.cols.FaitLe) fields[ac.cols.FaitLe] = fait ? inputValueToGristDate(new Date().toISOString().slice(0, 10)) : null;
-    ecrire(ac.tableId, id, fields, fait ? 'Action faite ✓' : 'Action rouverte');
-  }
+  // Cocher une action, d'où qu'on la coche : même écriture que la liste
+  // (« Fait », « Fait le », et l'occurrence suivante d'une action récurrente).
+  function basculerFaite(id, fait) { basculerTodo('act:' + id, fait); }
   function deplacerProjet(id, etape) {
     const op = related.opportunites;
     const p = D.pById.get(id);
@@ -3140,6 +3982,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const t = e.target;
     const hors = !t.closest('.es-pop') && !t.closest('#btn-moi') && !t.closest('#btn-cloche');
     if (hors) fermerPop();
+    // Un clic ailleurs referme le panneau de filtre ouvert (et applique le filtre).
+    if (!t.closest('.ms-filter')) document.querySelectorAll('#main .ms-filter-panel:not([hidden])').forEach(p => { p.hidden = true; });
 
     if (t.closest('#btn-moi')) {
       if ($('pop-host').innerHTML) return fermerPop();
@@ -3240,6 +4084,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (nouv) {
       const ctx = {};
       if (nouv.dataset.ctx) { const [k, v] = nouv.dataset.ctx.split(':'); ctx[k] = Number(v); }
+      if (nouv.dataset.etape) ctx.etape = nouv.dataset.etape;
       ouvrirEditeur(nouv.dataset.new, null, defautsCreation(nouv.dataset.new, ctx));
       return;
     }
@@ -3285,8 +4130,21 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       return;
     }
     if (t.closest('[data-carte-recadrer]')) { ui.carte.vue = null; ui.carte.sig = null; render(); return; }
+    if (t.closest('[data-quick-ajouter]')) { ajouterRapide(); return; }
+    const sugg = t.closest('[data-suggest]');
+    if (sugg) { sugg.disabled = true; accepterSuggestion(sugg.dataset.suggest); return; }
+    const rep = t.closest('[data-todo-reporter]');
+    if (rep) { reporterTodo(rep.dataset.todoReporter, Number(rep.dataset.due)); return; }
+    const repr = t.closest('[data-todo-reprendre]');
+    if (repr) { reprendreCommeAction(repr.dataset.todoReprendre); return; }
+    if (t.closest('[data-vue-actions-liste]')) { ui.vue = 'actions'; ui.actions.mode = 'liste'; render(); $('main').scrollTop = 0; return; }
     if (t.closest('[data-cifre-export]')) { exporterCifre(); return; }
-    if (t.closest('[data-cifre-reset]')) { CF_FILTRES.forEach(k => { ui.cifre[k] = ''; }); render(); return; }
+    if (t.closest('[data-cifre-reset]')) { CF_FILTRES.forEach(k => { ui.cifre[k] = []; }); render(); return; }
+    if (t.closest('[data-carte-effacer]')) { ['categorie', 'activite', 'taille', 'axe'].forEach(k => { ui.carte[k] = ''; }); render(); return; }
+    const unf = t.closest('[data-unfiltre]');
+    if (unf) { const [v, k] = unf.dataset.unfiltre.split('.'); ui[v][k] = ui[v][k].filter(x => x !== unf.dataset.val); render(); return; }
+    const unfTout = t.closest('[data-unfiltre-tout]');
+    if (unfTout) { unfTout.dataset.unfiltreTout.split(',').forEach(ch => { const [v, k] = ch.split('.'); ui[v][k] = []; }); render(); return; }
     // Un champ dans une ligne cliquable ne doit pas ouvrir la fiche.
     if (t.closest('select, input, textarea, .fi-drop')) return;
     const set = t.closest('button[data-set]');
@@ -3308,6 +4166,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       ui.actions.mois = n === 0 ? null : new Date(base.getFullYear(), base.getMonth() + n, 1).getTime();
       render(); return;
     }
+    // Une ligne de la liste d'actions (ou du tableau de bord) : sa fiche ;
+    // la case et les boutons de report gardent leur propre geste.
+    const todo = t.closest('[data-todo]');
+    if (todo && !t.closest('.pil-check-wrap, .pil-snooze')) { ui.actions.curseur = todo.dataset.todo; ouvrirTodo(todo.dataset.todo); return; }
     const open = t.closest('[data-open]');
     if (open) { ouvrir(open.dataset.open); return; }
   });
@@ -3319,7 +4181,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       if (editeur) fermerEditeur(); else if (ui.sheet) { ui.sheet = null; renderSheet(); }
     }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.nd[data-open]')) ouvrir(e.target.closest('.nd').dataset.open);
+    if (e.key === 'Enter' && e.target.id === 'es-quick') { e.preventDefault(); ajouterRapide(); return; }
+    if (e.key === 'Escape' && e.target.id === 'es-quick') { e.target.blur(); return; }
+    clavierListe(e);
   });
+
+  // L'aperçu de la saisie rapide suit la frappe : on voit que « lundi » a été compris avant de valider.
+  document.addEventListener('input', (e) => { if (e.target.id === 'es-quick') apercuRapide(); });
 
   document.addEventListener('input', debounce((e) => {
     const t = e.target;
@@ -3335,6 +4203,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   document.addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('[data-fait]')) { basculerFaite(Number(t.dataset.fait), t.checked); return; }
+    if (t.matches('[data-todo-fait]')) { basculerTodo(t.dataset.todoFait, t.checked); return; }
+    if (t.matches('select[data-todo-quadrant]')) { deplacerEisenhower(t.dataset.todoQuadrant, t.value); return; }
+    if (t.matches('select[data-move-projet]')) { if (t.value) deplacerProjet(Number(t.dataset.moveProjet), t.value); return; }
     if (t.matches('[data-fin-affecter]')) {
       financeEcrire([['UpdateRecord', FN.FIN_TABLES.depenses.tableId, Number(t.dataset.finAffecter), { Budget_ligne: Number(t.value) || 0 }]], 'Dépense rattachée ✓');
       return;
