@@ -209,6 +209,35 @@ async function testFiltresPartenairesEtCarte(browser) {
   await context.close();
 }
 
+async function testContactsFiltresParStructure(browser) {
+  console.log('\n=== Formulaire d’échange : structures d’abord, contacts filtrés ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceConfig(), 'partenaires');
+  await page.click('.pa-item >> text=Thales');
+  await page.click('.pa-head-actions [data-new="interactions"]');
+  await page.waitForSelector('#ed-form');
+  const ordre = await page.$$eval('#ed-form [id^="ed-"]', els => els.map(e => e.id));
+  ok(ordre.indexOf('ed-Partenaires') < ordre.indexOf('ed-ContactPartenaire') && ordre.indexOf('ed-LaboratoireCluster') < ordre.indexOf('ed-ContactPartenaire'),
+    'les structures précèdent les contacts (' + ordre.filter(x => /Partenaire|Labo/.test(x)).join(', ') + ')');
+  const options = async () => { await page.click('#ed-ContactPartenaire .ms-filter-btn'); const t = await page.locator('#ed-ContactPartenaire .ms-option').allInnerTexts(); await page.click('#ed-ContactPartenaire .ms-filter-btn'); return t.map(x => x.trim()); };
+  let opts = await options();
+  ok(opts.length === 1 && opts[0].startsWith('Marie Lorrain'), 'partenaire Thales : seuls ses contacts sont proposés (' + opts.join(' | ') + ')');
+  ok((await page.locator('#ed-aide-ContactPartenaire').innerText()).includes('1 contact de Thales'), 'l’aide dit d’où vient la liste');
+  await page.click('[data-ed-tous="ContactPartenaire"]');
+  opts = await options();
+  ok(opts.length === 6, '« Voir tout l’annuaire » rend les 6 contacts');
+  await page.click('[data-ed-tous="ContactPartenaire"]');
+  await page.click('#ed-ContactPartenaire .ms-filter-btn');
+  await page.locator('#ed-ContactPartenaire .ms-option input').first().check();
+  await page.click('#ed-ContactPartenaire .ms-filter-btn');
+  await page.click('#ed-chips-Partenaires [data-chip-retirer]');
+  opts = await options();
+  ok(opts.length === 6, 'sans partenaire, plus de filtre');
+  ok((await page.locator('#ed-aide-ContactPartenaire').innerText()).startsWith('Renseignez d’abord'), 'l’aide invite à choisir la structure d’abord');
+  ok((await page.locator('#ed-chips-ContactPartenaire .ed-chip').count()) === 1, 'le contact déjà choisi est gardé');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 const launchOpts = { headless: true };
 if (process.env.PLAYWRIGHT_CHROMIUM_PATH) launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 const browser = await chromium.launch(launchOpts);
@@ -218,6 +247,7 @@ try {
   await testMatriceEtKanban(browser);
   await testProjets(browser);
   await testFiltresPartenairesEtCarte(browser);
+  await testContactsFiltresParStructure(browser);
 } finally {
   await browser.close();
 }
