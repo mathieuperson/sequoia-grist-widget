@@ -97,5 +97,23 @@ eq(e.ecrireLiens([{ libelle: 'Dossier', url: 'https://a.b' }, { libelle: 'https:
   eq(e.contactsDesStructures(contacts, [45], [4]), [1, 4], 'contactsDesStructures: déjà retenus gardés');
 }
 
+// ---- Missions ----
+eq(e.missionAction('Formation', 'Recherche partenariale'), 'Formation', 'missionAction: la mission propre prime');
+eq(e.missionAction('', 'Recherche partenariale'), 'Recherche partenariale', 'missionAction: héritée du projet');
+eq(e.missionAction(null, null), '', 'missionAction: aucune');
+{
+  const M = ['Recherche partenariale', 'Formation'];
+  const projets = [{ id: 1, mission: 'Recherche partenariale', actif: true, montant: 200000 }, { id: 2, mission: 'Recherche partenariale', actif: false, montant: 100000 },
+    { id: 3, mission: 'Formation', actif: true, montant: 0 }];
+  const actions = [{ mission: 'Recherche partenariale', done: false, due: D(2026, 9, 1) }, { mission: 'Recherche partenariale', done: false, due: D(2026, 9, 20) },
+    { mission: 'Formation', done: true, doneOn: '2026-09-05' }, { mission: '', done: false, due: null }];
+  const echanges = [{ date: D(2026, 9, 3), projectIds: [1] }, { date: D(2026, 8, 1), projectIds: [3] }];
+  const r = e.resumeMissions(M, projets, actions, echanges, NOW);
+  eq(r.map(b => b.mission), ['Recherche partenariale', 'Formation', 'Sans mission'], 'resumeMissions: ordre fixé, « Sans mission » si besoin');
+  eq([r[0].projetsActifs, r[0].montant, r[0].ouvertes, r[0].retard, r[0].derniere], [1, 200000, 2, 1, D(2026, 9, 3)], 'resumeMissions: recherche partenariale');
+  eq([r[1].projetsActifs, r[1].ouvertes, r[1].derniere], [1, 0, D(2026, 9, 5)], 'resumeMissions: dernière activité = action soldée la plus récente');
+  eq(e.resumeMissions(M, [], [], [], NOW).map(b => b.mission), M, 'resumeMissions: pas de « Sans mission » vide');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

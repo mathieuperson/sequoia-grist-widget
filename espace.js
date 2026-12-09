@@ -297,8 +297,51 @@ function contactsDesStructures(contacts, structureIds, gardes) {
   return contacts.filter(c => garde.has(c.id) || (c.structureIds || []).some(id => set.has(id))).map(c => c.id);
 }
 
+// ---------------------------------------------------------------------
+// Missions : les grands domaines d'activité du chargé de partenariats
+// ---------------------------------------------------------------------
+// Une action porte sa propre mission si elle en a une ; sinon celle du projet
+// auquel elle est rattachée. Jamais celle d'un projet seulement deviné : ce
+// serait affirmer un classement que personne n'a fait.
+function missionAction(missionPropre, missionProjetRattache) {
+  return missionPropre || missionProjetRattache || '';
+}
+
+// Par mission : projets actifs, montant, actions ouvertes, en retard, et
+// date de dernière activité (échange sur un de ses projets ou action soldée).
+// `missions` fixe l'ordre ; une valeur hors liste s'ajoute à la fin, et
+// « Sans mission » ne paraît que s'il y a de quoi la remplir.
+// projets : [{ id, mission, actif, montant }] ; actions : [{ mission, done, due, doneOn }] ;
+// echanges : [{ date, projectIds }] ; dates en secondes Grist, doneOn en « AAAA-MM-JJ ».
+const SANS_MISSION = 'Sans mission';
+function resumeMissions(missions, projets, actions, echanges, now) {
+  const ordre = (missions || []).slice();
+  const ajoute = (m) => { if (m && !ordre.includes(m)) ordre.push(m); };
+  projets.forEach(p => ajoute(p.mission));
+  actions.forEach(a => ajoute(a.mission));
+  const blocs = ordre.concat([SANS_MISSION]).map(mission => {
+    const de = (x) => (x.mission || SANS_MISSION) === mission;
+    const ps = projets.filter(de);
+    const ids = new Set(ps.map(p => p.id));
+    const ouvertes = actions.filter(a => de(a) && !a.done);
+    const dates = echanges.filter(e => (e.projectIds || []).some(id => ids.has(id))).map(e => Number(e.date) || 0)
+      .concat(actions.filter(a => de(a) && a.done && a.doneOn).map(a => Date.UTC(+a.doneOn.slice(0, 4), +a.doneOn.slice(5, 7) - 1, +a.doneOn.slice(8, 10)) / 1000));
+    const derniere = dates.length ? Math.max(...dates) : null;
+    return {
+      mission,
+      projetsActifs: ps.filter(p => p.actif).length,
+      montant: ps.filter(p => p.actif).reduce((s, p) => s + (Number(p.montant) || 0), 0),
+      ouvertes: ouvertes.length,
+      retard: ouvertes.filter(a => a.due && joursAvant(a.due, now) < 0).length,
+      derniere: derniere || null
+    };
+  });
+  return blocs.filter(b => b.mission !== SANS_MISSION || b.projetsActifs || b.ouvertes);
+}
+
 if (typeof window !== 'undefined') {
   window.espace = {
+    missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
     topPartenaires, grouper, alertesEspace, dispositionGraphe, lireLiens, ecrireLiens,
     structuresAvantContacts, estCoteCluster, parentsDeContacts, contactsDesStructures
