@@ -247,9 +247,53 @@ function ecrireLiens(liens) {
   return (liens || []).map(x => (x.libelle && x.libelle !== x.url ? x.libelle + ' | ' : '') + x.url).join('\n');
 }
 
+// ---------------------------------------------------------------------
+// Formulaire d'un échange ou d'un projet : structures d'abord, contacts ensuite
+// ---------------------------------------------------------------------
+// On choisit les structures présentes (partenaire, établissement, labo,
+// équipe), puis les contacts, que la liste restreint aux personnes de ces
+// structures : plus besoin de fouiller tout l'annuaire.
+
+// Structures puis contacts, regroupés en un bloc à la place du premier
+// d'entre eux ; le reste garde son ordre. `cols` : [{ id, … }].
+function structuresAvantContacts(cols, estStructure, estContact) {
+  const structures = cols.filter(estStructure);
+  const contacts = cols.filter(c => !estStructure(c) && estContact(c));
+  if (!structures.length || !contacts.length) return cols.slice();
+  const debut = cols.findIndex(c => estStructure(c) || estContact(c));
+  const reste = cols.filter(c => !estStructure(c) && !estContact(c));
+  return reste.slice(0, debut).concat(structures, contacts, reste.slice(debut));
+}
+
+// Côté Cluster ou côté partenaire, d'après l'identifiant et le libellé.
+function estCoteCluster(col) {
+  const k = normalizeKey((col.id || '') + ' ' + (col.label || ''));
+  return /cluster|etablissement|labo|equipe/.test(k);
+}
+
+// Les colonnes de structures qui restreignent une colonne de contacts :
+// « Contact(s) cluster » suit établissements, laboratoires et équipes,
+// « Contact(s) partenaire » suit les partenaires. Rien d'identifiable : toutes.
+function parentsDeContacts(colContact, colsStructures) {
+  const cluster = estCoteCluster(colContact);
+  const parents = colsStructures.filter(c => estCoteCluster(c) === cluster);
+  return (parents.length ? parents : colsStructures).map(c => c.id);
+}
+
+// Ids des contacts proposés : ceux rattachés à l'une des structures, plus
+// ceux déjà retenus (jamais retirés en silence). Aucune structure : null,
+// c'est-à-dire pas de filtre.
+function contactsDesStructures(contacts, structureIds, gardes) {
+  if (!structureIds || !structureIds.length) return null;
+  const set = new Set(structureIds);
+  const garde = new Set(gardes || []);
+  return contacts.filter(c => garde.has(c.id) || (c.structureIds || []).some(id => set.has(id))).map(c => c.id);
+}
+
 if (typeof window !== 'undefined') {
   window.espace = {
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
-    topPartenaires, grouper, alertesEspace, dispositionGraphe, lireLiens, ecrireLiens
+    topPartenaires, grouper, alertesEspace, dispositionGraphe, lireLiens, ecrireLiens,
+    structuresAvantContacts, estCoteCluster, parentsDeContacts, contactsDesStructures
   };
 }

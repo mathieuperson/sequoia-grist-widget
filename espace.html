@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261208b">
+<link rel="stylesheet" href="./common.css?v=20261209">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261208b"></script>
-<script src="./pilotage.js?v=20261208b"></script>
-<script src="./espace.js?v=20261208b"></script>
-<script src="./finance.js?v=20261208b"></script>
-<script src="./carte.js?v=20261208b"></script>
-<script src="./cifre.js?v=20261208b"></script>
+<script src="./common.js?v=20261209"></script>
+<script src="./pilotage.js?v=20261209"></script>
+<script src="./espace.js?v=20261209"></script>
+<script src="./finance.js?v=20261209"></script>
+<script src="./carte.js?v=20261209"></script>
+<script src="./cifre.js?v=20261209"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -407,6 +407,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ed-cr img { max-width: 100%; }
 .ed-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .ed-chips:empty { display: none; }
+.ed-aide { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+.ed-aide button { background: none; border: 0; padding: 0; font: inherit; color: var(--sequoia-green); text-decoration: underline; cursor: pointer; }
 .ed-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: var(--sequoia-green-light); color: var(--sequoia-green-dark); border-radius: 999px; padding: 2px 4px 2px 10px; max-width: 100%; }
 .ed-chip button { border: 0; background: none; cursor: pointer; color: inherit; font-size: 14px; line-height: 1; padding: 0 4px; }
 .ed-cr h1, .lecture-cr h1 { font-size: 18px; margin: 14px 0 8px; line-height: 1.3; }
@@ -2171,6 +2173,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return r ? Object.values(r.cols).filter(Boolean) : [];
   }
 
+  const CLES_CONTACTS_FILTRES = ['interactions', 'opportunites'];
+  function refListVers(m) { const r = /^RefList:(.+)$/.exec(m.type || ''); return r ? r[1] : null; }
+
   async function metaEdition(cle) {
     const tableId = tableDe(cle);
     const data = await fetchTableCached(tableId);
@@ -2195,6 +2200,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         const ia = ordre.indexOf(a.id), ib = ordre.indexOf(b.id);
         return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       });
+    // Échange ou projet : on dit d'abord quelles structures sont là, puis on
+    // choisit parmi leurs contacts (voir brancherContactsFiltres).
+    if (CLES_CONTACTS_FILTRES.includes(cle)) {
+      const ordonnees = E.structuresAvantContacts(cols, m => refListVers(m) === structTableId, m => refListVers(m) === related.contacts.tableId);
+      cols.splice(0, cols.length, ...ordonnees);
+    }
     const records = recordsFromTableData(data);
     // Les tables visées par les références, pour proposer leurs lignes.
     const cibles = Array.from(new Set(cols.map(m => (/^Ref(?:List)?:(.+)$/.exec(m.type) || [])[1]).filter(Boolean)));
@@ -2350,10 +2361,11 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         const parLabel = new Map(opts.map(o => [o.label, o.id]));
         const ids = refIdsFromValue(valeurs[m.id]);
         const selected = opts.filter(o => ids.includes(o.id)).map(o => o.label);
-        editeur.selects[m.id] = { kind: 'reflist', parLabel, widget: createMultiSelect(root, { values: opts.map(o => o.label), selected, labelAll: 'Aucun', onChange: (sel) => pastilles(m.id, sel) }) };
+        editeur.selects[m.id] = { kind: 'reflist', parLabel, widget: createMultiSelect(root, { values: opts.map(o => o.label), selected, labelAll: 'Aucun', onChange: (sel) => { pastilles(m.id, sel); majEnfants(m.id); } }) };
         pastilles(m.id, selected);
       }
     });
+    brancherContactsFiltres(cle, meta);
     const cr = sheet.querySelector('[data-kind="cr"]');
     if (cr) {
       cr.innerHTML = normalizeCrToHtml(valeurs[cr.dataset.col] || '');
@@ -2372,6 +2384,57 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     meta.cols.filter(m => m.type === 'Attachments').forEach(m => { editeur.pj[m.id] = attachmentIdsFromValue(valeurs[m.id]).slice(); afficherPj(m.id); });
     const premier = sheet.querySelector('.ed-form input[type="text"], .ed-form textarea');
     if (premier) premier.focus();
+  }
+
+  // Échange ou projet : chaque liste de contacts ne propose que les personnes
+  // rattachées aux structures retenues plus haut — partenaires pour
+  // « Contact(s) partenaire », établissements, labos et équipes pour
+  // « Contact(s) cluster ». Un lien sous la liste rend tout l'annuaire.
+  function brancherContactsFiltres(cle, meta) {
+    editeur.dependances = {};
+    editeur.enfants = {};
+    if (!CLES_CONTACTS_FILTRES.includes(cle)) return;
+    const colsS = meta.cols.filter(m => refListVers(m) === structTableId && editeur.selects[m.id]);
+    const colsC = meta.cols.filter(m => refListVers(m) === related.contacts.tableId && editeur.selects[m.id]);
+    if (!colsS.length) return;
+    colsC.forEach(m => {
+      const parents = E.parentsDeContacts(m, colsS);
+      const noms = parents.map(p => { const c = colsS.find(x => x.id === p); return (c && c.label) || p; });
+      editeur.dependances[m.id] = { parents, noms, tous: false, opts: meta.options[related.contacts.tableId] || [] };
+      parents.forEach(p => { (editeur.enfants[p] = editeur.enfants[p] || []).push(m.id); });
+      const champ = document.getElementById('ed-' + m.id);
+      if (champ) champ.closest('.ed-field').insertAdjacentHTML('beforeend', '<div class="ed-aide" id="ed-aide-' + H(m.id) + '"></div>');
+      majContacts(m.id);
+    });
+  }
+
+  function idsRetenus(col) {
+    const s = editeur && editeur.selects[col];
+    return s && s.kind === 'reflist' ? s.widget.getSelected().map(l => s.parLabel.get(l)).filter(Boolean) : [];
+  }
+
+  function majEnfants(col) {
+    if (editeur && editeur.enfants) (editeur.enfants[col] || []).forEach(majContacts);
+  }
+
+  function majContacts(col) {
+    const dep = editeur && editeur.dependances && editeur.dependances[col];
+    if (!dep) return;
+    const s = editeur.selects[col];
+    const structureIds = Array.from(new Set(dep.parents.flatMap(idsRetenus)));
+    const ids = dep.tous ? null : E.contactsDesStructures(D.contacts, structureIds, idsRetenus(col));
+    const garde = ids ? new Set(ids) : null;
+    s.widget.setOptions(dep.opts.filter(o => !garde || garde.has(o.id)).map(o => o.label));
+    const aide = document.getElementById('ed-aide-' + col);
+    if (!aide) return;
+    const lien = (txt) => ' <button type="button" data-ed-tous="' + H(col) + '">' + txt + '</button>';
+    const structures = structureIds.map(nomS).join(', ');
+    if (dep.tous) aide.innerHTML = 'Tout l’annuaire est proposé.' + (structureIds.length ? lien('Seulement les contacts de ' + H(structures)) : '');
+    else if (!structureIds.length) aide.innerHTML = 'Renseignez d’abord ' + H(dep.noms.join(' / ')) + ' : la liste se limitera à leurs contacts.' + lien('Voir tout l’annuaire');
+    else {
+      const n = E.contactsDesStructures(D.contacts, structureIds, []).length;
+      aide.innerHTML = (n ? n + ' contact' + (n > 1 ? 's' : '') + ' de ' : 'Aucun contact rattaché à ') + H(structures) + '.' + lien('Voir tout l’annuaire');
+    }
   }
 
   async function insererImageCR(zone, fichier) {
@@ -4044,6 +4107,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       const reste = sel.widget.getSelected().filter(v => v !== chip.dataset.val);
       sel.widget.setSelected(reste);
       pastilles(chip.dataset.chipRetirer, reste);
+      majEnfants(chip.dataset.chipRetirer);
+      return;
+    }
+    const tous = t.closest('[data-ed-tous]');
+    if (tous && editeur && editeur.dependances) {
+      const dep = editeur.dependances[tous.dataset.edTous];
+      if (dep) { dep.tous = !dep.tous; majContacts(tous.dataset.edTous); }
       return;
     }
     const dater = t.closest('[data-dater-ligne]');

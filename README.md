@@ -95,6 +95,10 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
   La fiche affiche type d'acteur, catégorie, secteur, taille, piliers et axes en badges.
 - Dans les formulaires, les listes multiples montrent leurs valeurs en pastilles (retirables d'un clic) ; les colonnes
   « Laboratoire(s) / Équipe(s) / Établissement(s) Cluster » ne proposent que des structures de ce rôle.
+- Dans le formulaire d'un échange ou d'un projet, les **structures viennent d'abord, les contacts ensuite** : chaque
+  liste de contacts ne propose que les personnes rattachées aux structures retenues — « Contact(s) partenaire » suit
+  les partenaires, « Contact(s) cluster » les établissements, laboratoires et équipes. Une ligne sous la liste dit
+  d'où elle vient ; « Voir tout l'annuaire » lève le filtre. Un contact déjà choisi n'est jamais retiré en silence.
 
 - **Carte** : les structures placées d'après les colonnes `latitude` / `longitude` de la table Structures
   (retrouvées par leur nom ; une virgule décimale est acceptée, un 0/0 est ignoré). Marqueurs regroupés en

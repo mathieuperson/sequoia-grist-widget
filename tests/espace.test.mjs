@@ -71,5 +71,26 @@ eq(e.lireLiens('Dossier ANR | https://drive.example/x\nhttps://site.example\npas
   [{ libelle: 'Dossier ANR', url: 'https://drive.example/x' }, { libelle: 'https://site.example', url: 'https://site.example' }], 'lireLiens');
 eq(e.ecrireLiens([{ libelle: 'Dossier', url: 'https://a.b' }, { libelle: 'https://c.d', url: 'https://c.d' }]), 'Dossier | https://a.b\nhttps://c.d', 'ecrireLiens');
 
+// ---- Formulaire : structures avant contacts, contacts filtrés ----
+{
+  const cols = [
+    { id: 'Date' }, { id: 'Partenaire_s_', s: 1 }, { id: 'Contact_s_partenaire', c: 1 }, { id: 'Objet' },
+    { id: 'Contact_s_cluster', c: 1 }, { id: 'Etablissement_Cluster', s: 1 }, { id: 'Laboratoire_Cluster', s: 1 }, { id: 'CR' }
+  ];
+  eq(e.structuresAvantContacts(cols, c => !!c.s, c => !!c.c).map(c => c.id),
+    ['Date', 'Partenaire_s_', 'Etablissement_Cluster', 'Laboratoire_Cluster', 'Contact_s_partenaire', 'Contact_s_cluster', 'Objet', 'CR'],
+    'structuresAvantContacts: un bloc structures puis contacts, à la place du premier');
+  eq(e.structuresAvantContacts([{ id: 'A' }, { id: 'B', c: 1 }], c => !!c.s, c => !!c.c).map(c => c.id), ['A', 'B'],
+    'structuresAvantContacts: sans structure, ordre inchangé');
+  const structs = [{ id: 'Partenaire_s_' }, { id: 'Etablissement_Cluster' }, { id: 'Laboratoire_Cluster' }, { id: 'Equipe_Cluster' }];
+  eq(e.parentsDeContacts({ id: 'Contact_s_cluster' }, structs), ['Etablissement_Cluster', 'Laboratoire_Cluster', 'Equipe_Cluster'], 'parentsDeContacts: côté Cluster');
+  eq(e.parentsDeContacts({ id: 'Contact_s_partenaire' }, structs), ['Partenaire_s_'], 'parentsDeContacts: côté partenaire');
+  eq(e.parentsDeContacts({ id: 'Contact_s_Cluster' }, [{ id: 'Partenaire_s_' }]), ['Partenaire_s_'], 'parentsDeContacts: repli sur toutes');
+  const contacts = [{ id: 1, structureIds: [45] }, { id: 2, structureIds: [164, 91, 66] }, { id: 3, structureIds: [223] }, { id: 4, structureIds: [] }];
+  eq(e.contactsDesStructures(contacts, [], []), null, 'contactsDesStructures: pas de structure, pas de filtre');
+  eq(e.contactsDesStructures(contacts, [66, 223], []), [2, 3], 'contactsDesStructures: rattachés à une structure');
+  eq(e.contactsDesStructures(contacts, [45], [4]), [1, 4], 'contactsDesStructures: déjà retenus gardés');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);
