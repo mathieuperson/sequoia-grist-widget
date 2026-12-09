@@ -266,6 +266,44 @@ async function test5S(browser) {
   await context.close();
 }
 
+async function testMetier(browser) {
+  console.log('\n=== Métier : graphe, soleil, ontologie ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig(), 'metier');
+  const missions = await page.locator('.kg-n[data-kg^="m:"]').count();
+  ok(missions >= 4, 'les missions forment le premier cercle (' + missions + ')');
+  ok(await page.locator('.kg-n[data-kg^="p:"]').count() > 0 && await page.locator('.kg-n[data-kg^="a:"]').count() > 0, 'projets et actions sont dans le graphe');
+  await page.click('.kg-n[data-kg="m:Recherche partenariale"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-n.focus[data-kg="m:Recherche partenariale"]').count() === 1, 'un clic recentre le graphe sur la mission');
+  ok((await page.locator('.kg-panneau h3').innerText()) === 'Recherche partenariale', 'le panneau décrit la mission');
+  const projet = await page.locator('.kg-panneau .kg-v[data-kg^="p:"]').first().getAttribute('data-kg');
+  await page.click('.kg-panneau .kg-v[data-kg="' + projet + '"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-chemin .kg-fil').count() >= 2, 'le fil d’Ariane garde le chemin');
+  await page.fill('[data-kg-ajout]', 'Relancer le consortium demain');
+  await page.press('[data-kg-ajout]', 'Enter');
+  await page.waitForTimeout(300);
+  const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(ajout && ajout[3].Intitule === 'Relancer le consortium' && JSON.stringify(ajout[3].Opportunite) === JSON.stringify(['L', Number(projet.slice(2))]) && ajout[3].Echeance,
+    'une tâche se rattache au projet depuis le graphe (' + JSON.stringify(ajout && ajout[3]) + ')');
+  await page.click('[data-kg-classe="structure"]');
+  await page.click('.kg-fil[data-kg="moi"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-n[data-kg^="s:"]').count() > 0, 'le filtre « Partenaires & équipes » les ajoute au graphe');
+  await page.click('[data-set="metier.mode"][data-val="soleil"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').count() >= 4, 'le soleil a un secteur par mission');
+  await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').first().click();
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').count() === 1, 'un clic zoome sur la mission');
+  await page.click('[data-set="metier.mode"][data-val="ontologie"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-o-n').count() === 8, 'l’ontologie montre ses huit classes');
+  ok(await page.locator('[data-kg-export="jsonld"]').count() === 1, 'l’export JSON-LD est proposé');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 async function testMatriceEtKanban(browser) {
   console.log('\n=== Actions : matrice et regroupements du kanban ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceConfig(), 'actions');
@@ -403,6 +441,7 @@ try {
   await testMissions(browser);
   await testTodoPro(browser);
   await test5S(browser);
+  await testMetier(browser);
 } finally {
   await browser.close();
 }

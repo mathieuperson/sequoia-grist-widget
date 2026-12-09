@@ -531,9 +531,174 @@ function diagnostic5S(actions, now, opts) {
 }
 
 
+// ---------------------------------------------------------------------
+// Ontologie du métier et graphe de connaissances
+// ---------------------------------------------------------------------
+// Les classes et les relations du métier de chargé de partenariats. Elles
+// servent à la fois au schéma affiché, au graphe et à l'export (triplets).
+const KG_CLASSES = [
+  { cle: 'moi', label: 'Mon métier', pluriel: 'Mon métier', forme: 'cercle' },
+  { cle: 'mission', label: 'Mission', pluriel: 'Missions', forme: 'cercle' },
+  { cle: 'projet', label: 'Projet', pluriel: 'Projets', forme: 'cercle' },
+  { cle: 'dispositif', label: 'Dispositif', pluriel: 'Dispositifs', forme: 'hexagone' },
+  { cle: 'structure', label: 'Structure', pluriel: 'Structures', forme: 'cercle' },
+  { cle: 'contact', label: 'Contact', pluriel: 'Contacts', forme: 'triangle' },
+  { cle: 'echange', label: 'Échange', pluriel: 'Échanges', forme: 'losange' },
+  { cle: 'action', label: 'Action', pluriel: 'Actions', forme: 'carre' }
+];
+const KG_RELATIONS = [
+  { cle: 'porte', de: 'moi', vers: 'mission', label: 'porte' },
+  { cle: 'releveDe', de: 'projet', vers: 'mission', label: 'relève de' },
+  { cle: 'dispositif', de: 'projet', vers: 'dispositif', label: 'prend la forme de' },
+  { cle: 'associe', de: 'projet', vers: 'structure', label: 'associe' },
+  { cle: 'mobilise', de: 'projet', vers: 'structure', label: 'mobilise (labo, équipe)' },
+  { cle: 'implique', de: 'projet', vers: 'contact', label: 'implique' },
+  { cle: 'membreDe', de: 'contact', vers: 'structure', label: 'appartient à' },
+  { cle: 'concerne', de: 'echange', vers: 'projet', label: 'concerne' },
+  { cle: 'avec', de: 'echange', vers: 'structure', label: 'avec' },
+  { cle: 'participant', de: 'echange', vers: 'contact', label: 'réunit' },
+  { cle: 'pour', de: 'action', vers: 'projet', label: 'fait avancer' },
+  { cle: 'actionAvec', de: 'action', vers: 'structure', label: 'auprès de' },
+  { cle: 'issueDe', de: 'action', vers: 'echange', label: 'découle de' },
+  { cle: 'actionMission', de: 'action', vers: 'mission', label: 'sert' }
+];
+const kgClasse = (id) => ({ m: 'mission', p: 'projet', d: 'dispositif', s: 'structure', c: 'contact', e: 'echange', a: 'action' })[String(id).split(':')[0]] || 'moi';
+
+// Construit le graphe à partir du modèle du widget. Les identifiants sont
+// préfixés par la classe (« p:12 », « s:3 », « a:act:7 »).
+function construireGrapheMetier(src) {
+  const o = Object.assign({ missions: [], projets: [], structures: [], contacts: [], echanges: [], actions: [], moi: 'Mon métier' }, src);
+  const nodes = new Map();
+  const adj = new Map();
+  const triples = [];
+  const noeud = (id, props) => { if (!nodes.has(id)) { nodes.set(id, Object.assign({ id, classe: kgClasse(id) }, props)); adj.set(id, new Set()); } return nodes.get(id); };
+  const lier = (a, rel, b) => {
+    if (!nodes.has(a) || !nodes.has(b) || a === b) return;
+    adj.get(a).add(b); adj.get(b).add(a);
+    triples.push([a, rel, b]);
+  };
+  noeud('moi', { label: o.moi });
+  const missions = o.missions.slice();
+  const sans = (o.projets.some(p => !p.mission) || o.actions.some(a => !a.done && !a.mission)) ? [SANS_MISSION] : [];
+  missions.concat(sans).forEach(m => { noeud('m:' + m, { label: m }); lier('moi', 'porte', 'm:' + m); });
+  o.structures.forEach(s => noeud('s:' + s.id, { label: s.name, ref: s }));
+  o.contacts.forEach(c => { noeud('c:' + c.id, { label: c.name, ref: c }); (c.structureIds || []).forEach(sid => lier('c:' + c.id, 'membreDe', 's:' + sid)); });
+  o.projets.forEach(p => {
+    const id = 'p:' + p.id;
+    noeud(id, { label: p.title, ref: p });
+    const m = 'm:' + (p.mission || SANS_MISSION);
+    if (!nodes.has(m)) { noeud(m, { label: p.mission }); lier('moi', 'porte', m); }
+    lier(id, 'releveDe', m);
+    if (p.type) { noeud('d:' + p.type, { label: p.type }); lier(id, 'dispositif', 'd:' + p.type); }
+    (p.partnerIds || []).forEach(sid => lier(id, 'associe', 's:' + sid));
+    (p.teamIds || []).forEach(sid => lier(id, 'mobilise', 's:' + sid));
+    (p.contactIds || []).forEach(cid => lier(id, 'implique', 'c:' + cid));
+  });
+  o.echanges.forEach(e => {
+    const id = 'e:' + e.id;
+    noeud(id, { label: (e.objet || e.type || 'Échange'), ref: e, date: e.date });
+    (e.projectIds || []).forEach(pid => lier(id, 'concerne', 'p:' + pid));
+    (e.partnerIds || []).forEach(sid => lier(id, 'avec', 's:' + sid));
+    (e.contactIds || []).forEach(cid => lier(id, 'participant', 'c:' + cid));
+  });
+  o.actions.forEach(a => {
+    const id = 'a:' + a.id;
+    noeud(id, { label: a.label, ref: a, done: !!a.done });
+    const projets = a.projectIds || (a.projectId ? [a.projectId] : []);
+    projets.forEach(pid => lier(id, 'pour', 'p:' + pid));
+    (a.partnerIds || []).forEach(sid => lier(id, 'actionAvec', 's:' + sid));
+    (a.interactionIds || (a.interactionId ? [a.interactionId] : [])).forEach(eid => lier(id, 'issueDe', 'e:' + eid));
+    if (!projets.length && !a.done) lier(id, 'actionMission', 'm:' + (a.mission || SANS_MISSION));
+  });
+  return { nodes, adj, triples };
+}
+
+// Un arbre à partir d'un nœud : chaque voisin rattaché à celui qui l'a
+// découvert en premier. Depuis « Mon métier », le chemin suit l'ontologie
+// (missions, puis projets, puis ce qui les fait vivre) ; depuis un autre
+// nœud, on montre ses voisins puis les voisins de ses voisins.
+// `classes` : les classes montrées au-delà du premier cercle ; `garder(n)`
+// écarte des nœuds (projets clos, actions faites…).
+function arbreMetier(g, racine, opts) {
+  const o = Object.assign({ profondeur: racine === 'moi' ? 3 : 2, classes: null, garder: null, max: 140 }, opts || {});
+  if (!g.nodes.has(racine)) racine = 'moi';
+  const ordreDepuisMoi = [['mission'], ['projet', 'action'], null];
+  const vus = new Set([racine]);
+  const enfants = new Map([[racine, []]]);
+  const profondeur = new Map([[racine, 0]]);
+  let front = [racine], total = 1, masques = 0;
+  for (let d = 1; d <= o.profondeur && front.length; d++) {
+    const suivant = [];
+    front.forEach(id => {
+      const voisins = Array.from(g.adj.get(id) || []).filter(v => !vus.has(v)).map(v => g.nodes.get(v)).filter(n => {
+        if (o.garder && !o.garder(n)) return false;
+        if (racine === 'moi') {
+          const permis = ordreDepuisMoi[d - 1];
+          if (permis && !permis.includes(n.classe)) return false;
+          // Depuis une mission : les actions rattachées sans projet seulement.
+          if (d === 2 && n.classe === 'action' && Array.from(g.adj.get(n.id)).some(x => kgClasse(x) === 'projet')) return false;
+          if (d >= 3 && o.classes && !o.classes.includes(n.classe)) return false;
+          if (d >= 3 && n.classe === 'mission') return false;
+        } else if (d >= 2 && o.classes && !o.classes.includes(n.classe)) return false;
+        return true;
+      }).sort((x, y) => KG_CLASSES.findIndex(c => c.cle === x.classe) - KG_CLASSES.findIndex(c => c.cle === y.classe) || String(x.label).localeCompare(String(y.label), 'fr'));
+      voisins.forEach(n => {
+        if (total >= o.max) { masques++; return; }
+        vus.add(n.id); total++;
+        enfants.get(id).push(n.id); enfants.set(n.id, []); profondeur.set(n.id, d);
+        suivant.push(n.id);
+      });
+    });
+    front = suivant;
+  }
+  return { racine, enfants, profondeur, masques, taille: total };
+}
+
+// Disposition radiale : chaque sous-arbre reçoit un secteur proportionnel
+// à son nombre de feuilles ; la profondeur donne le cercle.
+function dispositionRadiale(arbre, cx, cy, rayon) {
+  const feuilles = new Map();
+  const compter = (id) => { const e = arbre.enfants.get(id) || []; const n = e.length ? e.reduce((t, k) => t + compter(k), 0) : 1; feuilles.set(id, n); return n; };
+  compter(arbre.racine);
+  const prof = Math.max(1, ...arbre.profondeur.values());
+  const pos = {};
+  const placer = (id, a0, a1) => {
+    const d = arbre.profondeur.get(id);
+    const a = (a0 + a1) / 2;
+    // Le premier cercle reste près du centre : ses libellés ont la place de s'écrire.
+    const r = d === 0 ? 0 : prof >= 3 ? rayon * [0, 0.4, 0.72, 1][Math.min(d, 3)] : rayon * (d / prof);
+    pos[id] = { x: +(cx + r * Math.cos(a)).toFixed(1), y: +(cy + r * Math.sin(a)).toFixed(1), angle: a, depth: d, a0, a1 };
+    let debut = a0;
+    (arbre.enfants.get(id) || []).forEach(k => { const part = (a1 - a0) * feuilles.get(k) / feuilles.get(id); placer(k, debut, debut + part); debut += part; });
+  };
+  placer(arbre.racine, -Math.PI / 2, 1.5 * Math.PI);
+  return pos;
+}
+
+// Export : triplets lisibles (TSV) et JSON-LD minimal.
+function exporterTriplets(g) {
+  const lib = (id) => String((g.nodes.get(id) || {}).label || id).replace(/\s+/g, ' ');
+  const rel = (k) => (KG_RELATIONS.find(r => r.cle === k) || { label: k }).label;
+  return ['sujet\tclasse sujet\trelation\tobjet\tclasse objet'].concat(g.triples.map(([s, p, o]) =>
+    [lib(s), kgClasse(s), rel(p), lib(o), kgClasse(o)].join('\t'))).join('\n');
+}
+function exporterJsonLd(g) {
+  const graph = Array.from(g.nodes.values()).map(n => {
+    const o = { '@id': 'sequoia:' + n.id.replace(/[^\w:.-]/g, '_'), '@type': 'sequoia:' + n.classe, 'rdfs:label': n.label };
+    g.triples.filter(t => t[0] === n.id).forEach(([, p, b]) => {
+      const k = 'sequoia:' + p;
+      const v = { '@id': 'sequoia:' + b.replace(/[^\w:.-]/g, '_') };
+      o[k] = o[k] ? [].concat(o[k], v) : v;
+    });
+    return o;
+  });
+  return JSON.stringify({ '@context': { sequoia: 'https://sequoia.univ-rennes.fr/ontologie#', rdfs: 'http://www.w3.org/2000/01/rdf-schema#' }, '@graph': graph }, null, 2);
+}
+
 if (typeof window !== 'undefined') {
 
   window.espace = {
+    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, exporterTriplets, exporterJsonLd,
     TD_VUES, TD_HORIZON_JOURS, vueTodoContient, TD_TYPES, typeAction, TD_HORIZONS, horizonAction, matriceMissionHorizon, chargeJours, TD_5S, diagnostic5S, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
