@@ -115,5 +115,40 @@ eq(e.missionAction(null, null), '', 'missionAction: aucune');
   eq(e.resumeMissions(M, [], [], [], NOW).map(b => b.mission), M, 'resumeMissions: pas de « Sans mission » vide');
 }
 
+// ---- To-do ----
+{
+  const base = { source: 'table', done: false, due: null, start: null, statut: '', mission: 'Formation', projectId: 7 };
+  const a = (o) => Object.assign({}, base, o);
+  eq(e.vueTodoContient('aujourdhui', a({ due: D(2026, 9, 6) }), NOW), true, 'todo: en retard → Aujourd’hui');
+  eq(e.vueTodoContient('aujourdhui', a({ due: D(2026, 9, 8) }), NOW), true, 'todo: aujourd’hui → Aujourd’hui');
+  eq(e.vueTodoContient('aujourdhui', a({ due: D(2026, 9, 9) }), NOW), false, 'todo: demain hors Aujourd’hui');
+  eq(e.vueTodoContient('avenir', a({ due: D(2026, 9, 9) }), NOW), true, 'todo: demain → À venir');
+  eq(e.vueTodoContient('avenir', a({ due: D(2026, 10, 30) }), NOW), false, 'todo: au-delà de 14 j hors À venir');
+  eq(e.vueTodoContient('aujourdhui', a({ due: D(2026, 9, 6), statut: 'En attente' }), NOW), false, 'todo: en attente hors Aujourd’hui');
+  eq(e.vueTodoContient('attente', a({ statut: 'En attente' }), NOW), true, 'todo: vue En attente');
+  eq(e.vueTodoContient('reception', a({ mission: '', projectId: null }), NOW), true, 'todo: ni date ni mission ni projet → réception');
+  eq(e.vueTodoContient('reception', a({ source: 'interaction' }), NOW), true, 'todo: suite d’échange → réception');
+  eq(e.vueTodoContient('unjour', a({}), NOW), true, 'todo: classée sans date → Quelque jour');
+  eq(e.vueTodoContient('mission:Formation', a({}), NOW), true, 'todo: vue mission');
+  eq(e.vueTodoContient('projet:7', a({}), NOW), true, 'todo: vue projet');
+  eq(e.vueTodoContient('toutes', a({ done: true }), NOW), false, 'todo: une faite sort des vues ouvertes');
+  eq(e.vueTodoContient('faites', a({ done: true }), NOW), true, 'todo: vue Terminées');
+}
+eq(e.lireSousTaches('[x] Relire le draft\n[ ] Envoyer\n- Appeler\n\n'), [{ fait: true, texte: 'Relire le draft' }, { fait: false, texte: 'Envoyer' }, { fait: false, texte: 'Appeler' }], 'lireSousTaches');
+eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }, { fait: false, texte: '' }]), '[x] A\n[ ] B', 'ecrireSousTaches');
+{
+  const r = e.decouperSuites('Corentin : condenser les slides avant Noël. Corentin / Mathieu : consolider le benchmark. Mathieu : intégrer les contributions ; échange PUI de Brest le 15/12', 'Mathieu');
+  eq(r.map(x => x.texte), ['Corentin : condenser les slides avant Noël', 'Corentin / Mathieu : consolider le benchmark', 'Mathieu : intégrer les contributions', 'échange PUI de Brest le 15/12'], 'decouperSuites: découpe par responsable et « ; »');
+  eq(r.map(x => x.retenue), [false, true, true, true], 'decouperSuites: coche ce qui revient à moi ou à personne');
+  eq(r[1].qui, 'Corentin / Mathieu', 'decouperSuites: responsable repéré');
+  eq(e.decouperSuites('Relancer Thales\nEnvoyer la note', 'Mathieu').map(x => [x.texte, x.retenue]), [['Relancer Thales', true], ['Envoyer la note', true]], 'decouperSuites: une ligne par tâche');
+}
+{
+  const M = ['Recherche partenariale', 'Transfert de technologies', 'Formation', "Animation de l'écosystème"];
+  eq(e.extraireMission('Préparer le webinaire +animation lundi', M), { mission: "Animation de l'écosystème", reste: 'Préparer le webinaire lundi' }, 'extraireMission: préfixe');
+  eq(e.extraireMission('Relancer +transfert', M).mission, 'Transfert de technologies', 'extraireMission: transfert');
+  eq(e.extraireMission('Budget +10%', M), { mission: '', reste: 'Budget +10%' }, 'extraireMission: pas de mission, texte intact');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

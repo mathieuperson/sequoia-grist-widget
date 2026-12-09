@@ -67,11 +67,11 @@ async function testListeActions(browser) {
   ac.data.Recurrence = ac.data.id.map((_, i) => (i === 2 ? 'chaque lundi' : ''));
   const { page, context, erreurs } = await ouvrir(browser, cfg, 'actions');
   ok(await page.locator('[data-set="actions.mode"][data-val="liste"].on').count() === 1, 'la liste est la vue par défaut');
+  ok((await page.locator('.td-nav-item.on').innerText()).includes('Aujourd’hui'), 'la to-do s’ouvre sur « Aujourd’hui »');
+  ok(await page.locator('.td-nav-item[data-td-vue="reception"]').count() === 1 && await page.locator('.td-nav-item[data-td-vue="attente"]').count() === 1, 'le menu latéral propose les vues');
   const groupes = await page.locator('.pil-group-title').allInnerTexts();
-  ok(groupes[0] === 'En retard', 'groupée par urgence, le retard d’abord (' + groupes.join(', ') + ')');
-  ok(await page.locator('.pil-action .pil-tag:has-text("issue d’un échange")').count() > 0, 'les actions déduites des échanges sont présentes');
-  ok((await page.locator('.es-inner > .es-count').first().innerText()).includes('à traiter aujourd’hui'), 'la charge du jour est annoncée');
-  ok(await page.locator('.pil-action .pil-tag:has-text("chaque lundi")').count() === 1, 'la récurrence est affichée');
+  ok(groupes[0] === 'En retard', 'le retard d’abord (' + groupes.join(', ') + ')');
+  ok((await page.locator('.td-head .es-count').innerText()).includes('à traiter aujourd’hui'), 'la charge du jour est annoncée');
 
   // Saisie rapide.
   await page.fill('#es-quick', 'Relancer @kerlink sur #visionmer demain');
@@ -83,6 +83,17 @@ async function testListeActions(browser) {
   const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
   ok(ajout && ajout[3].Intitule === 'Relancer' && JSON.stringify(ajout[3].Partenaires) === '["L",6]' && ajout[3].Opportunite && ajout[3].Echeance,
     'Entrée crée l’action avec partenaire, opportunité et échéance (' + JSON.stringify(ajout && ajout[3]) + ')');
+  await page.fill('#es-quick', 'Préparer le bilan');
+  await page.press('#es-quick', 'Enter');
+  await page.waitForTimeout(300);
+  const ajoutJour = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(ajoutJour && ajoutJour[3].Intitule === 'Préparer le bilan' && ajoutJour[3].Echeance > 0, 'ajoutée depuis « Aujourd’hui », l’action est datée du jour');
+
+  // La vue « Toutes » : tout ce qui reste ouvert, groupé par urgence.
+  await page.click('[data-td-vue="toutes"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.pil-action .pil-tag:has-text("issue d’un échange")').count() > 0, 'les actions déduites des échanges sont présentes');
+  ok(await page.locator('.pil-action .pil-tag:has-text("chaque lundi")').count() === 1, 'la récurrence est affichée');
 
   // Report en un clic.
   const premiere = page.locator('.pil-action:not(.done)').first();
@@ -135,6 +146,87 @@ async function testListeActions(browser) {
   await page.click('[data-toggle="actions.courtes"]');
   await page.waitForTimeout(150);
   ok(await page.locator('.pil-action:not(.done)').count() < avant, 'le filtre « moins de 15 min » restreint la liste');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
+async function testTodoPro(browser) {
+  console.log('\n=== To-do : vues, détail, sélection multiple, suites d’échanges ===');
+  const cfg = espaceMissionsConfig();
+  const ac = cfg.tables.Actions_MP;
+  ac.colIds.push('Priorite', 'Sous_taches');
+  ac.data.Priorite = ac.data.id.map(() => null);
+  ac.data.Sous_taches = ac.data.id.map(() => '');
+  // Une suite à plusieurs gestes : elle se découpe en plusieurs actions.
+  const it = cfg.tables.Interactions;
+  it.data.Suites[1] = "Envoyer 3 profils d'équipes cyber ; Planifier un point avec la DSI";
+  const { page, context, erreurs } = await ouvrir(browser, cfg, 'actions');
+
+  // Boîte de réception : découper une suite d'échange.
+  await page.click('[data-td-vue="reception"]');
+  await page.waitForTimeout(150);
+  await page.locator('.td-row:has-text("Envoyer 3 profils")').first().click();
+  await page.waitForTimeout(150);
+  ok(await page.locator('.td-detail [data-td-dec-txt]').count() === 2, 'la suite est découpée en deux lignes');
+  await page.click('[data-td-dec-creer]');
+  await page.waitForTimeout(400);
+  const lot = (await appels(page)).filter(a => a[0] === 'AddRecord' && a[1] === 'Actions_MP');
+  const deux = lot.slice(-2);
+  ok(deux.length === 2 && deux[0][3].Intitule.startsWith('Envoyer 3 profils') && deux[1][3].Intitule.startsWith('Planifier') && deux.every(a => a[3].Interaction === 302),
+    'deux actions sont créées, rattachées à l’échange (' + JSON.stringify(deux.map(a => a[3])) + ')');
+  const vide = await dernier(page, 'UpdateRecord', 'Interactions');
+  ok(vide && vide[2] === 302 && vide[3].Suites === '' && vide[3].ProchaineEcheance === null, 'la suite d’origine est vidée');
+
+  // Panneau de détail : priorité et sous-tâches s'enregistrent sur place.
+  await page.click('[data-td-vue="toutes"]');
+  await page.waitForTimeout(150);
+  const ligne = page.locator('.td-row[data-todo^="act:"]').first();
+  const cle = await ligne.getAttribute('data-todo');
+  await ligne.locator('.pil-action-title').click();
+  await page.waitForTimeout(150);
+  ok(await page.locator('.td-detail').count() === 1, 'un clic ouvre le détail à droite');
+  await page.selectOption('.td-detail [data-td-champ="Priorite"]', 'Haute');
+  await page.waitForTimeout(300);
+  const prio = await dernier(page, 'UpdateRecord', 'Actions_MP');
+  ok(prio && prio[2] === Number(cle.split(':')[1]) && prio[3].Priorite === 'Haute', 'la priorité s’enregistre');
+  await page.fill('.td-detail [data-td-sous-ajout]', 'Lire le dossier');
+  await page.press('.td-detail [data-td-sous-ajout]', 'Enter');
+  await page.waitForTimeout(300);
+  const sous = await dernier(page, 'UpdateRecord', 'Actions_MP');
+  ok(sous && sous[3].Sous_taches === '[ ] Lire le dossier', 'une sous-tâche s’ajoute (' + JSON.stringify(sous && sous[3]) + ')');
+  ok(await page.locator('.td-row[data-todo="' + cle + '"] .pil-tag:has-text("0/1")').count() === 1, 'la ligne affiche l’avancement des sous-tâches');
+  await page.click('h1');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  ok(await page.locator('.td-detail').count() === 0, 'Échap ferme le détail');
+
+  // Sélection multiple : une mission posée en une fois.
+  const coches = page.locator('.td-row[data-todo^="act:"] .td-sel');
+  await coches.nth(0).check();
+  await coches.nth(1).check();
+  await page.waitForTimeout(100);
+  ok((await page.locator('.td-bulk').innerText()).includes('2 sélectionnées'), 'la barre d’actions groupées apparaît');
+  await page.selectOption('[data-td-bulk-mission]', 'Formation');
+  await page.waitForTimeout(300);
+  const masse = await dernier(page, 'BulkUpdateRecord', 'Actions_MP');
+  ok(masse && masse[2].length === 2 && masse[3].Mission.every(v => v === 'Formation'), 'la mission est posée sur les deux actions en une écriture');
+  ok(await page.locator('.td-bulk').count() === 0, 'la sélection est vidée après le geste');
+
+  // Saisie rapide : « +mission » et la vue mission comme contexte.
+  await page.fill('#es-quick', 'Préparer la journée doctorants +formation');
+  await page.waitForTimeout(100);
+  ok((await page.locator('#es-quick-hint').innerText()).includes('mission Formation'), 'l’aperçu annonce la mission');
+  await page.press('#es-quick', 'Enter');
+  await page.waitForTimeout(300);
+  const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(ajout && ajout[3].Mission === 'Formation' && ajout[3].Intitule === 'Préparer la journée doctorants', '« +formation » pose la mission (' + JSON.stringify(ajout && ajout[3]) + ')');
+  await page.click('[data-td-vue="mission:Recherche partenariale"]');
+  await page.waitForTimeout(150);
+  await page.fill('#es-quick', 'Relire la convention');
+  await page.press('#es-quick', 'Enter');
+  await page.waitForTimeout(300);
+  const ajoutVue = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(ajoutVue && ajoutVue[3].Mission === 'Recherche partenariale', 'ajoutée depuis la vue d’une mission, l’action en hérite');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
 }
@@ -250,7 +342,7 @@ async function testMissions(browser) {
   const titres = await page.locator('.pil-action:not(.done) .pil-action-title').allInnerTexts();
   ok(titres.some(x => x.includes('Appeler la Région')) && titres.every(x => !x.includes('Envoyer la note de cadrage')), 'seules les actions de la mission restent (' + titres.join(' | ') + ')');
   ok(await page.locator('.pil-action .es-mission').count() >= 1, 'les lignes portent leur pastille de mission');
-  await page.click('.pil-filter-reset');
+  ok((await page.locator('.td-nav-item.on').innerText()).includes('Animation'), 'la vue de la mission est sélectionnée dans le menu');
   await page.click('.es-tab[data-vue="projets"]');
   await page.waitForTimeout(200);
   ok(await page.locator('#pf-missions').count() === 1, 'les Projets ont un filtre Mission');
@@ -274,6 +366,7 @@ try {
   await testFiltresPartenairesEtCarte(browser);
   await testContactsFiltresParStructure(browser);
   await testMissions(browser);
+  await testTodoPro(browser);
 } finally {
   await browser.close();
 }

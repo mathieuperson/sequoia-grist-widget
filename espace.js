@@ -339,8 +339,88 @@ function resumeMissions(missions, projets, actions, echanges, now) {
   return blocs.filter(b => b.mission !== SANS_MISSION || b.projetsActifs || b.ouvertes);
 }
 
+// ---------------------------------------------------------------------
+// To-do : vues, sous-tâches, découpage des suites, saisie rapide
+// ---------------------------------------------------------------------
+// Les vues fixes, comme dans les gestionnaires de tâches : une action peut
+// figurer dans plusieurs (une suite datée d'aujourd'hui est à la fois dans la
+// boîte de réception et dans « Aujourd'hui »). Les actions sont celles du
+// modèle de pilotage : { source, done, due, start, statut, mission, projectId }.
+const TD_VUES = [
+  { cle: 'reception', label: 'Boîte de réception', icone: '📥' },
+  { cle: 'aujourdhui', label: 'Aujourd’hui', icone: '☀️' },
+  { cle: 'avenir', label: 'À venir', icone: '📅' },
+  { cle: 'attente', label: 'En attente', icone: '⏳' },
+  { cle: 'unjour', label: 'Quelque jour', icone: '🗂' },
+  { cle: 'toutes', label: 'Toutes', icone: '☰' },
+  { cle: 'faites', label: 'Terminées', icone: '✓' }
+];
+const TD_HORIZON_JOURS = 14;
+const enAttente = (a) => normalizeKey(a.statut) === 'enattente';
+const aTrier = (a) => a.source === 'interaction' || (!a.due && !a.mission && !a.projectId && !enAttente(a));
+
+// La vue « mission:X » ou « projet:12 » se lit comme les autres.
+function vueTodoContient(cle, a, now) {
+  if (cle === 'faites') return !!a.done;
+  if (a.done) return false;
+  const d = daysSince(a.due, now); // positif dans le passé
+  const differee = isDeferred(a, now);
+  if (cle === 'reception') return aTrier(a);
+  if (cle === 'aujourdhui') return d !== null && d >= 0 && !differee && !enAttente(a);
+  if (cle === 'avenir') return d !== null && d < 0 && d >= -TD_HORIZON_JOURS && !enAttente(a);
+  if (cle === 'attente') return enAttente(a);
+  if (cle === 'unjour') return !a.due && !aTrier(a) && !enAttente(a);
+  if (cle === 'toutes') return true;
+  if (cle.startsWith('mission:')) return (a.mission || SANS_MISSION) === cle.slice(8);
+  if (cle.startsWith('projet:')) return String(a.projectId) === cle.slice(7);
+  return false;
+}
+
+// Sous-tâches : une ligne par étape, « [x] » devant celles qui sont faites.
+// Le texte reste lisible tel quel dans Grist.
+function lireSousTaches(texte) {
+  return String(texte || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const m = /^\[( |x|X)\]\s*(.*)$/.exec(l) || /^-\s*\[( |x|X)\]\s*(.*)$/.exec(l);
+    return m ? { fait: m[1].toLowerCase() === 'x', texte: m[2] } : { fait: false, texte: l.replace(/^[-•*]\s*/, '') };
+  }).filter(s => s.texte);
+}
+function ecrireSousTaches(liste) {
+  return (liste || []).filter(s => s && String(s.texte || '').trim()).map(s => (s.fait ? '[x] ' : '[ ] ') + String(s.texte).trim()).join('\n');
+}
+
+// Les « Suites » d'un échange, découpées en tâches : une par ligne, puis par
+// « ; » ou par phrase qui commence par « Nom : ». Le responsable éventuel
+// (« Corentin : … ») est repéré ; `moi` (un prénom) coche par défaut ce qui
+// revient à l'utilisateur ou à personne en particulier.
+function decouperSuites(texte, moi) {
+  const brut = String(texte || '').replace(/\r/g, '');
+  const morceaux = brut.split(/\n+|;\s*|\.\s+(?=[A-ZÀ-Ý][\wÀ-ÿ'’ ,/()-]{0,40}\s?:)/)
+    .map(s => s.trim().replace(/^[-•*]\s*/, '').replace(/\.$/, '').trim()).filter(s => s.length > 2);
+  const k = normalizeKey(moi || '');
+  return morceaux.map(texteTache => {
+    const m = /^([A-ZÀ-Ý][\wÀ-ÿ'’-]*(?:\s*(?:\/|et|,)\s*[A-ZÀ-Ý][\wÀ-ÿ'’-]*)*(?:\s+\([^)]*\))?)\s*:\s*(.+)$/.exec(texteTache);
+    const qui = m && m[1].split(/\s+/).length <= 6 ? m[1] : '';
+    const pourMoi = !qui || (k && normalizeKey(qui).includes(k));
+    return { texte: texteTache, qui, retenue: pourMoi };
+  });
+}
+
+// « +formation » ou « +transfert » dans la saisie rapide : la mission dont le
+// nom commence par ce mot (accents et casse ignorés). Le jeton quitte l'intitulé.
+function extraireMission(texte, missions) {
+  const s = String(texte || '');
+  const m = /(?:^|\s)\+([^\s+@#!~]+)/.exec(s);
+  if (!m) return { mission: '', reste: s };
+  const k = normalizeKey(m[1]);
+  const trouvee = (missions || []).find(x => normalizeKey(x).startsWith(k)) ||
+    (missions || []).find(x => normalizeKey(x).includes(k));
+  if (!trouvee) return { mission: '', reste: s };
+  return { mission: trouvee, reste: (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s{2,}/g, ' ').trim() };
+}
+
 if (typeof window !== 'undefined') {
   window.espace = {
+    TD_VUES, TD_HORIZON_JOURS, vueTodoContient, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
     topPartenaires, grouper, alertesEspace, dispositionGraphe, lireLiens, ecrireLiens,

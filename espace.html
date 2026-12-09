@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261209c">
+<link rel="stylesheet" href="./common.css?v=20261209d">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261209c"></script>
-<script src="./pilotage.js?v=20261209c"></script>
-<script src="./espace.js?v=20261209c"></script>
-<script src="./finance.js?v=20261209c"></script>
-<script src="./carte.js?v=20261209c"></script>
-<script src="./cifre.js?v=20261209c"></script>
+<script src="./common.js?v=20261209d"></script>
+<script src="./pilotage.js?v=20261209d"></script>
+<script src="./espace.js?v=20261209d"></script>
+<script src="./finance.js?v=20261209d"></script>
+<script src="./carte.js?v=20261209d"></script>
+<script src="./cifre.js?v=20261209d"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -157,6 +157,62 @@ button { font: inherit; color: inherit; }
 .es-kpi .sub.alerte { color: var(--es-late); font-weight: 600; }
 
 .es-grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; }
+.es-inner-td { max-width: none; }
+.td-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+.td-layout.avec-detail { grid-template-columns: 210px minmax(0, 1fr) 360px; }
+.td-nav { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 2px; }
+.td-nav-item { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 7px 10px; border-radius: 8px; font: inherit; font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left; }
+.td-nav-item:hover { background: rgba(0,0,0,.05); }
+.td-nav-item.on { background: var(--sequoia-green-light); color: var(--sequoia-green-dark); font-weight: 600; }
+.td-nav-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-ico { width: 18px; text-align: center; font-size: 13px; }
+.td-pastille { width: 10px; height: 10px; border-radius: 50%; margin: 0 4px; flex: none; }
+.td-n { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.td-nav-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 14px 10px 4px; }
+.td-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.td-head h2 { margin: 0; font-size: 22px; }
+.td-row { position: relative; }
+.td-row .td-sel { opacity: 0; margin: 4px 2px 0 0; flex: none; cursor: pointer; }
+.td-row:hover .td-sel, .td-row.sel .td-sel, .td-layout:has(.td-bulk) .td-sel { opacity: 1; }
+.td-row.sel { background: var(--sequoia-green-light); }
+.td-row.actif { box-shadow: inset 3px 0 0 var(--sequoia-green); background: #f8faf9; }
+.td-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+.td-due { font-weight: 600; }
+.td-due.late { color: var(--danger); }
+.td-due.today { color: #b45309; }
+.td-ctx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
+.tag-attente { background: #fef3c7; color: #92400e; }
+.td-bulk { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 10px;
+  background: var(--sequoia-green-dark); color: #fff; border-radius: 10px; }
+.td-bulk .es-btn { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
+.td-bulk select { border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; padding: 5px 8px; font: inherit; font-size: 13px; }
+.td-bulk select option { color: #000; }
+.td-detail { position: sticky; top: 8px; max-height: calc(100vh - 24px); overflow: auto; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.td-detail-head { display: flex; align-items: center; gap: 8px; }
+.td-titre { width: 100%; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 17px; font-weight: 600; padding: 6px 8px; resize: vertical; }
+.td-titre:hover, .td-titre:focus { border-color: var(--border); }
+.td-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.td-grid label, .td-detail > label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+.td-grid input, .td-grid select, .td-detail textarea:not(.td-titre), .td-dec input[type=text], .td-sous-ajout { font: inherit; font-size: 13px; font-weight: 400; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
+.td-sec { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-top: 4px; }
+.td-sous { display: flex; flex-direction: column; gap: 4px; }
+.td-sous-l { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.td-sous-l span { flex: 1; }
+.td-sous-l.fait span { text-decoration: line-through; color: var(--text-muted); }
+.td-dec { display: flex; flex-direction: column; gap: 6px; }
+.td-dec-l { display: flex; align-items: center; gap: 8px; }
+.td-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-echange { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--sequoia-green); text-align: left; cursor: pointer; }
+@media (max-width: 1150px) {
+  .td-layout.avec-detail { grid-template-columns: 190px minmax(0, 1fr); }
+  .td-detail { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 94vw); max-height: none; border-radius: 0; z-index: 30; box-shadow: -8px 0 24px rgba(0,0,0,.12); }
+}
+@media (max-width: 760px) {
+  .td-layout, .td-layout.avec-detail { grid-template-columns: minmax(0, 1fr); }
+  .td-nav { position: static; flex-direction: row; overflow-x: auto; }
+  .td-nav-item { width: auto; white-space: nowrap; }
+  .td-nav-sec { display: none; }
+}
 .es-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .es-mission-tuile { text-align: left; border-left: 4px solid #94a3b8; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 6px; }
 .es-mission-tuile:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
@@ -837,7 +893,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Debut: ['Debut', 'Début', 'Date_debut', 'A_partir_de', 'Differee'],
         Recurrence: ['Recurrence', 'Récurrence', 'Repetition', 'Répétition'],
         Mission: ['Mission', 'Missions', 'Domaine'],
-        International: ['International', 'Internationale']
+        International: ['International', 'Internationale'],
+        SousTaches: ['Sous_taches', 'Sous-tâches', 'Sous_taches_liste', 'Checklist', 'Etapes']
       }
     }
   };
@@ -863,7 +920,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     contacts: { q: '', mode: 'tableau', tri: 'nom', asc: true },
     // liste : la todo du Pilotage (urgence, saisie rapide, suggestions) ; courtes : « moins de 15 min » ;
     // curseur : la ligne visée par le clavier ; groupe : colonnes du kanban.
-    actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut', missions: [] },
+    actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut', missions: [],
+      // vueTd : la vue de la to-do ; detail : l'action ouverte à droite ; selection : les clés cochées pour un geste en masse.
+      vueTd: 'aujourdhui', detail: null, selection: [], decoupe: null },
     finance: { sous: 'synthese', exercice: null, pfi: '', q: '', statut: '', categorie: '', affect: '', nouvelle: false },
     // vue : centre et zoom laissés par l'utilisateur ; sig : les filtres pour lesquels ils valent.
     carte: { q: '', filtre: 'tous', type: '', pilier: '', categorie: '', taille: '', axe: '', activite: '', plus: false, mode: 'carte', vue: null, sig: null },
@@ -1136,6 +1195,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       start: aco.Debut ? r[aco.Debut] || null : null,
       recurrence: txt(r[aco.Recurrence]),
       missionPropre: txt(r[aco.Mission]),
+      sousTaches: aco.SousTaches ? String(r[aco.SousTaches] || '') : '',
+      notesBrut: aco.Notes ? String(r[aco.Notes] || '') : '',
       international: aco.International ? !!r[aco.International] : false,
       notes: aco.Notes ? stripHtml(String(r[aco.Notes] || '')) : '',
       projectIds: idsPar(r, colsVers('actions', op.tableId, aco.Opportunite)),
@@ -1938,7 +1999,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="es-seg">' + modes.map(([k, l]) =>
         '<button type="button" data-set="actions.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
       pastillesFiltres([['actions.missions', f.missions]]);
-    if (f.mode === 'liste') return '<div class="es-inner">' + toolbar + vueActionsListe() + '</div>';
+    if (f.mode === 'liste') return '<div class="es-inner es-inner-td">' + toolbar + vueTodo() + '</div>';
     if (f.mode === 'matrice') return '<div class="es-inner">' + toolbar + vueMatrice() + '</div>';
     let corps;
     if (f.mode === 'calendrier') {
@@ -2814,7 +2875,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         id: cle, rowId: a.id, source: 'table', label: a.label, due: a.due, done: a.done, doneOn: a.doneOn, notes: a.notes,
         interactionId: a.interactionIds.length ? a.interactionIds[0] : null, priorite: a.priorite, duree: a.duree, start: a.start,
         recurrence: a.recurrence, statut: a.statut, contactIds: a.contactIds, important: a.importantCol ? a.important : null,
-        partnerIds: a.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: a.mission
+        partnerIds: a.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: a.mission, sousTaches: a.sousTaches
       }, contexte(project, partner, !direct));
     });
     // Les actions déduites des échanges (« Prochaine échéance », « Suites ») :
@@ -3025,6 +3086,307 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return sous + rapide + filtres + blocSugg + (groupes || '<div class="es-card"><div class="es-empty">Aucune action ouverte. Écrivez la première ci-dessus.</div></div>') + blocFait;
   }
 
+  // ---- To-do : la page Actions en trois colonnes ----
+  // À gauche les vues (Aujourd'hui, À venir, En attente…), les missions et
+  // les projets ; au centre la liste ; à droite le détail de l'action
+  // ouverte, éditable sur place. Les suites d'échanges arrivent dans la
+  // boîte de réception, d'où on les découpe en vraies actions.
+  const TD_STATUTS = ['À faire', 'En cours', 'En attente'];
+  const tdStatuts = () => (statutActionChoices.length ? statutActionChoices : TD_STATUTS);
+  const tdSel = () => new Set(ui.actions.selection);
+  function tdLibelleVue(cle) {
+    if (cle.startsWith('mission:')) return cle.slice(8);
+    if (cle.startsWith('projet:')) return ((D.pById.get(Number(cle.slice(7))) || {}).title) || 'Projet';
+    return (E.TD_VUES.find(v => v.cle === cle) || {}).label || 'Actions';
+  }
+  function tdPrenomMoi() { const m = moi(); return m ? String(m.name || '').split(/\s+/)[0] : ''; }
+
+  function ligneTd(a, now) {
+    const prio = prioriteOf(a.priorite);
+    const d = daysSince(a.due, now);
+    const sous = E.lireSousTaches(a.sousTaches);
+    const recur = parseRecurrence(a.recurrence);
+    const effort = formatEffort(estimatedEffortMinutes(a));
+    const sel = tdSel().has(a.id);
+    const ctx = a.projectTitle || (a.projetDevine ? a.projetDevine.title : '') || '';
+    return '<div class="pil-action td-row' + (a.done ? ' done' : '') + (sel ? ' sel' : '') + (ui.actions.curseur === a.id ? ' cursor' : '') +
+      (ui.actions.detail === a.id ? ' actif' : '') + '" data-todo="' + H(a.id) + '">' +
+      '<input type="checkbox" class="td-sel" data-td-sel="' + H(a.id) + '"' + (sel ? ' checked' : '') + ' title="Sélectionner" aria-label="Sélectionner : ' + H(a.label) + '">' +
+      '<label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<div class="pil-row-main"><div class="pil-action-title">' +
+      (prio && prio.key !== 'normale' ? '<span class="pil-prio ' + prio.key + '">' + (prio.key === 'haute' ? '!!' : '!') + '</span>' : '') +
+      (a.important ? '<span class="es-imp" title="Importante">★</span> ' : '') + H(a.label) + '</div>' +
+      '<div class="td-meta">' +
+      (a.due ? '<span class="td-due' + (d > 0 && !a.done ? ' late' : d === 0 ? ' today' : '') + '">' + H(libelleEcheance(a.due, now)) + '</span>' : '') +
+      badgeMission(a.mission) +
+      (a.partnerName || ctx ? '<span class="td-ctx">' + H([a.partnerName, ctx].filter(Boolean).join(' · ')) + '</span>' : '') +
+      (normalizeKey(a.statut) === 'enattente' ? '<span class="pil-tag tag-attente">⏳ en attente</span>' : '') +
+      (sous.length ? '<span class="pil-tag tag-autre">☑ ' + sous.filter(s => s.fait).length + '/' + sous.length + '</span>' : '') +
+      (a.source === 'interaction' ? '<span class="pil-tag tag-autre">issue d’un échange</span>' : '') +
+      (recur ? '<span class="pil-tag tag-autre">↻ ' + H(a.recurrence) + '</span>' : '') +
+      (a.start && isDeferred(a, now) ? '<span class="pil-tag tag-autre">à partir du ' + H(formatDate(a.start)) + '</span>' : '') +
+      '</div></div>' +
+      '<div class="pil-action-side">' + (effort ? '<div class="pil-action-effort">' + H(effort) + '</div>' : '') +
+      (a.done ? '' : '<div class="pil-snooze">' + snoozeTargets(now).map(c =>
+        '<button type="button" class="pil-snooze-btn" data-todo-reporter="' + H(a.id) + '" data-due="' + c.due + '" title="Reporter à ' + H(c.label.toLowerCase()) + '">' + H(c.label) + '</button>').join('') + '</div>') +
+      '</div></div>';
+  }
+
+  // Les groupes de la vue courante.
+  function groupesTd(cle, liste, now) {
+    const tri = (l) => l.slice().sort((x, y) => ((prioriteOf(y.priorite) || {}).rank || 0) - ((prioriteOf(x.priorite) || {}).rank || 0) ||
+      (Number(x.due) || Infinity) - (Number(y.due) || Infinity) || String(x.label).localeCompare(String(y.label), 'fr'));
+    const g = (label, actions, tone) => ({ label, actions, tone: tone || 'muted' });
+    if (cle === 'aujourdhui') {
+      return [g('En retard', tri(liste.filter(a => daysSince(a.due, now) > 0)), 'danger'), g('Aujourd’hui', tri(liste.filter(a => daysSince(a.due, now) === 0)), 'warn')];
+    }
+    if (cle === 'avenir') {
+      const jours = new Map();
+      tri(liste).forEach(a => { const k = Number(a.due); if (!jours.has(k)) jours.set(k, []); jours.get(k).push(a); });
+      return Array.from(jours.entries()).sort((x, y) => x[0] - y[0]).map(([ts, l]) =>
+        g(new Date(ts * 1000).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), l));
+    }
+    if (cle === 'reception') {
+      return [g('Suites d’échanges à découper', tri(liste.filter(a => a.source === 'interaction'))), g('À classer (ni date, ni mission, ni projet)', tri(liste.filter(a => a.source !== 'interaction')))];
+    }
+    if (cle === 'faites') {
+      const jours = new Map();
+      liste.slice().sort((x, y) => String(y.doneOn || '').localeCompare(String(x.doneOn || ''))).slice(0, 150)
+        .forEach(a => { const k = a.doneOn || ''; if (!jours.has(k)) jours.set(k, []); jours.get(k).push(a); });
+      return Array.from(jours.entries()).map(([k, l]) => g(k === jourCle() ? 'Aujourd’hui' : k ? formatDate(inputValueToGristDate(k)) : 'Date inconnue', l));
+    }
+    if (cle === 'attente' || cle === 'unjour') return [g(tdLibelleVue(cle), tri(liste))];
+    return groupActionsByUrgence(liste, now).map(x => ({ label: x.label, actions: x.actions, tone: x.tone, rule: x.rule }));
+  }
+
+  function navTd(base, now) {
+    const f = ui.actions;
+    const n = (cle) => base.filter(a => E.vueTodoContient(cle, a, now)).length;
+    const item = (cle, label, icone, compte, couleur) => '<button type="button" class="td-nav-item' + (f.vueTd === cle ? ' on' : '') + '" data-td-vue="' + H(cle) + '">' +
+      (couleur ? '<i class="td-pastille" style="background:' + H(couleur) + '"></i>' : '<span class="td-ico">' + icone + '</span>') +
+      '<span class="td-nav-lbl">' + H(label) + '</span>' + (compte ? '<span class="td-n">' + compte + '</span>' : '') + '</button>';
+    const missions = optionsMissions(Array.from(new Set(base.map(a => a.mission || E.SANS_MISSION))));
+    const projets = D.projets.filter(actif).map(p => ({ p, n: base.filter(a => !a.done && a.projectId === p.id).length }))
+      .filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 12);
+    return '<nav class="td-nav">' + E.TD_VUES.map(v => item(v.cle, v.label, v.icone, v.cle === 'faites' ? 0 : n(v.cle))).join('') +
+      (missions.length && (related.opportunites.cols.Mission || related.actions.cols.Mission) ? '<div class="td-nav-sec">Missions</div>' +
+        missions.map(m => item('mission:' + m, m, '', n('mission:' + m), (missionStyles[m] || {}).fill || '#94a3b8')).join('') : '') +
+      (projets.length ? '<div class="td-nav-sec">Projets actifs</div>' + projets.map(x => item('projet:' + x.p.id, x.p.title, '▸', x.n)).join('') : '') +
+      '</nav>';
+  }
+
+  function barreMasse(n) {
+    if (!n) return '';
+    const now = new Date();
+    return '<div class="td-bulk"><b>' + n + ' sélectionnée' + (n > 1 ? 's' : '') + '</b>' +
+      '<button type="button" class="es-btn" data-td-bulk="fait">✓ Faites</button>' +
+      snoozeTargets(now).map(c => '<button type="button" class="es-btn" data-td-bulk="report" data-due="' + c.due + '">' + H(c.label) + '</button>').join('') +
+      (related.actions.cols.Mission ? '<select data-td-bulk-mission aria-label="Mission"><option value="">Mission…</option>' + missionChoices.map(m => '<option>' + H(m) + '</option>').join('') + '</select>' : '') +
+      (related.actions.cols.Statut ? '<select data-td-bulk-statut aria-label="Statut"><option value="">Statut…</option>' + tdStatuts().map(s => '<option>' + H(s) + '</option>').join('') + '</select>' : '') +
+      '<span class="grow"></span><button type="button" class="es-btn" data-td-bulk="aucun">Désélectionner</button></div>';
+  }
+
+  // Le détail de l'action ouverte : chaque champ s'enregistre en le quittant.
+  function detailTd(a) {
+    if (!a) return '';
+    const ac = related.actions;
+    const ferme = '<button type="button" class="es-btn icon" data-td-fermer aria-label="Fermer">✕</button>';
+    if (a.source === 'interaction') {
+      const e = D.eById.get(a.rowId);
+      if (!ui.actions.decoupe || ui.actions.decoupe.cle !== a.id) ui.actions.decoupe = { cle: a.id, lignes: E.decouperSuites(a.label, tdPrenomMoi()) };
+      const lignes = ui.actions.decoupe.lignes;
+      const projet = e && e.projectIds.map(id => D.pById.get(id)).find(Boolean);
+      return '<aside class="td-detail"><div class="td-detail-head"><span class="es-badge">Suite d’échange</span><span class="grow"></span>' + ferme + '</div>' +
+        (e ? '<button type="button" class="td-echange" data-open="echange:' + e.id + '">' + H(e.date ? formatDate(e.date) : '') + ' · ' + H(e.objet || 'Échange') + ' ›</button>' : '') +
+        '<div class="es-note">' + H(a.label) + '</div>' +
+        (ac.tableId ? '<div class="td-sec">Découper en actions</div><div class="td-dec">' + lignes.map((l, i) =>
+          '<label class="td-dec-l"><input type="checkbox" data-td-dec-ok="' + i + '"' + (l.retenue ? ' checked' : '') + '>' +
+          '<input type="text" data-td-dec-txt="' + i + '" value="' + H(l.texte) + '"></label>').join('') + '</div>' +
+          '<div class="td-grid">' +
+          (ac.cols.Echeance ? '<label>Échéance<input type="date" data-td-dec-due value="' + H(a.due ? gristDateToInputValue(a.due) : '') + '"></label>' : '') +
+          (ac.cols.Mission ? '<label>Mission<select data-td-dec-mission><option value="">' + (projet && projet.mission ? 'Celle du projet' : '—') + '</option>' +
+            missionChoices.map(m => '<option>' + H(m) + '</option>').join('') + '</select></label>' : '') + '</div>' +
+          '<div class="td-actions"><button type="button" class="es-btn primary" data-td-dec-creer>Créer les actions cochées</button>' +
+          '<button type="button" class="es-btn" data-todo-traiter="' + H(a.id) + '" title="La suite ne me concerne pas : la sortir de la liste">Rien pour moi</button></div>'
+          : '') + '</aside>';
+    }
+    const sous = E.lireSousTaches(a.sousTaches);
+    const champ = (role, lib, html) => (ac.cols[role] ? '<label>' + lib + html + '</label>' : '');
+    const sel = (role, valeurs, courant, vide) => '<select data-td-champ="' + role + '"><option value="">' + (vide || '—') + '</option>' +
+      valeurs.concat(courant && !valeurs.includes(courant) ? [courant] : []).map(v => '<option' + (v === courant ? ' selected' : '') + '>' + H(v) + '</option>').join('') + '</select>';
+    const projets = D.projets.filter(p => actif(p) || p.id === a.projectId).sort((x, y) => x.title.localeCompare(y.title, 'fr'));
+    const brut = D.aById.get(a.rowId) || {};
+    return '<aside class="td-detail"><div class="td-detail-head"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer"></label>' +
+      '<span class="grow"></span><button type="button" class="es-btn" data-edit="actions:' + a.rowId + '" title="Partenaires, contacts, échange d’origine…">Formulaire complet</button>' + ferme + '</div>' +
+      '<textarea class="td-titre" data-td-champ="Intitule" rows="2" aria-label="Intitulé">' + H(a.label) + '</textarea>' +
+      '<div class="td-grid">' +
+      champ('Echeance', 'Échéance', '<input type="date" data-td-champ="Echeance" value="' + H(a.due ? gristDateToInputValue(a.due) : '') + '">') +
+      champ('Debut', 'À partir du', '<input type="date" data-td-champ="Debut" value="' + H(a.start ? gristDateToInputValue(a.start) : '') + '">') +
+      champ('Mission', 'Mission', sel('Mission', missionChoices, brut.missionPropre || '', a.mission ? 'Celle du projet (' + a.mission + ')' : '—')) +
+      champ('Statut', 'Statut', sel('Statut', tdStatuts(), a.statut)) +
+      champ('Priorite', 'Priorité', sel('Priorite', ['Haute', 'Normale', 'Basse'], a.priorite)) +
+      champ('Duree', 'Durée (min)', '<input type="number" min="0" step="5" data-td-champ="Duree" value="' + H(a.duree || '') + '">') +
+      champ('Opportunite', 'Projet', '<select data-td-champ="Opportunite"><option value="">—</option>' + projets.map(p => '<option value="' + p.id + '"' + (p.id === a.projectId ? ' selected' : '') + '>' + H(p.title) + '</option>').join('') + '</select>') +
+      champ('Recurrence', 'Récurrence', '<input type="text" data-td-champ="Recurrence" placeholder="chaque lundi, tous les 30 jours…" value="' + H(a.recurrence || '') + '">') +
+      '</div>' +
+      (ac.cols.SousTaches ? '<div class="td-sec">Sous-tâches' + (sous.length ? ' <span class="es-muted">' + sous.filter(s => s.fait).length + '/' + sous.length + '</span>' : '') + '</div>' +
+        '<div class="td-sous">' + sous.map((s, i) => '<div class="td-sous-l' + (s.fait ? ' fait' : '') + '"><input type="checkbox" data-td-sous="' + i + '"' + (s.fait ? ' checked' : '') + '>' +
+          '<span>' + H(s.texte) + '</span><button type="button" class="es-x" data-td-sous-suppr="' + i + '" aria-label="Retirer">×</button></div>').join('') +
+        '<input type="text" class="td-sous-ajout" data-td-sous-ajout placeholder="+ Ajouter une étape (Entrée)"></div>' : '') +
+      (ac.cols.Notes ? '<div class="td-sec">Notes</div><textarea data-td-champ="Notes" rows="4" placeholder="Contexte, liens, ce qu’il faut savoir…">' + H(brut.notesBrut || a.notes || '') + '</textarea>' : '') +
+      '<div class="td-sec">Contexte</div><div class="es-pills">' +
+      (brut.partnerIds || []).map(id => '<button type="button" class="es-pill" data-open="structure:' + id + '">' + H(nomS(id)) + '</button>').join('') +
+      (a.projectId ? '<button type="button" class="es-pill" data-open="projet:' + a.projectId + '">' + H(a.projectTitle) + ' <small>projet</small></button>' : '') +
+      (brut.interactionIds || []).map(id => D.eById.get(id)).filter(Boolean).map(e => '<button type="button" class="es-pill" data-open="echange:' + e.id + '">' + H(formatDate(e.date)) + ' · ' + H(e.objet || 'échange') + '</button>').join('') +
+      '</div></aside>';
+  }
+
+  function vueTodo() {
+    const f = ui.actions;
+    const now = new Date();
+    const m = modelePilotage();
+    const base = actionsListe().filter(a => !f.courtes || a.done || estimatedEffortMinutes(a) <= 15);
+    const cle = f.vueTd;
+    const liste = base.filter(a => E.vueTodoContient(cle, a, now));
+    const ouvertes = liste.filter(a => !a.done);
+    const selection = f.selection.filter(k => base.some(a => a.id === k));
+    f.selection = selection;
+    const detail = f.detail ? m.actions.find(a => a.id === f.detail) : null;
+    if (f.detail && !detail) f.detail = null;
+    const charge = cle === 'aujourdhui' && ouvertes.length ? ' · ' + H(formatEffort(chargeOf(ouvertes))) + ' à traiter aujourd’hui' : '';
+    const retard = ouvertes.filter(a => urgenceOf(a.due, now) === 'retard').length;
+    const tete = '<div class="td-head"><h2>' + H(tdLibelleVue(cle)) + '</h2><span class="es-count">' + (cle === 'faites' ? liste.length + ' terminée' + (liste.length > 1 ? 's' : '')
+      : ouvertes.length + ' action' + (ouvertes.length > 1 ? 's' : '') + (retard ? ' · ' + retard + ' en retard' : '')) + charge + '</span></div>';
+    const contexte = cle.startsWith('mission:') ? ' +' + cle.slice(8).split(/\s+/)[0] : '';
+    const rapide = cle === 'faites' ? '' : '<div class="pil-quick"><input class="pil-quick-input" id="es-quick" placeholder="Nouvelle action' + (cle === 'aujourdhui' ? ' pour aujourd’hui' : '') +
+      ' : « Relancer @Thales #MCP lundi !! ~30min' + H(contexte) + ' »" aria-label="Ajouter une action en une ligne" autocomplete="off">' +
+      '<button type="button" class="es-btn primary" data-quick-ajouter>Ajouter</button><div class="pil-quick-hint" id="es-quick-hint"></div></div>';
+    const filtres = '<div class="pil-act-filters"><button type="button" class="es-btn' + (f.courtes ? ' primary' : '') + '" data-toggle="actions.courtes" aria-pressed="' + f.courtes + '">Moins de 15 min</button>' +
+      '<span class="pil-kbd-help"><kbd>n</kbd> nouvelle · <kbd>j</kbd>/<kbd>k</kbd> parcourir · <kbd>x</kbd> cocher · <kbd>s</kbd> sélectionner · <kbd>e</kbd> détail · <kbd>1</kbd>-<kbd>3</kbd> reporter · <kbd>Échap</kbd> fermer</span></div>';
+    const suggestions = ['reception', 'toutes'].includes(cle) && !f.missions.length ? runSuggestionRules(m, { now, dismissed: optPil.dismissed }) : [];
+    const blocSugg = suggestions.length ? '<section class="pil-suggest"><div class="es-card-head"><h3>Actions suggérées</h3><span class="aside">déduites des données du CRM</span></div><div class="es-card-body">' +
+      suggestions.map(sg => '<div class="pil-suggest-row"><div class="pil-row-main"><div class="pil-row-title">' + H(sg.label) + '</div><div class="pil-suggest-why">' + H(sg.why) + '</div></div>' +
+        '<button type="button" class="es-btn" data-suggest="' + H(sg.id) + '">Ajouter</button></div>').join('') + '</div></section>' : '';
+    const groupes = groupesTd(cle, liste, now).filter(g => g.actions.length).map(g =>
+      '<section class="es-card"><div class="pil-group-head"><span class="pil-dot ' + g.tone + '" style="margin-top:0"></span><span class="pil-group-title">' + H(g.label) + '</span>' +
+      '<span class="pil-group-count">' + g.actions.length + '</span>' + (g.rule ? '<span class="pil-group-rule">' + H(g.rule) + '</span>' : '') + '</div>' +
+      '<div class="es-card-body">' + g.actions.map(a => ligneTd(a, now)).join('') + '</div></section>').join('');
+    // Les terminées du jour restent sous les yeux dans les vues de travail.
+    const faitesJour = ['aujourdhui', 'toutes'].includes(cle) ? base.filter(a => a.done && a.doneOn === jourCle()) : [];
+    const blocFait = faitesJour.length ? '<section class="es-card"><div class="es-card-head"><h3>Terminées</h3><span class="aside">' + faitesJour.length + '</span></div><div class="es-card-body">' +
+      '<div class="pil-done-jour">Aujourd’hui</div>' + faitesJour.map(a => ligneTd(a, now)).join('') + '</div></section>' : '';
+    const vide = '<div class="es-card"><div class="es-empty">' + (cle === 'aujourdhui' ? 'Rien pour aujourd’hui. Bonne journée !' : cle === 'reception' ? 'Boîte de réception vide : tout est classé.' : 'Aucune action ici.') + '</div></div>';
+    return '<div class="td-layout' + (detail ? ' avec-detail' : '') + '">' + navTd(base, now) +
+      '<section class="td-centre">' + tete + barreMasse(selection.length) + rapide + filtres + blocSugg + (groupes || vide) + blocFait + '</section>' +
+      detailTd(detail) + '</div>';
+  }
+
+  // ---- Écritures de la to-do ----
+  const TD_ROLES_DATE = ['Echeance', 'Debut'];
+  async function ecrireChampTd(cle, role, brut) {
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    const ac = related.actions;
+    const col = ac.cols[role];
+    if (!a || a.source !== 'table' || !col) return;
+    let v = brut;
+    if (TD_ROLES_DATE.includes(role)) v = brut ? inputValueToGristDate(brut) : null;
+    else if (role === 'Duree') v = brut === '' ? null : Number(brut);
+    else if (role === 'Opportunite') v = brut ? colValue(ac, col, [Number(brut)]) : (isListCol(ac, col) ? null : 0);
+    else if (role === 'Intitule') { v = String(brut).trim(); if (!v) { toast('Un intitulé est nécessaire', true); return; } }
+    try { await updateRecord(ac.tableId, a.rowId, { [col]: v }); await apresEcriture('Enregistré ✓'); }
+    catch (err) { console.error(err); toast('Enregistrement impossible', true); }
+  }
+
+  async function ecrireSousTachesTd(cle, transformer) {
+    const a = modelePilotage().actions.find(x => x.id === cle);
+    const ac = related.actions;
+    if (!a || a.source !== 'table' || !ac.cols.SousTaches) return;
+    const liste = transformer(E.lireSousTaches(a.sousTaches));
+    try { await updateRecord(ac.tableId, a.rowId, { [ac.cols.SousTaches]: E.ecrireSousTaches(liste) }); await apresEcriture('Enregistré ✓'); }
+    catch (err) { console.error(err); toast('Enregistrement impossible', true); }
+  }
+
+  // Les lignes cochées d'une suite deviennent des actions de la table,
+  // rattachées à l'échange ; la suite quitte ensuite la liste.
+  async function creerDepuisSuites() {
+    const f = ui.actions;
+    const a = modelePilotage().actions.find(x => x.id === f.detail);
+    const e = a && D.eById.get(a.rowId);
+    const ac = related.actions, it = related.interactions;
+    if (!a || !e || !ac.tableId) return;
+    const zone = document.querySelector('.td-detail');
+    const lignes = (f.decoupe ? f.decoupe.lignes : []).map((l, i) => ({
+      ok: zone.querySelector('[data-td-dec-ok="' + i + '"]').checked,
+      texte: zone.querySelector('[data-td-dec-txt="' + i + '"]').value.trim()
+    })).filter(l => l.ok && l.texte);
+    if (!lignes.length) { toast('Cochez au moins une ligne', true); return; }
+    const dueEl = zone.querySelector('[data-td-dec-due]'), misEl = zone.querySelector('[data-td-dec-mission]');
+    const due = dueEl && dueEl.value ? inputValueToGristDate(dueEl.value) : null;
+    const mission = misEl ? misEl.value : '';
+    const moiP = normalizeKey(tdPrenomMoi());
+    const externes = e.partenairesDirects && e.partenairesDirects.length ? e.partenairesDirects : [];
+    const actionsUA = lignes.map(l => {
+      // « Mathieu : envoyer… » : le préfixe ne dit rien quand c'est soi.
+      const mm = /^([^:]{1,40}):\s*(.+)$/.exec(l.texte);
+      const texte = mm && moiP && normalizeKey(mm[1]) === moiP ? mm[2] : l.texte;
+      const fl = {};
+      if (ac.cols.Intitule) fl[ac.cols.Intitule] = texte.charAt(0).toUpperCase() + texte.slice(1);
+      if (ac.cols.Echeance && due) fl[ac.cols.Echeance] = due;
+      if (ac.cols.Interaction) fl[ac.cols.Interaction] = colValue(ac, ac.cols.Interaction, [e.id]);
+      if (ac.cols.Partenaires && externes.length) fl[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, externes);
+      if (ac.cols.Opportunite && e.projectIds.length) fl[ac.cols.Opportunite] = colValue(ac, ac.cols.Opportunite, e.projectIds.slice(0, isListCol(ac, ac.cols.Opportunite) ? 99 : 1));
+      if (ac.cols.Mission && mission) fl[ac.cols.Mission] = mission;
+      if (ac.cols.Contacts && moi()) fl[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
+      return ['AddRecord', ac.tableId, null, fl];
+    });
+    const vide = {};
+    if (it.cols.Suites) vide[it.cols.Suites] = '';
+    if (it.cols.ProchaineEcheance) vide[it.cols.ProchaineEcheance] = null;
+    try {
+      await grist.docApi.applyUserActions(actionsUA.concat(Object.keys(vide).length ? [['UpdateRecord', it.tableId, e.id, vide]] : []));
+      invalidateTableCache(ac.tableId); invalidateTableCache(it.tableId);
+      f.detail = null; f.decoupe = null;
+      await apresEcriture(lignes.length + ' action' + (lignes.length > 1 ? 's' : '') + ' créée' + (lignes.length > 1 ? 's' : '') + ' ✓');
+    } catch (err) { console.error(err); toast('Création impossible', true); }
+  }
+
+  // Les gestes en masse : une seule écriture pour les actions de la table.
+  async function appliquerEnMasse(op, valeur) {
+    const f = ui.actions;
+    const m = modelePilotage();
+    const choisies = f.selection.map(k => m.actions.find(a => a.id === k)).filter(Boolean);
+    const table = choisies.filter(a => a.source === 'table');
+    const deduites = choisies.filter(a => a.source === 'interaction');
+    const ac = related.actions, it = related.interactions;
+    const ua = [];
+    const bulk = (col, v) => { if (col && table.length) ua.push(['BulkUpdateRecord', ac.tableId, table.map(a => a.rowId), { [col]: table.map(() => v) }]); };
+    let msg = 'Enregistré ✓';
+    if (op === 'fait') {
+      bulk(ac.cols.Fait, true);
+      if (ac.cols.FaitLe) bulk(ac.cols.FaitLe, dansJours(0));
+      table.forEach(a => { const suite = nextOccurrence(a.recurrence, a.due, new Date()); if (suite !== null) ua.push(['AddRecord', ac.tableId, null, champsOccurrence(a, suite)]); });
+      deduites.forEach(a => {
+        optPil.done[a.id] = jourCle();
+        if (it.cols.ProchaineEcheance && a.due) { optPil.dueBackup[a.id] = a.due; ua.push(['UpdateRecord', it.tableId, a.rowId, { [it.cols.ProchaineEcheance]: null }]); }
+      });
+      msg = choisies.length + ' action' + (choisies.length > 1 ? 's' : '') + ' faite' + (choisies.length > 1 ? 's' : '') + ' ✓';
+    } else if (op === 'report') {
+      bulk(ac.cols.Echeance, valeur);
+      deduites.forEach(a => { if (it.cols.ProchaineEcheance) ua.push(['UpdateRecord', it.tableId, a.rowId, { [it.cols.ProchaineEcheance]: valeur }]); });
+      msg = 'Reporté au ' + formatDate(valeur);
+    } else if (op === 'mission') { bulk(ac.cols.Mission, valeur); msg = 'Mission « ' + valeur + ' » posée' + (deduites.length ? ' (les suites d’échanges sont à découper d’abord)' : ''); }
+    else if (op === 'statut') { bulk(ac.cols.Statut, valeur); msg = 'Statut « ' + valeur + ' » posé'; }
+    try {
+      if (ua.length) { await grist.docApi.applyUserActions(ua); invalidateTableCache(ac.tableId); if (it.tableId) invalidateTableCache(it.tableId); }
+      if (op === 'fait' && deduites.length) await sauverOptionsPilotage();
+      f.selection = [];
+      await apresEcriture(msg);
+    } catch (err) { console.error(err); toast('Enregistrement impossible', true); }
+  }
+
+  // Une suite d'échange qui ne me concerne pas : cochée sans créer d'action.
+  function traiterSuite(cle) { ui.actions.detail = null; basculerTodo(cle, true); }
+
   // ---- Matrice d'Eisenhower ----
   // « Urgent » se lit de l'échéance ; « important » de la colonne Important
   // si la table en a une, sinon de la priorité haute. Déplacer une carte
@@ -3152,8 +3514,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const brut = champ.value.trim();
     if (!brut) { hint.textContent = ''; return; }
     const m = modelePilotage();
-    const p = parseQuickAction(brut, new Date());
+    const mis = E.extraireMission(brut, missionChoices);
+    const p = parseQuickAction(mis.reste, new Date());
     const bouts = [];
+    if (mis.mission) bouts.push('mission ' + mis.mission);
     if (p.due !== null) bouts.push('échéance ' + formatDate(p.due));
     const part = trouverApprox(m.partners, p.partnerHint, 'name');
     const proj = trouverApprox(m.projects, p.projectHint, 'title');
@@ -3168,10 +3532,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const champ = $('es-quick');
     if (!champ) return;
     const m = modelePilotage();
-    const p = parseQuickAction(champ.value, new Date());
+    const vueTd = ui.vue === 'actions' ? ui.actions.vueTd : '';
+    const mis = E.extraireMission(champ.value, missionChoices);
+    const p = parseQuickAction(mis.reste, new Date());
     if (!p.label) { toast('Un intitulé est nécessaire', true); return; }
+    // La vue courante sert de contexte : on ajoute « dans » Aujourd'hui, une mission, un projet.
+    const missionCtx = mis.mission || (vueTd.startsWith('mission:') && vueTd.slice(8) !== E.SANS_MISSION ? vueTd.slice(8) : '');
+    const projetCtx = vueTd.startsWith('projet:') ? m.projects.find(x => String(x.id) === vueTd.slice(7)) : null;
+    if (p.due === null && vueTd === 'aujourdhui' && !/sans\s+(date|[ée]ch[ée]ance)/i.test(champ.value)) p.due = dansJours(0);
     const part = trouverApprox(m.partners, p.partnerHint, 'name');
-    const proj = trouverApprox(m.projects, p.projectHint, 'title');
+    const proj = trouverApprox(m.projects, p.projectHint, 'title') || projetCtx;
     const ac = related.actions, it = related.interactions;
     try {
       if (ac.tableId) {
@@ -3184,6 +3554,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         if (ac.cols.Priorite && p.priorite) f[ac.cols.Priorite] = p.priorite;
         if (ac.cols.Duree && p.duree) f[ac.cols.Duree] = p.duree;
         if (ac.cols.Contacts && moi()) f[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
+        if (ac.cols.Mission && missionCtx) f[ac.cols.Mission] = missionCtx;
+        if (ac.cols.Statut && vueTd === 'attente') f[ac.cols.Statut] = tdStatuts().find(x => normalizeKey(x) === 'enattente') || 'En attente';
         await addRecord(ac.tableId, f);
       } else if (it.tableId) {
         // Sans table d'actions, une suite prévue dans les échanges — sans date,
@@ -3290,6 +3662,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // Clavier de la liste : n, j/k, x, e/Entrée, 1-3, /.
   function clavierListe(e) {
     if (ui.vue !== 'actions' || ui.actions.mode !== 'liste' || editeur || ui.sheet) return false;
+    if (e.key === 'Escape') return false;
     const t = e.target;
     if (t && t.closest && t.closest('input, textarea, select, button, a, [contenteditable]')) return false;
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
@@ -3307,7 +3680,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (e.key === 'k') { e.preventDefault(); marquer(lignes[Math.max(0, i - 1)] || null); return true; }
     if (!ui.actions.curseur || i < 0) return false;
     if (e.key === 'x') { e.preventDefault(); basculerTodo(ui.actions.curseur, true); return true; }
-    if (e.key === 'e' || e.key === 'Enter') { e.preventDefault(); ouvrirTodo(ui.actions.curseur); return true; }
+    if (e.key === 's') {
+      e.preventDefault(); const k = ui.actions.curseur;
+      ui.actions.selection = ui.actions.selection.includes(k) ? ui.actions.selection.filter(x => x !== k) : ui.actions.selection.concat([k]);
+      render(); return true;
+    }
+    if (e.key === 'e' || e.key === 'Enter') { e.preventDefault(); ui.actions.detail = ui.actions.curseur; ui.actions.decoupe = null; render(); return true; }
     if (['1', '2', '3'].includes(e.key)) { e.preventDefault(); reporterTodo(ui.actions.curseur, snoozeTargets(new Date())[Number(e.key) - 1].due); return true; }
     return false;
   }
@@ -4289,13 +4667,31 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (t.closest('[data-quick-ajouter]')) { ajouterRapide(); return; }
     const sugg = t.closest('[data-suggest]');
     if (sugg) { sugg.disabled = true; accepterSuggestion(sugg.dataset.suggest); return; }
+    const vTd = t.closest('[data-td-vue]');
+    if (vTd) { ui.actions.vueTd = vTd.dataset.tdVue; ui.actions.selection = []; ui.actions.curseur = null; render(); $('main').scrollTop = 0; return; }
+    if (t.closest('[data-td-fermer]')) { ui.actions.detail = null; ui.actions.decoupe = null; render(); return; }
+    const bulkB = t.closest('[data-td-bulk]');
+    if (bulkB) {
+      const op = bulkB.dataset.tdBulk;
+      if (op === 'aucun') { ui.actions.selection = []; render(); return; }
+      appliquerEnMasse(op, op === 'report' ? Number(bulkB.dataset.due) : null); return;
+    }
+    if (t.closest('[data-td-dec-creer]')) { creerDepuisSuites(); return; }
+    const traiter = t.closest('[data-todo-traiter]');
+    if (traiter) { traiterSuite(traiter.dataset.todoTraiter); return; }
+    const sousSuppr = t.closest('[data-td-sous-suppr]');
+    if (sousSuppr) { const i = Number(sousSuppr.dataset.tdSousSuppr); ecrireSousTachesTd(ui.actions.detail, l => l.filter((_, j) => j !== i)); return; }
     const rep = t.closest('[data-todo-reporter]');
     if (rep) { reporterTodo(rep.dataset.todoReporter, Number(rep.dataset.due)); return; }
     const repr = t.closest('[data-todo-reprendre]');
     if (repr) { reprendreCommeAction(repr.dataset.todoReprendre); return; }
     if (t.closest('[data-vue-actions-liste]')) { ui.vue = 'actions'; ui.actions.mode = 'liste'; render(); $('main').scrollTop = 0; return; }
     const tuileMission = t.closest('[data-mission]');
-    if (tuileMission) { ui.vue = 'actions'; ui.actions.mode = 'liste'; ui.actions.missions = [tuileMission.dataset.mission]; render(); $('main').scrollTop = 0; return; }
+    if (tuileMission) {
+      // La tuile ouvre la vue de la mission dans la to-do (toutes ses actions ouvertes).
+      ui.vue = 'actions'; ui.actions.mode = 'liste'; ui.actions.missions = []; ui.actions.vueTd = 'mission:' + tuileMission.dataset.mission;
+      ui.actions.selection = []; ui.actions.detail = null; render(); $('main').scrollTop = 0; return;
+    }
     if (t.closest('[data-cifre-export]')) { exporterCifre(); return; }
     if (t.closest('[data-cifre-reset]')) { CF_FILTRES.forEach(k => { ui.cifre[k] = []; }); render(); return; }
     if (t.closest('[data-carte-effacer]')) { ['categorie', 'activite', 'taille', 'axe'].forEach(k => { ui.carte[k] = ''; }); render(); return; }
@@ -4327,7 +4723,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     // Une ligne de la liste d'actions (ou du tableau de bord) : sa fiche ;
     // la case et les boutons de report gardent leur propre geste.
     const todo = t.closest('[data-todo]');
-    if (todo && !t.closest('.pil-check-wrap, .pil-snooze')) { ui.actions.curseur = todo.dataset.todo; ouvrirTodo(todo.dataset.todo); return; }
+    if (todo && !t.closest('.pil-check-wrap, .pil-snooze, .td-sel')) {
+      ui.actions.curseur = todo.dataset.todo;
+      // Dans la to-do, le détail s'ouvre à droite ; ailleurs, la fiche habituelle.
+      if (ui.vue === 'actions' && ui.actions.mode === 'liste' && todo.classList.contains('td-row')) { ui.actions.detail = todo.dataset.todo; ui.actions.decoupe = null; render(); return; }
+      ouvrirTodo(todo.dataset.todo); return;
+    }
     const open = t.closest('[data-open]');
     if (open) { ouvrir(open.dataset.open); return; }
   });
@@ -4340,6 +4741,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.nd[data-open]')) ouvrir(e.target.closest('.nd').dataset.open);
     if (e.key === 'Enter' && e.target.id === 'es-quick') { e.preventDefault(); ajouterRapide(); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-td-sous-ajout]') && e.target.value.trim()) {
+      e.preventDefault(); const texte = e.target.value.trim();
+      ecrireSousTachesTd(ui.actions.detail, l => l.concat([{ fait: false, texte }])); return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && e.target.matches && e.target.matches('textarea.td-titre')) { e.preventDefault(); e.target.blur(); return; }
+    if (e.key === 'Escape' && ui.vue === 'actions' && ui.actions.detail && !editeur && !ui.sheet && !(e.target.closest && e.target.closest('input, textarea, select'))) {
+      ui.actions.detail = null; ui.actions.decoupe = null; render(); return;
+    }
     if (e.key === 'Escape' && e.target.id === 'es-quick') { e.target.blur(); return; }
     clavierListe(e);
   });
@@ -4362,6 +4771,15 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const t = e.target;
     if (t.matches('[data-fait]')) { basculerFaite(Number(t.dataset.fait), t.checked); return; }
     if (t.matches('[data-todo-fait]')) { basculerTodo(t.dataset.todoFait, t.checked); return; }
+    if (t.matches('[data-td-sel]')) {
+      const k = t.dataset.tdSel;
+      ui.actions.selection = t.checked ? Array.from(new Set(ui.actions.selection.concat([k]))) : ui.actions.selection.filter(x => x !== k);
+      render(); return;
+    }
+    if (t.matches('[data-td-champ]')) { ecrireChampTd(ui.actions.detail, t.dataset.tdChamp, t.value); return; }
+    if (t.matches('[data-td-sous]')) { const i = Number(t.dataset.tdSous); ecrireSousTachesTd(ui.actions.detail, l => l.map((s, j) => (j === i ? Object.assign({}, s, { fait: t.checked }) : s))); return; }
+    if (t.matches('[data-td-bulk-mission]') && t.value) { appliquerEnMasse('mission', t.value); return; }
+    if (t.matches('[data-td-bulk-statut]') && t.value) { appliquerEnMasse('statut', t.value); return; }
     if (t.matches('select[data-todo-quadrant]')) { deplacerEisenhower(t.dataset.todoQuadrant, t.value); return; }
     if (t.matches('select[data-move-projet]')) { if (t.value) deplacerProjet(Number(t.dataset.moveProjet), t.value); return; }
     if (t.matches('[data-fin-affecter]')) {
