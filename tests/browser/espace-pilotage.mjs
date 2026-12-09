@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildMockScript } from './mock-grist.mjs';
-import { espaceCarteCifreConfig, espaceConfig } from './fixtures.mjs';
+import { espaceCarteCifreConfig, espaceConfig, espaceMissionsConfig } from './fixtures.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(__dirname, '..', '..');
@@ -238,6 +238,31 @@ async function testContactsFiltresParStructure(browser) {
   await context.close();
 }
 
+async function testMissions(browser) {
+  console.log('\n=== Missions : tuiles, filtres et pastilles ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig());
+  const tuiles = await page.locator('.es-mission-tuile').allInnerTexts();
+  ok(tuiles.length >= 4 && tuiles[0].toUpperCase().startsWith('RECHERCHE PARTENARIALE'), 'le tableau de bord a une tuile par mission, dans l’ordre de la colonne (' + tuiles.length + ')');
+  ok(tuiles.some(x => x.toUpperCase().startsWith('SANS MISSION')), 'une tuile « Sans mission » pour ce qui n’est pas classé');
+  await page.click('.es-mission-tuile[data-mission="Animation de l\'écosystème"]');
+  await page.waitForTimeout(200);
+  ok(await page.locator('.es-tab.on[data-vue="actions"], .es-tab[data-vue="actions"].on').count() + (await page.locator('.pil-chip:has-text("Animation")').count()) >= 1, 'un clic sur une tuile ouvre les actions filtrées sur la mission');
+  const titres = await page.locator('.pil-action:not(.done) .pil-action-title').allInnerTexts();
+  ok(titres.some(x => x.includes('Appeler la Région')) && titres.every(x => !x.includes('Envoyer la note de cadrage')), 'seules les actions de la mission restent (' + titres.join(' | ') + ')');
+  ok(await page.locator('.pil-action .es-mission').count() >= 1, 'les lignes portent leur pastille de mission');
+  await page.click('.pil-filter-reset');
+  await page.click('.es-tab[data-vue="projets"]');
+  await page.waitForTimeout(200);
+  ok(await page.locator('#pf-missions').count() === 1, 'les Projets ont un filtre Mission');
+  ok(await page.locator('.es-pcard .es-mission').count() > 0, 'les cartes projet portent leur mission');
+  await page.click('[data-set="projets.groupe"][data-val="mission"]');
+  await page.waitForTimeout(150);
+  const cols = await page.locator('.es-col-head').allInnerTexts();
+  ok(cols[0].startsWith('Recherche partenariale'), 'les projets se groupent par mission (' + cols.map(c => c.split('\n')[0]).join(', ') + ')');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 const launchOpts = { headless: true };
 if (process.env.PLAYWRIGHT_CHROMIUM_PATH) launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 const browser = await chromium.launch(launchOpts);
@@ -248,6 +273,7 @@ try {
   await testProjets(browser);
   await testFiltresPartenairesEtCarte(browser);
   await testContactsFiltresParStructure(browser);
+  await testMissions(browser);
 } finally {
   await browser.close();
 }

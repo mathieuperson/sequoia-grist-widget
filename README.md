@@ -80,6 +80,18 @@ relations), sur le modèle de données du Cluster. Aucun code n'en est repris.
   règles de calcul : **[docs/espace-finance.md](docs/espace-finance.md)**. Logique pure dans `finance.js`
   (`tests/finance.test.mjs`) ; lecture des `.xlsx` par `vendor/read-excel-file-5.8.8.min.js` (MIT).
 
+- **Missions** : si les tables Opportunités et Actions ont une colonne `Mission` (Choice : Recherche partenariale,
+  Transfert de technologies, Formation, Animation de l'écosystème…), le **Tableau de bord** affiche une tuile par
+  mission — projets actifs et montant, actions ouvertes et en retard, date de la dernière activité — et un clic ouvre
+  la liste des actions filtrée sur elle. **Projets** et **Actions** ont un filtre Mission, les cartes et les lignes
+  portent la pastille de leur mission (couleurs de la colonne dans Grist), et les projets se groupent par mission.
+  Une action prend la mission de son projet rattaché, sauf si elle a la sienne ; jamais celle d'un projet seulement
+  deviné. Une case `International` (Bool) peut accompagner la mission. Logique pure : `missionAction()` et
+  `resumeMissions()` dans `espace.js`.
+- **Projet deviné** : pour une action issue d'un échange, le projet n'est deviné qu'à partir des partenaires externes
+  (colonne Partenaire(s)) : un établissement ou le Cluster renseigné côté Cluster ne rattache plus l'échange à un
+  projet interne sans rapport.
+
 - **Modifier et créer** : structures, contacts, échanges (avec éditeur de compte rendu) et opportunités se
   modifient depuis leur fiche (« ✎ Modifier ») et se créent depuis les onglets et les fiches (« + Structure »,
   « + Contact », « + Échange », « + Opportunité », préremplis selon d'où on part). Le formulaire est construit

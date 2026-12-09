@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261209b">
+<link rel="stylesheet" href="./common.css?v=20261209c">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261209b"></script>
-<script src="./pilotage.js?v=20261209b"></script>
-<script src="./espace.js?v=20261209b"></script>
-<script src="./finance.js?v=20261209b"></script>
-<script src="./carte.js?v=20261209b"></script>
-<script src="./cifre.js?v=20261209b"></script>
+<script src="./common.js?v=20261209c"></script>
+<script src="./pilotage.js?v=20261209c"></script>
+<script src="./espace.js?v=20261209c"></script>
+<script src="./finance.js?v=20261209c"></script>
+<script src="./carte.js?v=20261209c"></script>
+<script src="./cifre.js?v=20261209c"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -157,6 +157,15 @@ button { font: inherit; color: inherit; }
 .es-kpi .sub.alerte { color: var(--es-late); font-weight: 600; }
 
 .es-grid-3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; }
+.es-missions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.es-mission-tuile { text-align: left; border-left: 4px solid #94a3b8; padding: 12px 14px; cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 6px; }
+.es-mission-tuile:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.es-mission-tuile .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.es-mission-chiffres { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.es-mission-chiffres em { font-style: normal; font-size: 12px; }
+.es-mission-chiffres .danger { color: var(--danger); }
+.es-mission-tuile .sub { font-size: 12px; color: var(--text-muted); }
+.es-badge.es-mission { background: #e2e8f0; color: #334155; }
 .es-grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
 @media (max-width: 1100px) { .es-grid-3, .es-grid-2 { grid-template-columns: 1fr; } }
 
@@ -800,7 +809,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Documents: ['Documents', 'Fichiers', 'Pieces_jointes', 'PJ', 'Attachments'],
         // Optionnelles : la règle de suggestion « pièce manquante » s'allume quand elles existent.
         PiecesAttendues: ['PiecesAttendues', 'Lettres attendues', 'Pièces attendues'],
-        PiecesRecues: ['PiecesRecues', 'Lettres reçues', 'Pièces reçues']
+        PiecesRecues: ['PiecesRecues', 'Lettres reçues', 'Pièces reçues'],
+        // Optionnelles : le grand domaine d'activité (choix fermé) et l'angle international.
+        Mission: ['Mission', 'Missions', 'Domaine'],
+        International: ['International', 'Internationale']
       }
     },
     actions: {
@@ -823,7 +835,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Priorite: ['Priorite', 'Priorité', 'Importance'],
         Duree: ['Duree_min', 'Duree', 'Durée', 'Durée (min)', 'Duree_minutes', 'Estimation'],
         Debut: ['Debut', 'Début', 'Date_debut', 'A_partir_de', 'Differee'],
-        Recurrence: ['Recurrence', 'Récurrence', 'Repetition', 'Répétition']
+        Recurrence: ['Recurrence', 'Récurrence', 'Repetition', 'Répétition'],
+        Mission: ['Mission', 'Missions', 'Domaine'],
+        International: ['International', 'Internationale']
       }
     }
   };
@@ -836,17 +850,20 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   let related = {};
   let stageChoices = [];
   let statutActionChoices = [];
+  // Les missions, dans l'ordre et les couleurs de la colonne Choice du document.
+  let missionChoices = [];
+  let missionStyles = {};
   let D = null; // modèle normalisé
   const ui = {
     vue: new URLSearchParams(location.search).get('vue') || 'dashboard',
     // dispositifs / partenairesF / equipes : filtres à choix multiples du kanban (repris du Pilotage).
     projets: { q: '', mode: 'cartes', groupe: 'etape', type: '', tri: 'echeance', asc: true, annee: new Date().getFullYear(), miens: false,
-      dispositifs: [], partenairesF: [], equipes: [] },
+      dispositifs: [], partenairesF: [], equipes: [], missions: [] },
     partenaires: { q: '', mode: 'fiche', filtre: 'partenaires', type: '', pilier: '', axe: '', sel: null, tri: 'dernier', asc: false, deplies: new Set(), toutDeplier: false },
     contacts: { q: '', mode: 'tableau', tri: 'nom', asc: true },
     // liste : la todo du Pilotage (urgence, saisie rapide, suggestions) ; courtes : « moins de 15 min » ;
     // curseur : la ligne visée par le clavier ; groupe : colonnes du kanban.
-    actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut' },
+    actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut', missions: [] },
     finance: { sous: 'synthese', exercice: null, pfi: '', q: '', statut: '', categorie: '', affect: '', nouvelle: false },
     // vue : centre et zoom laissés par l'utilisateur ; sig : les filtres pour lesquels ils valent.
     carte: { q: '', filtre: 'tous', type: '', pilier: '', categorie: '', taille: '', axe: '', activite: '', plus: false, mode: 'carte', vue: null, sig: null },
@@ -929,10 +946,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const keys = Object.keys(RELATED);
     const res = await Promise.all(keys.map(resolveRelated));
     keys.forEach((k, i) => { related[k] = res[i]; });
-    const [stages, statuts] = await Promise.all([
+    const [stages, statuts, missions] = await Promise.all([
       choixDe('opportunites', related.opportunites.cols.Statut),
-      choixDe('actions', related.actions.cols.Statut)
+      choixDe('actions', related.actions.cols.Statut),
+      choixDe('opportunites', related.opportunites.cols.Mission)
     ]);
+    missionChoices = missions.choices;
+    missionStyles = missions.styles;
     stageChoices = stages.choices;
     registerStatusStyles(stages.styles);
     statutActionChoices = statuts.choices;
@@ -1070,7 +1090,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         teamIds: toutes.filter(id => !partnerIds.includes(id)),
         contactIds: idsPar(r, colsVers('opportunites', ct.tableId)),
         piecesAttendues: oc.PiecesAttendues ? Number(r[oc.PiecesAttendues]) || 0 : 0,
-        piecesRecues: oc.PiecesRecues ? Number(r[oc.PiecesRecues]) || 0 : 0
+        piecesRecues: oc.PiecesRecues ? Number(r[oc.PiecesRecues]) || 0 : 0,
+        mission: txt(r[oc.Mission]),
+        international: oc.International ? !!r[oc.International] : false
       };
     });
     const pById = new Map(projets.map(p => [p.id, p]));
@@ -1088,6 +1110,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       prochaine: r[ic.ProchaineEcheance] || null,
       pj: ic.PJ ? attachmentIdsFromValue(r[ic.PJ]) : [],
       partnerIds: idsPar(r, colsVers('interactions', structTableId, ic.Partenaires)),
+      // Les seuls partenaires externes (colonne Partenaire(s)), sans les
+      // établissements, labos et équipes du Cluster qu'agrège partnerIds.
+      partenairesDirects: ic.Partenaires ? refIdsFromValue(r[ic.Partenaires]) : [],
       contactIds: idsPar(r, colsVers('interactions', ct.tableId)),
       projectIds: idsPar(r, colsVers('interactions', op.tableId, ic.Opportunites))
     })).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
@@ -1110,12 +1135,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       duree: aco.Duree ? Number(r[aco.Duree]) || null : null,
       start: aco.Debut ? r[aco.Debut] || null : null,
       recurrence: txt(r[aco.Recurrence]),
+      missionPropre: txt(r[aco.Mission]),
+      international: aco.International ? !!r[aco.International] : false,
       notes: aco.Notes ? stripHtml(String(r[aco.Notes] || '')) : '',
       projectIds: idsPar(r, colsVers('actions', op.tableId, aco.Opportunite)),
       partnerIds: idsPar(r, colsVers('actions', structTableId, aco.Partenaires)),
       interactionIds: idsPar(r, colsVers('actions', it.tableId, aco.Interaction)),
       contactIds: idsPar(r, colsVers('actions', ct.tableId, aco.Contacts))
     }));
+    // La mission d'une action : la sienne, sinon celle de son projet rattaché.
+    actions.forEach(a => { a.mission = E.missionAction(a.missionPropre, ((a.projectIds.map(id => pById.get(id)).find(Boolean)) || {}).mission); });
     const aById = new Map(actions.map(a => [a.id, a]));
 
     // Le rattachement d'un projet, direct ou par ricochet : l'échange d'où
@@ -1217,6 +1246,20 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   function badgeEtape(stage) {
     if (!stage) return '<span class="es-badge">Sans étape</span>';
     return '<span class="es-badge" style="background:' + stageColor(stage) + ';color:' + stageTextColor(stage) + '">' + H(stage) + '</span>';
+  }
+  // Une mission en pastille, aux couleurs que la colonne lui donne dans Grist.
+  function badgeMission(m) {
+    if (!m) return '';
+    const st = missionStyles[m];
+    return '<span class="es-badge es-mission"' + (st ? ' style="background:' + H(st.fill) + ';color:' + H(st.text) + '"' : '') + '>' + H(m) + '</span>';
+  }
+  // Les valeurs du filtre Mission : celles de la colonne, puis celles
+  // rencontrées, puis « Sans mission » s'il y a lieu.
+  function optionsMissions(valeurs) {
+    const out = missionChoices.slice();
+    valeurs.forEach(v => { if (v !== E.SANS_MISSION && !out.includes(v)) out.push(v); });
+    if (valeurs.includes(E.SANS_MISSION)) out.push(E.SANS_MISSION);
+    return out;
   }
   function badgeType(type) {
     return type ? '<span class="es-badge ' + H(dispositifClass(type)) + '">' + H(type) + '</span>' : '';
@@ -1416,7 +1459,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         derniers.map(e => '<tr data-open="echange:' + e.id + '"><td class="num">' + H(formatDate(e.date)) + '</td><td>' + H(nomsS(e.partnerIds)) + '</td><td>' +
           H(e.contactIds.map(id => (D.cById.get(id) || {}).name).filter(Boolean).join(', ')) + '</td><td>' + H(e.type) + '</td><td>' + H(excerpt(e.cr || e.objet, 90)) + '</td></tr>').join('') +
         '</tbody></table>' : '<div class="es-empty">Aucune interaction enregistrée.</div>') + '</div>';
-    return '<div class="es-inner">' + hero + kpis + blocsPilotage() + charts + bas + echangesHtml + '</div>';
+    return '<div class="es-inner">' + hero + kpis + blocMissions() + blocsPilotage() + charts + bas + echangesHtml + '</div>';
   }
 
   // ---------------------------------------------------------------------
@@ -1428,6 +1471,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   function valeursFiltreProjet(p) {
     return {
       dispositifs: [p.type || 'Sans dispositif'],
+      missions: [p.mission || E.SANS_MISSION],
       partenairesF: p.partnerIds.length ? p.partnerIds.map(nomS) : [PROJET_INTERNE],
       equipes: p.teamIds.length ? p.teamIds.map(nomS) : ['Sans équipe']
     };
@@ -1438,7 +1482,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return D.projets.filter(p => {
       const v = valeursFiltreProjet(p);
       return correspond(f.q, [p.title, p.type, p.stage, nomsS(p.partnerIds.concat(p.teamIds))]) &&
-        ['dispositifs', 'partenairesF', 'equipes'].every(k => !f[k].length || v[k].some(x => f[k].includes(x))) &&
+        ['missions', 'dispositifs', 'partenairesF', 'equipes'].every(k => !f[k].length || v[k].some(x => f[k].includes(x))) &&
         (!f.miens || (m && p.contactIds.includes(m.id)));
     });
   }
@@ -1447,7 +1491,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const lies = D.liesProjet.get(p.id);
     const qui = p.partnerIds.length ? nomsS(p.partnerIds) : 'Projet interne';
     return '<article class="es-card es-pcard" draggable="true" data-open="projet:' + p.id + '" data-drag-projet="' + p.id + '">' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + badgeType(p.type) + (ui.projets.groupe !== 'etape' ? badgeEtape(p.stage) : '') + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + badgeType(p.type) + (ui.projets.groupe !== 'mission' ? badgeMission(p.mission) : '') + (ui.projets.groupe !== 'etape' ? badgeEtape(p.stage) : '') + '</div>' +
       '<h4>' + H(p.title) + '</h4><div class="who">' + H(qui) + (p.teamIds.length ? ' · ' + H(nomsS(p.teamIds)) : '') + '</div>' +
       barreTemps(p) +
       '<div class="foot"><span title="Échanges">💬 ' + lies.echanges.length + '</span><span title="Actions ouvertes">☑ ' +
@@ -1463,28 +1507,33 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const f = ui.projets;
     const liste = projetsFiltres();
     // Filtres à choix multiples, sur les valeurs réellement présentes : jamais un filtre qui ne rendrait rien.
-    const options = (k) => Array.from(new Set(D.projets.flatMap(p => valeursFiltreProjet(p)[k]))).sort((a, b) => a.localeCompare(b, 'fr'));
+    const options = (k) => {
+      const v = Array.from(new Set(D.projets.flatMap(p => valeursFiltreProjet(p)[k])));
+      return k === 'missions' ? optionsMissions(v) : v.sort((a, b) => a.localeCompare(b, 'fr'));
+    };
     const multi = (k, lib) => filtreMulti('pf-' + k, lib, options(k), f[k], (sel) => { f[k] = sel; });
     const masques = D.projets.length - liste.length;
     const toolbar = '<div class="es-toolbar"><h1>Projets</h1>' +
       '<input class="es-search" data-q="projets" placeholder="Rechercher un projet, un partenaire…" value="' + H(f.q) + '">' +
+      (related.opportunites.cols.Mission ? multi('missions', 'Mission') : '') +
       multi('dispositifs', 'Dispositif') + multi('partenairesF', 'Partenaire') + multi('equipes', 'Équipe / laboratoire') +
       (moi() ? '<button type="button" class="es-btn' + (f.miens ? ' primary' : '') + '" data-toggle="projets.miens">Mes projets</button>' : '') +
       '<span class="grow"></span><span class="es-count">' + liste.length + ' projet' + (liste.length > 1 ? 's' : '') + (masques ? ' sur ' + D.projets.length : '') + '</span>' +
       '<button type="button" class="es-btn" data-new="opportunites">+ Opportunité</button>' +
       '<div class="es-seg">' + [['cartes', 'Cartes'], ['tableau', 'Tableau'], ['calendrier', 'Calendrier']].map(([k, l]) =>
         '<button type="button" data-set="projets.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
-      pastillesFiltres([['projets.dispositifs', f.dispositifs], ['projets.partenairesF', f.partenairesF], ['projets.equipes', f.equipes]]);
+      pastillesFiltres([['projets.missions', f.missions], ['projets.dispositifs', f.dispositifs], ['projets.partenairesF', f.partenairesF], ['projets.equipes', f.equipes]]);
 
     let corps = '';
     if (f.mode === 'cartes') {
       const grp = f.groupe;
-      const cle = grp === 'type' ? (p => p.type) : grp === 'partenaire' ? (p => p.partnerIds.length ? nomS(p.partnerIds[0]) : 'Projet interne') : (p => p.stage);
-      const ordre = grp === 'etape' ? D.etapes : null;
+      const cle = grp === 'type' ? (p => p.type) : grp === 'mission' ? (p => p.mission || E.SANS_MISSION)
+        : grp === 'partenaire' ? (p => p.partnerIds.length ? nomS(p.partnerIds[0]) : 'Projet interne') : (p => p.stage);
+      const ordre = grp === 'etape' ? D.etapes : grp === 'mission' ? missionChoices.concat([E.SANS_MISSION]) : null;
       const groupes = E.grouper(liste, cle, ordre, grp === 'etape' ? 'Sans étape' : 'Non renseigné')
         .filter(g => g.elements.length || grp === 'etape');
       corps = '<div class="es-toolbar"><span class="es-count">Grouper par</span><div class="es-seg">' +
-        [['etape', 'Étape'], ['type', 'Type'], ['partenaire', 'Partenaire']].map(([k, l]) =>
+        [['etape', 'Étape']].concat(related.opportunites.cols.Mission ? [['mission', 'Mission']] : [], [['type', 'Type'], ['partenaire', 'Partenaire']]).map(([k, l]) =>
           '<button type="button" data-set="projets.groupe" data-val="' + k + '" class="' + (grp === k ? 'on' : '') + '">' + l + '</button>').join('') +
         '</div>' + (grp === 'etape' ? '<span class="es-count">— glisser une carte pour changer son étape</span>' : '') + '</div>' +
         '<div class="es-board">' + groupes.map(g =>
@@ -1496,8 +1545,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
           (grp === 'etape' && g.cle !== 'Sans étape' ? '<button type="button" class="pil-col-add" data-new="opportunites" data-etape="' + H(g.cle) + '">+ Opportunité</button>' : '') +
           '</div>').join('') + '</div>';
     } else if (f.mode === 'tableau') {
-      const cols = [['title', 'Projet'], ['type', 'Type'], ['stage', 'Étape'], ['partenaires', 'Partenaires'], ['montant', 'Montant'],
-        ['debut', 'Début'], ['echeance', 'Échéance'], ['echanges', 'Échanges'], ['actions', 'Actions']];
+      const cols = [['title', 'Projet'], ['type', 'Type']].concat(related.opportunites.cols.Mission ? [['mission', 'Mission']] : [], [['stage', 'Étape'], ['partenaires', 'Partenaires'], ['montant', 'Montant'],
+        ['debut', 'Début'], ['echeance', 'Échéance'], ['echanges', 'Échanges'], ['actions', 'Actions']]);
       const val = (p, k) => k === 'partenaires' ? nomsS(p.partnerIds) : k === 'echanges' ? D.liesProjet.get(p.id).echanges.length
         : k === 'actions' ? D.liesProjet.get(p.id).actions.filter(a => !a.done).length : k === 'stage' ? stageRank(p.stage) : p[k];
       const tri = liste.slice().sort((a, b) => {
@@ -1509,7 +1558,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         '<th data-tri="projets" data-val="' + k + '" class="' + (f.tri === k ? 'sorted' + (f.asc ? ' asc' : '') : '') + '">' + l + '</th>').join('') +
         '</tr></thead><tbody>' + tri.map(p => {
           const lies = D.liesProjet.get(p.id);
-          return '<tr data-open="projet:' + p.id + '"><td class="ttl">' + H(p.title) + '</td><td>' + badgeType(p.type) + '</td><td>' + badgeEtape(p.stage) +
+          return '<tr data-open="projet:' + p.id + '"><td class="ttl">' + H(p.title) + '</td><td>' + badgeType(p.type) + '</td>' +
+            (related.opportunites.cols.Mission ? '<td>' + badgeMission(p.mission) + '</td>' : '') + '<td>' + badgeEtape(p.stage) +
             '</td><td>' + H(p.partnerIds.length ? nomsS(p.partnerIds) : 'Interne') + '</td><td class="num">' + H(formatMontantOrDash(p.montant)) +
             '</td><td class="num">' + H(formatDate(p.debut)) + '</td><td class="num">' + H(formatDate(p.echeance)) +
             '</td><td class="num">' + lies.echanges.length + '</td><td class="num">' + lies.actions.filter(a => !a.done).length + '</td></tr>';
@@ -1827,6 +1877,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return D.actions.filter(a =>
       (f.faites || !a.done) &&
       (!f.miennes || (m && a.contactIds.includes(m.id))) &&
+      (!f.missions.length || f.missions.includes(a.mission || E.SANS_MISSION)) &&
       correspond(f.q, [a.label, a.notes, a.projectIds.map(id => (D.pById.get(id) || {}).title).join(' '), nomsS(a.partnerIds)]));
   }
   function carteAction(a) {
@@ -1836,6 +1887,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return '<article class="es-card es-acard' + (a.done ? ' fait' : '') + '" draggable="true" data-drag-action="' + a.id + '" data-open="action:' + a.id + '">' +
       '<input type="checkbox" data-fait="' + a.id + '"' + (a.done ? ' checked' : '') + (related.actions.cols.Fait ? '' : ' disabled') + ' aria-label="Faite">' +
       '<div style="min-width:0"><div class="lbl">' + (a.important ? '<span class="es-imp" title="Importante">★</span> ' : '') + H(a.label) + '</div>' +
+      (a.mission ? '<div>' + badgeMission(a.mission) + '</div>' : '') +
       '<div class="meta">' + (a.due ? '<span class="due' + (j < 0 && !a.done ? ' late' : '') + '">' + H(formatDate(a.due)) + '</span>' : 'Sans échéance') +
       (ctx ? ' · ' + H(ctx) : '') + (qui ? '<br>' + H(qui) : '') + '</div></div></article>';
   }
@@ -1878,11 +1930,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const toolbar = '<div class="es-toolbar"><h1>Actions</h1>' +
       '<input class="es-search" data-q="actions" placeholder="Rechercher une action, un projet…" value="' + H(f.q) + '">' +
       (moi() ? '<button type="button" class="es-btn' + (f.miennes ? ' primary' : '') + '" data-toggle="actions.miennes">Mes actions</button>' : '') +
+      (related.opportunites.cols.Mission || related.actions.cols.Mission
+        ? filtreMulti('af-missions', 'Mission', optionsMissions(Array.from(new Set(modelePilotage().actions.concat(D.actions).map(a => a.mission || E.SANS_MISSION)))), f.missions, (sel) => { f.missions = sel; }) : '') +
       (['kanban', 'calendrier'].includes(f.mode) ? '<button type="button" class="es-btn' + (f.faites ? ' primary' : '') + '" data-toggle="actions.faites">Voir les faites</button>' : '') +
       '<span class="grow"></span><span class="es-count">' + (['liste', 'matrice'].includes(f.mode) ? ouvertesListe : liste.filter(a => !a.done).length) + ' ouverte(s)</span>' +
       (avecTable ? '<button type="button" class="es-btn" data-new="actions">+ Action</button>' : '') +
       '<div class="es-seg">' + modes.map(([k, l]) =>
-        '<button type="button" data-set="actions.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+        '<button type="button" data-set="actions.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+      pastillesFiltres([['actions.missions', f.missions]]);
     if (f.mode === 'liste') return '<div class="es-inner">' + toolbar + vueActionsListe() + '</div>';
     if (f.mode === 'matrice') return '<div class="es-inner">' + toolbar + vueMatrice() + '</div>';
     let corps;
@@ -2719,14 +2774,15 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (MP && MP.D === D && MP.rev === optPilRev) return MP.m;
     const interactions = D.echanges.map(e => ({
       id: e.id, date: e.date, type: e.type, objet: e.objet, cr: e.crBrut, suites: e.suites, due: e.prochaine,
-      partnerIds: e.partnerIds, contactIds: e.contactIds, projectIds: e.projectIds
+      partnerIds: e.partnerIds, partenairesDirects: e.partenairesDirects, contactIds: e.contactIds, projectIds: e.projectIds
     }));
     const projects = D.projets.map(p => ({
       id: p.id, title: p.title, dispositif: p.type, stage: p.stage, montant: p.montant || null,
       partnerIds: p.partnerIds, partnerId: p.partnerIds.length ? p.partnerIds[0] : null, partnerName: nomsS(p.partnerIds),
       teamIds: p.teamIds, teamNames: p.teamIds.map(nomS), hasTeam: p.teamIds.length > 0,
       // Faute d'historique des étapes, la date de début dit « depuis quand ».
-      stageSince: p.debut, depotDue: p.echeance, piecesAttendues: p.piecesAttendues, piecesRecues: p.piecesRecues
+      stageSince: p.debut, depotDue: p.echeance, piecesAttendues: p.piecesAttendues, piecesRecues: p.piecesRecues,
+      mission: p.mission
     }));
     const projectById = new Map(projects.map(p => [p.id, p]));
     const partners = D.structures.filter(s => !s.isTeam).map(s => ({
@@ -2758,7 +2814,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         id: cle, rowId: a.id, source: 'table', label: a.label, due: a.due, done: a.done, doneOn: a.doneOn, notes: a.notes,
         interactionId: a.interactionIds.length ? a.interactionIds[0] : null, priorite: a.priorite, duree: a.duree, start: a.start,
         recurrence: a.recurrence, statut: a.statut, contactIds: a.contactIds, important: a.importantCol ? a.important : null,
-        partnerIds: a.partnerIds, origin: optPil.origin[cle] || 'manuelle'
+        partnerIds: a.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: a.mission
       }, contexte(project, partner, !direct));
     });
     // Les actions déduites des échanges (« Prochaine échéance », « Suites ») :
@@ -2766,13 +2822,17 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const deduites = interactions.filter(i => i.due || i.suites).map(i => {
       const cle = 'int:' + i.id;
       const direct = i.projectIds.map(id => projectById.get(id)).find(Boolean);
-      const project = direct || projetLePlusAvance(projects, i.partnerIds);
-      const partner = i.partnerIds.map(id => partnerById.get(id)).find(Boolean) || null;
+      // Deviner le projet et nommer le partenaire sur les seuls partenaires
+      // externes : le Cluster ou un établissement renseigné côté Cluster
+      // rattacherait sinon l'échange à un projet interne sans rapport.
+      const externes = i.partenairesDirects && i.partenairesDirects.length ? i.partenairesDirects : (related.interactions.cols.Partenaires ? [] : i.partnerIds);
+      const project = direct || projetLePlusAvance(projects, externes);
+      const partner = externes.map(id => partnerById.get(id)).find(Boolean) || null;
       return Object.assign({
         id: cle, rowId: i.id, source: 'interaction', label: i.suites || ('Relancer ' + (partner ? partner.name : 'ce partenaire')),
         due: i.due, done: !!optPil.done[cle], doneOn: optPil.done[cle] || null, notes: '', interactionId: i.id,
         priorite: '', duree: null, start: null, recurrence: '', statut: '', contactIds: i.contactIds, important: null,
-        partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle'
+        partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: direct ? direct.mission : ''
       }, contexte(project, partner, !direct));
     });
     const m = {
@@ -2790,6 +2850,29 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (d > 0) return 'retard ' + d + ' j';
     if (d === 0) return "aujourd'hui";
     return 'dans ' + (-d) + ' j';
+  }
+
+  // ---- Tableau de bord : les missions ----
+  // Une tuile par grand domaine d'activité : de quoi voir d'un coup d'œil
+  // celui qui n'a pas bougé depuis des semaines. Un clic ouvre ses actions.
+  function blocMissions() {
+    if (!related.opportunites.cols.Mission) return '';
+    const m = modelePilotage();
+    const now = nowTs();
+    const blocs = E.resumeMissions(missionChoices,
+      D.projets.map(p => ({ id: p.id, mission: p.mission, actif: actif(p), montant: p.montant })),
+      m.actions, D.echanges, now);
+    if (!blocs.length) return '';
+    return '<div class="es-missions">' + blocs.map(b => {
+      const st = missionStyles[b.mission] || { fill: '#94a3b8' };
+      const j = b.derniere ? -E.joursAvant(b.derniere, now) : null;
+      return '<button type="button" class="es-card es-mission-tuile" data-mission="' + H(b.mission) + '" style="border-left-color:' + H(st.fill) + '">' +
+        '<div class="lbl" style="color:' + H(st.fill) + '">' + H(b.mission) + '</div>' +
+        '<div class="es-mission-chiffres"><span><b>' + b.projetsActifs + '</b> projet' + (b.projetsActifs > 1 ? 's' : '') + ' actif' + (b.projetsActifs > 1 ? 's' : '') + '</span>' +
+        '<span><b>' + b.ouvertes + '</b> action' + (b.ouvertes > 1 ? 's' : '') + (b.retard ? ' <em class="danger">dont ' + b.retard + ' en retard</em>' : '') + '</span></div>' +
+        '<div class="sub">' + (b.montant ? H(formatMontantOrDash(b.montant)) + ' · ' : '') + (j === null ? 'aucune activité' : 'activité ' + (j <= 0 ? 'aujourd’hui' : 'il y a ' + j + ' j')) + '</div>' +
+        '</button>';
+    }).join('') + '</div>';
   }
 
   // ---- Tableau de bord : les sept indicateurs, relances, semaine, dispositifs ----
@@ -2867,6 +2950,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const moiC = moi();
     return m.actions.filter(a =>
       correspond(f.q, [a.label, a.partnerName, a.projectTitle, a.notes]) &&
+      (!f.missions.length || f.missions.includes(a.mission || E.SANS_MISSION)) &&
       (!f.miennes || (moiC && (a.contactIds || []).includes(moiC.id))));
   }
 
@@ -2885,7 +2969,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       (a.important ? '<span class="es-imp" title="Importante">★</span> ' : '') + H(a.label) + '</div>' +
       '<div class="pil-action-ctx">' + H(a.partnerName || 'Interne') + (a.projectTitle ? ' · ' + H(a.projectTitle) : '') +
       (a.projetDevine && !a.projectTitle ? ' · <i title="Projet le plus avancé du partenaire, non rattaché à l’action">' + H(a.projetDevine.title) + '</i>' : '') + '</div>' +
-      '<div class="pil-action-tags">' +
+      '<div class="pil-action-tags">' + badgeMission(a.mission) +
       (motif ? '<span class="pil-motif ' + motif.tone + '">' + H(motif.label) + '</span>' : '') +
       (a.stage ? '<span class="pil-stage-chip" style="background:' + stageColor(a.stage) + ';color:' + stageTextColor(a.stage) + '">' + H(a.stage) + '</span>' +
         statusProgressMarkup(a.stage, m.stages, { label: false }) : '') +
@@ -2921,7 +3005,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="pil-quick-hint" id="es-quick-hint"></div></div>';
     const filtres = '<div class="pil-act-filters"><button type="button" class="es-btn' + (f.courtes ? ' primary' : '') + '" data-toggle="actions.courtes" aria-pressed="' + f.courtes + '">Moins de 15 min</button>' +
       '<span class="pil-kbd-help"><kbd>n</kbd> nouvelle · <kbd>j</kbd>/<kbd>k</kbd> parcourir · <kbd>x</kbd> cocher · <kbd>e</kbd> ouvrir · <kbd>1</kbd>-<kbd>3</kbd> reporter · <kbd>/</kbd> rechercher</span></div>';
-    const blocSugg = suggestions.length ? '<section class="pil-suggest"><div class="es-card-head"><h3>Actions suggérées</h3><span class="aside">déduites des données du CRM</span></div><div class="es-card-body">' +
+    // Les suggestions ne sont pas classées par mission : elles s'effacent quand on en filtre une.
+    const blocSugg = suggestions.length && !f.missions.length ? '<section class="pil-suggest"><div class="es-card-head"><h3>Actions suggérées</h3><span class="aside">déduites des données du CRM</span></div><div class="es-card-body">' +
       suggestions.map(sg => '<div class="pil-suggest-row"><div class="pil-row-main"><div class="pil-row-title">' + H(sg.label) + '</div><div class="pil-suggest-why">' + H(sg.why) + '</div></div>' +
         '<button type="button" class="es-btn" data-suggest="' + H(sg.id) + '">Ajouter</button></div>').join('') + '</div></section>' : '';
     const groupes = groupActionsByUrgence(visibles, now).map(g =>
@@ -2960,6 +3045,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       const prio = prioriteOf(a.priorite);
       return '<article class="pil-kc" data-todo="' + H(a.id) + '"><div class="pil-kc-title">' + H(a.label) + '</div>' +
         '<div class="pil-kc-meta">' + H(a.partnerName || 'Interne') + (a.projectTitle ? ' · ' + H(a.projectTitle) : '') + '</div>' +
+        (a.mission ? '<div class="pil-kc-tags">' + badgeMission(a.mission) + '</div>' : '') +
         (prio || a.important ? '<div class="pil-kc-tags">' + (prio ? '<span class="pil-kc-prio ' + prio.key + '">' + H(prio.label) + '</span> ' : '') +
           (a.important ? '<span class="pil-kc-imp">★ important</span>' : '') + '</div>' : '') +
         '<div class="pil-kc-foot"><span class="pil-kc-due ' + urgenceOf(a.due, now) + '">' + H(libelleEcheance(a.due, now)) + '</span>' +
@@ -4208,6 +4294,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const repr = t.closest('[data-todo-reprendre]');
     if (repr) { reprendreCommeAction(repr.dataset.todoReprendre); return; }
     if (t.closest('[data-vue-actions-liste]')) { ui.vue = 'actions'; ui.actions.mode = 'liste'; render(); $('main').scrollTop = 0; return; }
+    const tuileMission = t.closest('[data-mission]');
+    if (tuileMission) { ui.vue = 'actions'; ui.actions.mode = 'liste'; ui.actions.missions = [tuileMission.dataset.mission]; render(); $('main').scrollTop = 0; return; }
     if (t.closest('[data-cifre-export]')) { exporterCifre(); return; }
     if (t.closest('[data-cifre-reset]')) { CF_FILTRES.forEach(k => { ui.cifre[k] = []; }); render(); return; }
     if (t.closest('[data-carte-effacer]')) { ['categorie', 'activite', 'taille', 'axe'].forEach(k => { ui.carte[k] = ''; }); render(); return; }

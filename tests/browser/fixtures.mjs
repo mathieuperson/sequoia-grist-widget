@@ -286,6 +286,26 @@ export function espaceConfig() {
   return cfg;
 }
 
+// L'Espace avec la colonne Mission (projets et actions) : les grands domaines
+// d'activité du chargé de partenariats, aux couleurs déclarées dans Grist.
+export const MISSIONS = ['Recherche partenariale', 'Transfert de technologies', 'Formation', "Animation de l'écosystème"];
+export function espaceMissionsConfig() {
+  const cfg = espaceConfig();
+  const opp = cfg.tables.Opportunites;
+  opp.colIds.push('Mission');
+  // Un projet sur cinq reste sans mission.
+  opp.data.Mission = opp.data.id.map((_, i) => (i % 5 === 4 ? null : MISSIONS[i % 4]));
+  const couleurs = { 'Recherche partenariale': '#8c62b3', 'Transfert de technologies': '#4fa5d8', Formation: '#f59e0b', "Animation de l'écosystème": '#4cae8c' };
+  const opts = Object.fromEntries(MISSIONS.map(m => [m, { fillColor: couleurs[m], textColor: '#FFFFFF' }]));
+  cfg.columnsMeta.Opportunites.push(choiceCol('Mission', MISSIONS, opts));
+  const act = cfg.tables.Actions_MP;
+  act.colIds.push('Mission');
+  // « Appeler la Région » n'a pas de projet : sa mission est posée sur l'action.
+  act.data.Mission = act.data.Intitule.map(t => (t === 'Appeler la Région' ? "Animation de l'écosystème" : null));
+  cfg.columnsMeta.Actions_MP.push(choiceCol('Mission', MISSIONS, opts));
+  return cfg;
+}
+
 // L'Espace avec ses onglets Carte et CIFRE : des coordonnées sur les
 // structures (dont certaines manquantes, et une au format texte à virgule),
 // des piliers, et une table des thèses aux noms de colonnes du document réel
