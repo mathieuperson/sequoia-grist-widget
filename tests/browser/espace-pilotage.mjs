@@ -231,6 +231,41 @@ async function testTodoPro(browser) {
   await context.close();
 }
 
+async function test5S(browser) {
+  console.log('\n=== To-do : vue d’ensemble 5S, frise, revue ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig(), 'actions');
+  ok(await page.locator('.td-frise .td-seg').count() >= 1, 'la frise des horizons est affichée');
+  ok(await page.locator('.td-row .td-type').count() > 0, 'chaque ligne porte l’icône de son type de geste');
+  await page.click('[data-td-vue="toutes"]');
+  const avant = await page.locator('.td-row:not(.done)').count();
+  await page.click('.td-seg[data-td-horizon="retard"]');
+  await page.waitForTimeout(100);
+  const apres = await page.locator('.td-row:not(.done)').count();
+  ok(apres > 0 && apres < avant && await page.locator('.td-row:not(.done):not(.hz-retard)').count() === 0, 'un segment de la frise filtre la liste (' + apres + '/' + avant + ')');
+  await page.click('[data-td-filtres-raz]');
+  await page.click('[data-td-vue="apercu"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.td-5s-carte').count() === 5, 'cinq cartes, une par S');
+  ok(await page.locator('.td-heat tbody tr').count() >= 4, 'la carte missions × horizons a une ligne par mission');
+  ok(await page.locator('.td-charge-j').count() === 7, 'la charge des 7 jours est dessinée');
+  await page.locator('.td-heat [data-td-carte]').first().click();
+  await page.waitForTimeout(150);
+  ok((await page.locator('.td-nav-item.on').innerText()).length > 0 && await page.locator('.td-seg.on').count() === 1, 'une case de la carte ouvre la mission filtrée sur l’horizon');
+  await page.click('[data-td-vue="apercu"]');
+  await page.click('.td-5s-tete [data-td-vue="revue:trier"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.td-etape.on:has-text("Trier")').count() === 1, 'la revue commence par Trier');
+  await page.click('.td-etape[data-td-vue="revue:standardiser"]');
+  await page.click('[data-td-revue-clore]');
+  await page.waitForTimeout(300);
+  const opt = (await options(page)).filter(o => o.key === 'pilotage').pop();
+  const v = opt && JSON.parse(opt.value);
+  ok(v && v.revue && v.hist5S && v.hist5S.length === 1, 'clore la revue enregistre la date et le score');
+  ok(await page.locator('.td-5s-carte:has-text("Maintenir") .td-5s-n:has-text("à jour")').count() === 1, 'Maintenir passe « à jour »');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 async function testMatriceEtKanban(browser) {
   console.log('\n=== Actions : matrice et regroupements du kanban ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceConfig(), 'actions');
@@ -367,6 +402,7 @@ try {
   await testContactsFiltresParStructure(browser);
   await testMissions(browser);
   await testTodoPro(browser);
+  await test5S(browser);
 } finally {
   await browser.close();
 }

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261209d">
+<link rel="stylesheet" href="./common.css?v=20261209e">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261209d"></script>
-<script src="./pilotage.js?v=20261209d"></script>
-<script src="./espace.js?v=20261209d"></script>
-<script src="./finance.js?v=20261209d"></script>
-<script src="./carte.js?v=20261209d"></script>
-<script src="./cifre.js?v=20261209d"></script>
+<script src="./common.js?v=20261209e"></script>
+<script src="./pilotage.js?v=20261209e"></script>
+<script src="./espace.js?v=20261209e"></script>
+<script src="./finance.js?v=20261209e"></script>
+<script src="./carte.js?v=20261209e"></script>
+<script src="./cifre.js?v=20261209e"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -169,6 +169,66 @@ button { font: inherit; color: inherit; }
 .td-pastille { width: 10px; height: 10px; border-radius: 50%; margin: 0 4px; flex: none; }
 .td-n { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .td-nav-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 14px 10px 4px; }
+.td-nav-5s { margin-bottom: 6px; }
+.td-score { min-width: 26px; padding: 1px 6px; border-radius: 10px; color: #fff; font-size: 11.5px; font-weight: 700; text-align: center; }
+.td-row { border-left: 3px solid transparent; }
+.td-row.hz-retard { border-left-color: #dc2626; } .td-row.hz-jour { border-left-color: #f59e0b; } .td-row.hz-semaine { border-left-color: #1f6b3f; }
+.td-row.hz-mois { border-left-color: #4fa5d8; } .td-row.hz-plus { border-left-color: #94a3b8; } .td-row.hz-attente { border-left-color: #a78bfa; } .td-row.hz-sansdate { border-left-color: #e2e8f0; }
+.td-type { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+  color: #fff; background: var(--c, #94a3b8); margin: 0 2px 0 0; }
+.td-type.autre { background: #fff; color: var(--c, #94a3b8); border: 1.5px dashed var(--c, #94a3b8); }
+.td-frise { display: flex; gap: 4px; margin: 4px 0 6px; }
+.td-seg { min-width: 64px; border: 0; border-radius: 8px; padding: 6px 8px 0; background: color-mix(in srgb, var(--h) 12%, #fff); border-top: 3px solid var(--h);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; cursor: pointer; font: inherit; text-align: left; overflow: hidden; }
+.td-seg:hover { background: color-mix(in srgb, var(--h) 20%, #fff); }
+.td-seg.on { outline: 2px solid var(--h); outline-offset: 1px; } .td-seg.off { opacity: .45; }
+.td-seg-n { font-size: 18px; font-weight: 700; color: var(--h); line-height: 1.1; }
+.td-seg-l { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.td-seg-mix { display: flex; width: calc(100% + 16px); margin: 5px -8px 0; height: 5px; }
+.td-seg-mix i { display: block; height: 100%; }
+.td-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.td-tchip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: #fff; border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text); }
+.td-tchip span { font-size: 13px; } .td-tchip b { color: var(--text-muted); font-weight: 600; }
+.td-tchip.on { background: var(--sequoia-green); border-color: var(--sequoia-green); color: #fff; } .td-tchip.on b { color: #fff; }
+.td-ring text { font-family: inherit; }
+.td-5s-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; margin-bottom: 12px; }
+.td-5s-global { display: flex; align-items: center; gap: 16px; }
+.td-5s-titre { font-size: 18px; font-weight: 700; }
+.td-spark { display: block; margin-top: 6px; }
+.td-5s-cartes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.td-5s-carte { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; border: 1px solid var(--border); border-radius: 12px; background: #fff; font: inherit; cursor: pointer; text-align: center; color: var(--text); }
+.td-5s-carte:hover { border-color: var(--sequoia-green); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.td-5s-s { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.td-5s-q { font-size: 11.5px; color: var(--text-muted); line-height: 1.3; }
+.td-5s-n { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--sequoia-green-dark); }
+.td-apercu-grille { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.td-heat { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; font-size: 12px; }
+.td-heat thead th:first-child { width: 150px; }
+.td-heat th { font-weight: 600; color: var(--text-muted); text-align: center; font-size: 11px; line-height: 1.2; }
+.td-heat thead th i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.td-heat tbody th { text-align: left; color: var(--text); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-heat td { text-align: center; height: 32px; background: #f8fafc; border-radius: 6px; padding: 0; }
+.td-heat td button { width: 100%; height: 100%; border: 0; border-radius: 6px; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.td-heat td button:hover { outline: 2px solid var(--text); }
+.td-heat .td-heat-tot { background: none; font-weight: 700; }
+.td-charge { display: flex; align-items: flex-end; gap: 8px; height: 150px; }
+.td-charge-j { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.td-charge-b { width: 70%; min-height: 2px; background: var(--sequoia-green); border-radius: 5px 5px 0 0; }
+.td-charge-b.trop { background: #dc2626; }
+.td-charge-v { font-size: 11px; color: var(--text-muted); } .td-charge-l { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.td-gbar { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; cursor: pointer; color: var(--text); }
+.td-gbar:hover .td-gbar-l { text-decoration: underline; }
+.td-gbar-l { width: 110px; text-align: left; } .td-gbar-b { flex: 1; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+.td-gbar-b i { display: block; height: 100%; background: #475569; border-radius: 4px; }
+.td-revue { padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; }
+.td-etapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-etape { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: #fff; border-radius: 16px; padding: 4px 10px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--text); }
+.td-etape b { width: 18px; height: 18px; border-radius: 50%; background: #e2e8f0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.td-etape span { color: var(--text-muted); }
+.td-etape.on { border-color: var(--sequoia-green); background: var(--sequoia-green-light); font-weight: 600; } .td-etape.on b { background: var(--sequoia-green); color: #fff; }
+.td-etape.fait b { background: #bbf7d0; }
+.td-revue-corps { display: flex; gap: 14px; align-items: center; } .td-revue-corps p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+@media (max-width: 1150px) { .td-5s-cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .td-apercu-grille { grid-template-columns: minmax(0, 1fr); } }
 .td-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .td-head h2 { margin: 0; font-size: 22px; }
 .td-row { position: relative; }
@@ -922,7 +982,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     // curseur : la ligne visée par le clavier ; groupe : colonnes du kanban.
     actions: { q: '', mode: 'liste', miennes: false, faites: false, mois: null, courtes: false, historique: false, curseur: null, groupe: 'statut', missions: [],
       // vueTd : la vue de la to-do ; detail : l'action ouverte à droite ; selection : les clés cochées pour un geste en masse.
-      vueTd: 'aujourdhui', detail: null, selection: [], decoupe: null },
+      vueTd: 'aujourdhui', detail: null, selection: [], decoupe: null,
+      // horizon / type : filtres posés depuis la frise ou la vue d'ensemble.
+      horizon: '', type: '' },
     finance: { sous: 'synthese', exercice: null, pfi: '', q: '', statut: '', categorie: '', affect: '', nouvelle: false },
     // vue : centre et zoom laissés par l'utilisateur ; sig : les filtres pour lesquels ils valent.
     carte: { q: '', filtre: 'tous', type: '', pilier: '', categorie: '', taille: '', axe: '', activite: '', plus: false, mode: 'carte', vue: null, sig: null },
@@ -2891,7 +2953,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       const partner = externes.map(id => partnerById.get(id)).find(Boolean) || null;
       return Object.assign({
         id: cle, rowId: i.id, source: 'interaction', label: i.suites || ('Relancer ' + (partner ? partner.name : 'ce partenaire')),
-        due: i.due, done: !!optPil.done[cle], doneOn: optPil.done[cle] || null, notes: '', interactionId: i.id,
+        due: i.due, done: !!optPil.done[cle], doneOn: optPil.done[cle] || null, notes: '', interactionId: i.id, dateEchange: i.date,
         priorite: '', duree: null, start: null, recurrence: '', statut: '', contactIds: i.contactIds, important: null,
         partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: direct ? direct.mission : ''
       }, contexte(project, partner, !direct));
@@ -3095,11 +3157,141 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   const tdStatuts = () => (statutActionChoices.length ? statutActionChoices : TD_STATUTS);
   const tdSel = () => new Set(ui.actions.selection);
   function tdLibelleVue(cle) {
+    if (cle === 'apercu') return 'Vue d’ensemble';
+    if (cle.startsWith('revue:')) return 'Revue 5S';
     if (cle.startsWith('mission:')) return cle.slice(8);
     if (cle.startsWith('projet:')) return ((D.pById.get(Number(cle.slice(7))) || {}).title) || 'Projet';
     return (E.TD_VUES.find(v => v.cle === cle) || {}).label || 'Actions';
   }
   function tdPrenomMoi() { const m = moi(); return m ? String(m.name || '').split(/\s+/)[0] : ''; }
+
+  // ---- 5S : la to-do lisible d'un coup d'œil ----
+  // Une couleur par horizon (la même partout : frise, bord des lignes, carte
+  // de chaleur), une couleur par mission, une icône par type de geste.
+  const HZ_COUL = { retard: '#dc2626', jour: '#f59e0b', semaine: '#1f6b3f', mois: '#4fa5d8', plus: '#94a3b8', sansdate: '#cbd5e1', attente: '#a78bfa' };
+  const couleurMission = (m) => ((missionStyles[m] || {}).fill) || '#94a3b8';
+  const couleurScore = (s) => (s >= 80 ? '#1f6b3f' : s >= 50 ? '#f59e0b' : '#dc2626');
+
+  function anneau(score, taille, epais) {
+    const t = taille || 64, e = epais || 7, r = (t - e) / 2, c = 2 * Math.PI * r;
+    return '<svg class="td-ring" width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" aria-label="' + score + ' sur 100">' +
+      '<circle cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" fill="none" stroke="#e5e7eb" stroke-width="' + e + '"/>' +
+      '<circle cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" fill="none" stroke="' + couleurScore(score) + '" stroke-width="' + e + '" stroke-linecap="round"' +
+      ' stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - score / 100)).toFixed(1) + '" transform="rotate(-90 ' + t / 2 + ' ' + t / 2 + ')"/>' +
+      '<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="' + Math.round(t / 3.6) + '" font-weight="700" fill="currentColor">' + score + '</text></svg>';
+  }
+
+  function sparkline(points) {
+    if (!points || points.length < 2) return '';
+    const w = 120, h = 32, n = points.length;
+    const xy = points.map((p, i) => [(i / (n - 1)) * (w - 4) + 2, h - 2 - (p.s / 100) * (h - 4)]);
+    return '<svg class="td-spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><polyline fill="none" stroke="#1f6b3f" stroke-width="2" points="' +
+      xy.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/><circle r="3" fill="#1f6b3f" cx="' + xy[n - 1][0].toFixed(1) + '" cy="' + xy[n - 1][1].toFixed(1) + '"/></svg>';
+  }
+
+  // L'icône de type, dans la couleur de la mission.
+  function puceType(a) {
+    const t = E.typeAction(a.label);
+    return '<span class="td-type' + (t.cle === 'autre' ? ' autre' : '') + '" style="--c:' + H(couleurMission(a.mission)) + '" title="' + H(t.label + (a.mission ? ' · ' + a.mission : '')) + '">' + t.icone + '</span>';
+  }
+
+  // La frise des horizons : combien d'actions où, et de quelles missions.
+  function friseHorizons(liste, now) {
+    const f = ui.actions;
+    const ouvertes = liste.filter(a => !a.done);
+    if (!ouvertes.length) return '';
+    const par = {};
+    E.TD_HORIZONS.forEach(h => { par[h.cle] = []; });
+    ouvertes.forEach(a => par[E.horizonAction(a, now)].push(a));
+    const segs = E.TD_HORIZONS.filter(h => par[h.cle].length).map(h => {
+      const l = par[h.cle];
+      const mix = {};
+      l.forEach(a => { const m = a.mission || E.SANS_MISSION; mix[m] = (mix[m] || 0) + 1; });
+      const barre = Object.entries(mix).sort((x, y) => y[1] - x[1]).map(([m, k]) =>
+        '<i style="flex:' + k + ';background:' + H(couleurMission(m)) + '" title="' + H(m) + ' : ' + k + '"></i>').join('');
+      return '<button type="button" class="td-seg' + (f.horizon === h.cle ? ' on' : '') + (f.horizon && f.horizon !== h.cle ? ' off' : '') + '" style="flex:' + Math.max(l.length, 1) + ' 1 0;--h:' + HZ_COUL[h.cle] + '" data-td-horizon="' + h.cle + '">' +
+        '<span class="td-seg-n">' + l.length + '</span><span class="td-seg-l">' + H(h.label) + '</span><span class="td-seg-mix">' + barre + '</span></button>';
+    }).join('');
+    const types = {};
+    ouvertes.forEach(a => { const t = E.typeAction(a.label); types[t.cle] = (types[t.cle] || 0) + 1; });
+    const puces = E.TD_TYPES.concat([{ cle: 'autre', label: 'Sans verbe', icone: '·' }]).filter(t => types[t.cle]).map(t =>
+      '<button type="button" class="td-tchip' + (f.type === t.cle ? ' on' : '') + '" data-td-type="' + t.cle + '" title="' + H(t.label) + '"><span>' + t.icone + '</span>' + H(t.label) + ' <b>' + types[t.cle] + '</b></button>').join('');
+    return '<div class="td-frise">' + segs + '</div><div class="td-types">' + puces +
+      (f.horizon || f.type ? '<button type="button" class="es-btn" data-td-filtres-raz>Tout afficher</button>' : '') + '</div>';
+  }
+
+  // La vue d'ensemble : le score 5S, la carte missions × horizons, la charge
+  // des 7 jours et les types de gestes.
+  function vueApercu(base, now, diag) {
+    const hist = optPil.hist5S || [];
+    const derniere = diag.axes[4].ageRevue;
+    const tete = '<section class="es-card td-5s-tete"><div class="td-5s-global">' + anneau(diag.global, 96, 10) +
+      '<div><div class="td-5s-titre">Score 5S de la to-do</div><div class="es-muted">' + diag.ouvertes + ' actions ouvertes · ' +
+      (derniere === null ? 'aucune revue enregistrée' : 'dernière revue il y a ' + derniere + ' j') + '</div>' + sparkline(hist) + '</div></div>' +
+      '<button type="button" class="es-btn primary" data-td-vue="revue:trier">▶ Démarrer la revue 5S</button></section>';
+    const cartes = '<div class="td-5s-cartes">' + diag.axes.map(x =>
+      '<button type="button" class="td-5s-carte" ' + (x.cle === 'maintenir' ? 'data-td-vue="revue:trier"' : 'data-td-vue="revue:' + x.cle + '"') + '>' +
+      anneau(x.score, 58, 6) + '<span class="td-5s-s">' + H(x.s) + '</span><b>' + H(x.label) + '</b><span class="td-5s-q">' + H(x.question) + '</span>' +
+      '<span class="td-5s-n">' + (x.cle === 'maintenir' ? (x.score >= 100 ? 'à jour' : 'revue à faire') : x.ids.length ? x.ids.length + ' à traiter' : 'rien à traiter ✓') + '</span></button>').join('') + '</div>';
+    const mat = E.matriceMissionHorizon(base, missionChoices, now);
+    const carte = '<section class="es-card"><div class="es-card-head"><h3>Missions × horizons</h3><span class="aside">cliquer une case pour voir ses actions</span></div>' +
+      '<div class="es-card-body"><table class="td-heat"><thead><tr><th></th>' + E.TD_HORIZONS.map(h => '<th><i style="background:' + HZ_COUL[h.cle] + '"></i>' + H(h.label) + '</th>').join('') + '<th>Total</th></tr></thead><tbody>' +
+      mat.lignes.map(l => '<tr><th><i class="td-pastille" style="background:' + H(couleurMission(l.mission)) + '"></i>' + H(l.mission) + '</th>' +
+        E.TD_HORIZONS.map(h => {
+          const k = l.cellules[h.cle];
+          return '<td>' + (k ? '<button type="button" data-td-carte="' + H(l.mission) + '|' + h.cle + '" style="background:' + H(couleurMission(l.mission)) + ';opacity:' + (0.25 + 0.75 * k / mat.max).toFixed(2) + '" title="' + H(l.mission + ' · ' + h.label + ' : ' + k) + '">' + k + '</button>' : '') + '</td>';
+        }).join('') + '<td class="td-heat-tot">' + l.total + '</td></tr>').join('') + '</tbody></table></div></section>';
+    const jours = E.chargeJours(base, now, 7);
+    const maxMin = Math.max(60, ...jours.map(j => j.minutes));
+    const charge = '<section class="es-card"><div class="es-card-head"><h3>Charge des 7 prochains jours</h3><span class="aside">retard compris aujourd’hui · durées estimées</span></div>' +
+      '<div class="es-card-body td-charge">' + jours.map(j => {
+        const d = new Date((dayStart() + j.decalage * 86400) * 1000);
+        const lib = j.decalage === 0 ? 'Auj.' : d.toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' });
+        const trop = j.minutes > 6 * 60;
+        return '<div class="td-charge-j" title="' + H(j.nombre + ' action(s), ' + formatEffort(j.minutes)) + '"><span class="td-charge-v">' + (j.minutes ? H(formatEffort(j.minutes)) : '') + '</span>' +
+          '<span class="td-charge-b' + (trop ? ' trop' : '') + '" style="height:' + Math.round(100 * j.minutes / maxMin) + '%"></span><span class="td-charge-l">' + H(lib) + (j.nombre ? ' · ' + j.nombre : '') + '</span></div>';
+      }).join('') + '</div></section>';
+    const types = {};
+    base.filter(a => !a.done).forEach(a => { const t = E.typeAction(a.label); types[t.cle] = (types[t.cle] || 0) + 1; });
+    const maxT = Math.max(1, ...Object.values(types));
+    const gestes = '<section class="es-card"><div class="es-card-head"><h3>Par type de geste</h3><span class="aside">le verbe qui ouvre l’action</span></div><div class="es-card-body">' +
+      E.TD_TYPES.concat([{ cle: 'autre', label: 'Sans verbe', icone: '·' }]).filter(t => types[t.cle]).map(t =>
+        '<button type="button" class="td-gbar" data-td-type-vue="' + t.cle + '"><span class="td-type' + (t.cle === 'autre' ? ' autre' : '') + '" style="--c:#475569">' + t.icone + '</span>' +
+        '<span class="td-gbar-l">' + H(t.label) + '</span><span class="td-gbar-b"><i style="width:' + Math.round(100 * types[t.cle] / maxT) + '%"></i></span><b>' + types[t.cle] + '</b></button>').join('') + '</div></section>';
+    return tete + cartes + '<div class="td-apercu-grille">' + carte + '<div>' + charge + gestes + '</div></div>';
+  }
+
+  // La revue guidée : un S après l'autre, avec ce qu'il y a à faire.
+  const TD_REVUE_CONSEILS = {
+    trier: 'Ce qui n’a plus lieu d’être : suites d’échanges de plus de 2 mois jamais reprises, retards de plus d’un mois. Cocher pour clore, « Rien pour moi » pour écarter une suite, ou redonner une date.',
+    ranger: 'Chaque action à sa place : une mission, une date (ou « En attente »), et les suites d’échanges découpées en vraies actions. Sélectionner plusieurs lignes pour poser une mission d’un coup.',
+    nettoyer: 'Ce qui traîne : retards, doublons, actions dont toutes les sous-tâches sont faites. Reporter avec réalisme, fusionner ou clore.',
+    standardiser: 'Une action = un verbe + un objet, en une ligne : « Relancer Thales sur la convention ». Ouvrir le détail pour reformuler l’intitulé.'
+  };
+  function enteteRevue(cle, diag) {
+    const ordre = ['trier', 'ranger', 'nettoyer', 'standardiser'];
+    const i = ordre.indexOf(cle);
+    const ax = diag.axes.find(x => x.cle === cle);
+    const etapes = ordre.map((k, j) => { const x = diag.axes.find(y => y.cle === k);
+      return '<button type="button" class="td-etape' + (k === cle ? ' on' : j < i ? ' fait' : '') + '" data-td-vue="revue:' + k + '"><b>' + (j + 1) + '</b>' + H(x.s) + ' · ' + H(x.label) + ' <span>' + x.ids.length + '</span></button>'; }).join('');
+    const suite = i < ordre.length - 1
+      ? '<button type="button" class="es-btn primary" data-td-vue="revue:' + ordre[i + 1] + '">Étape suivante : ' + H(diag.axes.find(x => x.cle === ordre[i + 1]).label) + ' →</button>'
+      : '<button type="button" class="es-btn primary" data-td-revue-clore>✓ Clore la revue (Shitsuke)</button>';
+    return '<section class="es-card td-revue"><div class="td-etapes">' + etapes + '</div><div class="td-revue-corps">' + anneau(ax.score, 58, 6) +
+      '<div><b>' + H(ax.s + ' — ' + ax.label + ' : ' + ax.question) + '</b><p>' + H(TD_REVUE_CONSEILS[cle] || '') + '</p></div></div>' +
+      '<div class="td-actions">' + (ax.ids.length ? '<button type="button" class="es-btn" data-td-tout>Tout sélectionner</button>' : '') + '<span class="grow"></span>' + suite + '</div></section>';
+  }
+
+  async function clore5S(diag) {
+    optPil.revue = jourCle();
+    const hist = (optPil.hist5S || []).filter(p => p.j !== optPil.revue);
+    hist.push({ j: optPil.revue, s: diag.global });
+    optPil.hist5S = hist.slice(-26);
+    await sauverOptionsPilotage();
+    ui.actions.vueTd = 'apercu';
+    render();
+    toast('Revue enregistrée ✓ — score ' + diag.global + '/100');
+  }
 
   function ligneTd(a, now) {
     const prio = prioriteOf(a.priorite);
@@ -3109,10 +3301,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const effort = formatEffort(estimatedEffortMinutes(a));
     const sel = tdSel().has(a.id);
     const ctx = a.projectTitle || (a.projetDevine ? a.projetDevine.title : '') || '';
-    return '<div class="pil-action td-row' + (a.done ? ' done' : '') + (sel ? ' sel' : '') + (ui.actions.curseur === a.id ? ' cursor' : '') +
+    return '<div class="pil-action td-row hz-' + (a.done ? 'fait' : E.horizonAction(a, now)) + (a.done ? ' done' : '') + (sel ? ' sel' : '') + (ui.actions.curseur === a.id ? ' cursor' : '') +
       (ui.actions.detail === a.id ? ' actif' : '') + '" data-todo="' + H(a.id) + '">' +
       '<input type="checkbox" class="td-sel" data-td-sel="' + H(a.id) + '"' + (sel ? ' checked' : '') + ' title="Sélectionner" aria-label="Sélectionner : ' + H(a.label) + '">' +
-      '<label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' + puceType(a) +
       '<div class="pil-row-main"><div class="pil-action-title">' +
       (prio && prio.key !== 'normale' ? '<span class="pil-prio ' + prio.key + '">' + (prio.key === 'haute' ? '!!' : '!') + '</span>' : '') +
       (a.important ? '<span class="es-imp" title="Importante">★</span> ' : '') + H(a.label) + '</div>' +
@@ -3128,7 +3320,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '</div></div>' +
       '<div class="pil-action-side">' + (effort ? '<div class="pil-action-effort">' + H(effort) + '</div>' : '') +
       (a.done ? '' : '<div class="pil-snooze">' + snoozeTargets(now).map(c =>
-        '<button type="button" class="pil-snooze-btn" data-todo-reporter="' + H(a.id) + '" data-due="' + c.due + '" title="Reporter à ' + H(c.label.toLowerCase()) + '">' + H(c.label) + '</button>').join('') + '</div>') +
+        '<button type="button" class="pil-snooze-btn" data-todo-reporter="' + H(a.id) + '" data-due="' + c.due + '" title="Reporter à ' + H(c.label.toLowerCase()) + '">' + H(c.label) + '</button>').join('') +
+        (a.source === 'interaction' ? '<button type="button" class="pil-snooze-btn" data-todo-traiter="' + H(a.id) + '" title="Cette suite ne me concerne pas">Rien pour moi</button>' : '') + '</div>') +
       '</div></div>';
   }
 
@@ -3168,7 +3361,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const missions = optionsMissions(Array.from(new Set(base.map(a => a.mission || E.SANS_MISSION))));
     const projets = D.projets.filter(actif).map(p => ({ p, n: base.filter(a => !a.done && a.projectId === p.id).length }))
       .filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 12);
-    return '<nav class="td-nav">' + E.TD_VUES.map(v => item(v.cle, v.label, v.icone, v.cle === 'faites' ? 0 : n(v.cle))).join('') +
+    const diag = E.diagnostic5S(base, now, { revue: optPil.revue || null });
+    return '<nav class="td-nav"><button type="button" class="td-nav-item td-nav-5s' + (f.vueTd === 'apercu' || f.vueTd.startsWith('revue:') ? ' on' : '') + '" data-td-vue="apercu">' +
+      '<span class="td-ico">◎</span><span class="td-nav-lbl">Vue d’ensemble</span><span class="td-score" style="background:' + couleurScore(diag.global) + '" title="Score 5S">' + diag.global + '</span></button>' +
+      E.TD_VUES.map(v => item(v.cle, v.label, v.icone, v.cle === 'faites' ? 0 : n(v.cle))).join('') +
       (missions.length && (related.opportunites.cols.Mission || related.actions.cols.Mission) ? '<div class="td-nav-sec">Missions</div>' +
         missions.map(m => item('mission:' + m, m, '', n('mission:' + m), (missionStyles[m] || {}).fill || '#94a3b8')).join('') : '') +
       (projets.length ? '<div class="td-nav-sec">Projets actifs</div>' + projets.map(x => item('projet:' + x.p.id, x.p.title, '▸', x.n)).join('') : '') +
@@ -3247,12 +3443,19 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const m = modelePilotage();
     const base = actionsListe().filter(a => !f.courtes || a.done || estimatedEffortMinutes(a) <= 15);
     const cle = f.vueTd;
-    const liste = base.filter(a => E.vueTodoContient(cle, a, now));
+    const diag = E.diagnostic5S(base, now, { revue: optPil.revue || null });
+    const revue = cle.startsWith('revue:') ? cle.slice(6) : '';
+    const idsRevue = revue ? new Set((diag.axes.find(x => x.cle === revue) || { ids: [] }).ids) : null;
+    const dansVue = base.filter(a => (idsRevue ? idsRevue.has(a.id) : E.vueTodoContient(cle, a, now)));
+    const liste = dansVue.filter(a => (!f.horizon || a.done || E.horizonAction(a, now) === f.horizon) && (!f.type || E.typeAction(a.label).cle === f.type));
     const ouvertes = liste.filter(a => !a.done);
     const selection = f.selection.filter(k => base.some(a => a.id === k));
     f.selection = selection;
     const detail = f.detail ? m.actions.find(a => a.id === f.detail) : null;
     if (f.detail && !detail) f.detail = null;
+    if (cle === 'apercu') {
+      return '<div class="td-layout">' + navTd(base, now) + '<section class="td-centre">' + vueApercu(base, now, diag) + '</section></div>';
+    }
     const charge = cle === 'aujourdhui' && ouvertes.length ? ' · ' + H(formatEffort(chargeOf(ouvertes))) + ' à traiter aujourd’hui' : '';
     const retard = ouvertes.filter(a => urgenceOf(a.due, now) === 'retard').length;
     const tete = '<div class="td-head"><h2>' + H(tdLibelleVue(cle)) + '</h2><span class="es-count">' + (cle === 'faites' ? liste.length + ' terminée' + (liste.length > 1 ? 's' : '')
@@ -3267,7 +3470,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const blocSugg = suggestions.length ? '<section class="pil-suggest"><div class="es-card-head"><h3>Actions suggérées</h3><span class="aside">déduites des données du CRM</span></div><div class="es-card-body">' +
       suggestions.map(sg => '<div class="pil-suggest-row"><div class="pil-row-main"><div class="pil-row-title">' + H(sg.label) + '</div><div class="pil-suggest-why">' + H(sg.why) + '</div></div>' +
         '<button type="button" class="es-btn" data-suggest="' + H(sg.id) + '">Ajouter</button></div>').join('') + '</div></section>' : '';
-    const groupes = groupesTd(cle, liste, now).filter(g => g.actions.length).map(g =>
+    const groupes = (revue ? [{ label: diag.axes.find(x => x.cle === revue).label, actions: liste, tone: 'muted' }] : groupesTd(cle, liste, now)).filter(g => g.actions.length).map(g =>
       '<section class="es-card"><div class="pil-group-head"><span class="pil-dot ' + g.tone + '" style="margin-top:0"></span><span class="pil-group-title">' + H(g.label) + '</span>' +
       '<span class="pil-group-count">' + g.actions.length + '</span>' + (g.rule ? '<span class="pil-group-rule">' + H(g.rule) + '</span>' : '') + '</div>' +
       '<div class="es-card-body">' + g.actions.map(a => ligneTd(a, now)).join('') + '</div></section>').join('');
@@ -3277,7 +3480,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="pil-done-jour">Aujourd’hui</div>' + faitesJour.map(a => ligneTd(a, now)).join('') + '</div></section>' : '';
     const vide = '<div class="es-card"><div class="es-empty">' + (cle === 'aujourdhui' ? 'Rien pour aujourd’hui. Bonne journée !' : cle === 'reception' ? 'Boîte de réception vide : tout est classé.' : 'Aucune action ici.') + '</div></div>';
     return '<div class="td-layout' + (detail ? ' avec-detail' : '') + '">' + navTd(base, now) +
-      '<section class="td-centre">' + tete + barreMasse(selection.length) + rapide + filtres + blocSugg + (groupes || vide) + blocFait + '</section>' +
+      '<section class="td-centre">' + tete + (revue ? enteteRevue(revue, diag) : '') + barreMasse(selection.length) + (revue ? '' : rapide) +
+      (cle === 'faites' ? '' : friseHorizons(dansVue, now)) + filtres + blocSugg + (groupes || (revue ? '<div class="es-card"><div class="es-empty">Rien à traiter à cette étape ✓</div></div>' : vide)) + blocFait + '</section>' +
       detailTd(detail) + '</div>';
   }
 
@@ -4668,7 +4872,25 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const sugg = t.closest('[data-suggest]');
     if (sugg) { sugg.disabled = true; accepterSuggestion(sugg.dataset.suggest); return; }
     const vTd = t.closest('[data-td-vue]');
-    if (vTd) { ui.actions.vueTd = vTd.dataset.tdVue; ui.actions.selection = []; ui.actions.curseur = null; render(); $('main').scrollTop = 0; return; }
+    if (vTd) { Object.assign(ui.actions, { vueTd: vTd.dataset.tdVue, selection: [], curseur: null, horizon: '', type: '' }); render(); $('main').scrollTop = 0; return; }
+    const hz = t.closest('[data-td-horizon]');
+    if (hz) { ui.actions.horizon = ui.actions.horizon === hz.dataset.tdHorizon ? '' : hz.dataset.tdHorizon; render(); return; }
+    const ty = t.closest('[data-td-type]');
+    if (ty) { ui.actions.type = ui.actions.type === ty.dataset.tdType ? '' : ty.dataset.tdType; render(); return; }
+    const tyV = t.closest('[data-td-type-vue]');
+    if (tyV) { Object.assign(ui.actions, { vueTd: 'toutes', horizon: '', type: tyV.dataset.tdTypeVue, selection: [] }); render(); $('main').scrollTop = 0; return; }
+    const caseC = t.closest('[data-td-carte]');
+    if (caseC) {
+      const [mis, h] = caseC.dataset.tdCarte.split('|');
+      Object.assign(ui.actions, { vueTd: 'mission:' + mis, horizon: h, type: '', selection: [] }); render(); $('main').scrollTop = 0; return;
+    }
+    if (t.closest('[data-td-filtres-raz]')) { ui.actions.horizon = ''; ui.actions.type = ''; render(); return; }
+    if (t.closest('[data-td-tout]')) {
+      ui.actions.selection = Array.from(document.querySelectorAll('.td-row:not(.done)')).map(el => el.dataset.todo); render(); return;
+    }
+    if (t.closest('[data-td-revue-clore]')) {
+      clore5S(E.diagnostic5S(actionsListe(), new Date(), { revue: optPil.revue || null })); return;
+    }
     if (t.closest('[data-td-fermer]')) { ui.actions.detail = null; ui.actions.decoupe = null; render(); return; }
     const bulkB = t.closest('[data-td-bulk]');
     if (bulkB) {
