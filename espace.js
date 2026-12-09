@@ -257,7 +257,14 @@ function ecrireLiens(liens) {
 // Structures puis contacts, regroupés en un bloc à la place du premier
 // d'entre eux ; le reste garde son ordre. `cols` : [{ id, … }].
 function structuresAvantContacts(cols, estStructure, estContact) {
-  const structures = cols.filter(estStructure);
+  // Partenaires d'abord, puis côté Cluster du plus grand au plus petit :
+  // établissement, laboratoire, équipe (tri stable pour le reste).
+  const rang = (c) => {
+    const k = normalizeKey((c.id || '') + ' ' + (c.label || ''));
+    return /etablissement/.test(k) ? 1 : /labo/.test(k) ? 2 : /equipe/.test(k) ? 3 : estCoteCluster(c) ? 4 : 0;
+  };
+  const structures = cols.filter(estStructure).map((c, i) => [c, i])
+    .sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(x => x[0]);
   const contacts = cols.filter(c => !estStructure(c) && estContact(c));
   if (!structures.length || !contacts.length) return cols.slice();
   const debut = cols.findIndex(c => estStructure(c) || estContact(c));
