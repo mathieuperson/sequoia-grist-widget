@@ -80,6 +80,11 @@ eq(e.ecrireLiens([{ libelle: 'Dossier', url: 'https://a.b' }, { libelle: 'https:
   eq(e.structuresAvantContacts(cols, c => !!c.s, c => !!c.c).map(c => c.id),
     ['Date', 'Partenaire_s_', 'Etablissement_Cluster', 'Laboratoire_Cluster', 'Contact_s_partenaire', 'Contact_s_cluster', 'Objet', 'CR'],
     'structuresAvantContacts: un bloc structures puis contacts, à la place du premier');
+  const opp = [{ id: 'Partenaire_s_', s: 1 }, { id: 'Equipe_s_Cluster', s: 1 }, { id: 'Laboratoire_s_Cluster', s: 1 },
+    { id: 'Etablissement_s_Cluster', s: 1 }, { id: 'Contact_s_Cluster', c: 1 }];
+  eq(e.structuresAvantContacts(opp, c => !!c.s, c => !!c.c).map(c => c.id),
+    ['Partenaire_s_', 'Etablissement_s_Cluster', 'Laboratoire_s_Cluster', 'Equipe_s_Cluster', 'Contact_s_Cluster'],
+    'structuresAvantContacts: partenaire, puis établissement > labo > équipe');
   eq(e.structuresAvantContacts([{ id: 'A' }, { id: 'B', c: 1 }], c => !!c.s, c => !!c.c).map(c => c.id), ['A', 'B'],
     'structuresAvantContacts: sans structure, ordre inchangé');
   const structs = [{ id: 'Partenaire_s_' }, { id: 'Etablissement_Cluster' }, { id: 'Laboratoire_Cluster' }, { id: 'Equipe_Cluster' }];
