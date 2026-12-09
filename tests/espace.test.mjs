@@ -194,5 +194,38 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(ch[3].nombre, 4, '5S charge: quatre actions dans 3 jours');
 }
 
+
+// ---- Graphe du métier ----
+{
+  const g = e.construireGrapheMetier({
+    missions: ['Formation', 'Recherche partenariale'],
+    projets: [{ id: 1, title: 'Chaire', mission: 'Recherche partenariale', type: 'Chaire', partnerIds: [10], teamIds: [20], contactIds: [100] },
+              { id: 2, title: 'Interne', mission: '', type: '', partnerIds: [], teamIds: [], contactIds: [] }],
+    structures: [{ id: 10, name: 'Thales' }, { id: 20, name: 'IRISA' }],
+    contacts: [{ id: 100, name: 'Anne', structureIds: [10] }],
+    echanges: [{ id: 5, objet: 'Cadrage', projectIds: [1], partnerIds: [10], contactIds: [100] }],
+    actions: [{ id: 'act:7', label: 'Relancer Thales', projectIds: [1], partnerIds: [10], interactionIds: [5] },
+              { id: 'act:8', label: 'Préparer le cours', mission: 'Formation', projectIds: [] }]
+  });
+  eq(g.nodes.has('m:Sans mission'), true, 'kg: « Sans mission » quand un projet n’en a pas');
+  eq(Array.from(g.adj.get('moi')).sort(), ['m:Formation', 'm:Recherche partenariale', 'm:Sans mission'], 'kg: Mon métier porte les missions');
+  eq(g.triples.some(t => t[0] === 'p:1' && t[1] === 'associe' && t[2] === 's:10'), true, 'kg: projet associe partenaire');
+  eq(g.triples.some(t => t[0] === 'p:1' && t[1] === 'mobilise' && t[2] === 's:20'), true, 'kg: projet mobilise équipe');
+  eq(g.triples.some(t => t[0] === 'a:act:8' && t[1] === 'actionMission' && t[2] === 'm:Formation'), true, 'kg: action sans projet → sa mission');
+  const t = e.arbreMetier(g, 'moi', { classes: ['action', 'structure'] });
+  eq(t.enfants.get('moi').length, 3, 'kg arbre: les missions au premier cercle');
+  eq(t.enfants.get('m:Recherche partenariale'), ['p:1'], 'kg arbre: les projets dans leur mission');
+  eq(t.enfants.get('m:Formation'), ['a:act:8'], 'kg arbre: action sans projet sous sa mission');
+  eq(t.enfants.get('p:1').sort(), ['a:act:7', 's:10', 's:20'], 'kg arbre: partenaires et actions du projet');
+  const t2 = e.arbreMetier(g, 's:10', {});
+  eq(t2.profondeur.get('p:1'), 1, 'kg ego: un projet voisin du partenaire');
+  eq(t2.profondeur.get('m:Recherche partenariale'), 2, 'kg ego: sa mission au second cercle');
+  const pos = e.dispositionRadiale(t, 400, 300, 250);
+  eq(pos.moi.x === 400 && pos.moi.y === 300, true, 'kg disposition: racine au centre');
+  eq(Math.round(Math.hypot(pos['p:1'].x - 400, pos['p:1'].y - 300)), Math.round(250 * 0.72), 'kg disposition: un projet au 2e cercle');
+  eq(e.exporterTriplets(g).split('\n')[0].startsWith('sujet'), true, 'kg export: entête TSV');
+  eq(JSON.parse(e.exporterJsonLd(g))['@graph'].length, g.nodes.size, 'kg export: un nœud JSON-LD par nœud');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);
