@@ -418,9 +418,123 @@ function extraireMission(texte, missions) {
   return { mission: trouvee, reste: (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s{2,}/g, ' ').trim() };
 }
 
+// ---------------------------------------------------------------------
+// 5S appliqués à la to-do
+// ---------------------------------------------------------------------
+// Le type d'une action se lit au verbe qui l'ouvre : c'est la convention
+// (Seiketsu) qui rend la liste lisible d'un coup d'œil, une icône par geste.
+const TD_TYPES = [
+  { cle: 'appeler', label: 'Appeler', icone: '☎', re: /^(appeler|telephoner|rappeler|joindre)\b/ },
+  { cle: 'ecrire', label: 'Écrire', icone: '✉', re: /^(envoyer|repondre|relancer|ecrire|transmettre|informer|remercier|partager|demander|inviter|faire suivre|diffuser|mail)/ },
+  { cle: 'reunir', label: 'Réunir', icone: '◎', re: /^(organiser|planifier|caler|programmer|fixer|proposer|reunion|point|rdv|rencontrer|participer|animer|presenter|soutenance|visiter|faire un point)\b/ },
+  { cle: 'rediger', label: 'Rédiger', icone: '✎', re: /^(rediger|preparer|completer|creer|elaborer|construire|monter|formaliser|mettre a jour|finaliser|faire|ecrire|deposer|remplir|concevoir|structurer)\b/ },
+  { cle: 'lire', label: 'Lire, analyser', icone: '◉', re: /^(lire|relire|analyser|verifier|etudier|regarder|explorer|identifier|chercher|rechercher|cartographier|comparer|suivre|evaluer)\b/ },
+  { cle: 'decider', label: 'Décider', icone: '⚖', re: /^(valider|decider|choisir|signer|arbitrer|trancher|approuver|statuer)\b/ }
+];
+const TD_TYPE_AUTRE = { cle: 'autre', label: 'Sans verbe', icone: '·' };
+const sansAccents = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+function typeAction(label) {
+  // « Mathieu : envoyer… » : le préfixe d'attribution n'est pas le verbe.
+  const t = sansAccents(label).replace(/^[^:]{1,40}:\s*/, '');
+  return TD_TYPES.find(x => x.re.test(t)) || TD_TYPE_AUTRE;
+}
+
+// L'horizon d'une action : où elle se range sur la frise du temps.
+const TD_HORIZONS = [
+  { cle: 'retard', label: 'En retard' },
+  { cle: 'jour', label: 'Aujourd’hui' },
+  { cle: 'semaine', label: '7 jours' },
+  { cle: 'mois', label: '30 jours' },
+  { cle: 'plus', label: 'Plus tard' },
+  { cle: 'sansdate', label: 'Sans date' },
+  { cle: 'attente', label: 'En attente' }
+];
+function horizonAction(a, now) {
+  if (enAttente(a)) return 'attente';
+  const d = daysSince(a.due, now);
+  if (d === null) return 'sansdate';
+  if (d > 0) return 'retard';
+  if (d === 0) return 'jour';
+  if (d >= -7) return 'semaine';
+  if (d >= -30) return 'mois';
+  return 'plus';
+}
+
+// Le croisement missions × horizons : la carte de chaleur de la vue d'ensemble.
+function matriceMissionHorizon(actions, missions, now) {
+  const ouvertes = actions.filter(a => !a.done);
+  const noms = missions.concat(ouvertes.some(a => !a.mission) ? [SANS_MISSION] : []);
+  const lignes = noms.map(m => {
+    const cellules = {};
+    TD_HORIZONS.forEach(h => { cellules[h.cle] = 0; });
+    ouvertes.filter(a => (a.mission || SANS_MISSION) === m).forEach(a => { cellules[horizonAction(a, now)]++; });
+    return { mission: m, cellules, total: Object.values(cellules).reduce((x, y) => x + y, 0) };
+  }).filter(l => l.total || missions.includes(l.mission));
+  const max = Math.max(1, ...lignes.flatMap(l => Object.values(l.cellules)));
+  return { lignes, max };
+}
+
+// La charge des 7 prochains jours (retard compris dans aujourd'hui).
+function chargeJours(actions, now, n) {
+  const jours = [];
+  for (let i = 0; i < (n || 7); i++) jours.push({ decalage: i, minutes: 0, nombre: 0 });
+  actions.filter(a => !a.done && a.due && !enAttente(a)).forEach(a => {
+    const d = -daysSince(a.due, now);
+    const i = d < 0 ? 0 : d;
+    if (i < jours.length) { jours[i].minutes += estimatedEffortMinutes(a); jours[i].nombre++; }
+  });
+  return jours;
+}
+
+// Le diagnostic 5S : pour chaque S, un score sur 100 et les actions à traiter.
+// Trier (Seiri) : ce qui n'est plus utile — suites d'échanges anciennes jamais
+//   reprises, retards de plus d'un mois.
+// Ranger (Seiton) : une place pour chaque action — une mission, une date (ou
+//   « en attente »), et une vraie action plutôt qu'une suite d'échange brute.
+// Nettoyer (Seiso) : inspecter — retards, doublons, sous-tâches toutes faites.
+// Standardiser (Seiketsu) : une action = un verbe + un objet, en une ligne.
+// Maintenir (Shitsuke) : la revue hebdomadaire est faite.
+const TD_5S = [
+  { cle: 'trier', s: 'Seiri', label: 'Trier', question: 'Est-ce encore utile ?' },
+  { cle: 'ranger', s: 'Seiton', label: 'Ranger', question: 'Chaque action a-t-elle sa place ?' },
+  { cle: 'nettoyer', s: 'Seiso', label: 'Nettoyer', question: 'Qu’est-ce qui traîne ?' },
+  { cle: 'standardiser', s: 'Seiketsu', label: 'Standardiser', question: 'Les actions sont-elles écrites pareil ?' },
+  { cle: 'maintenir', s: 'Shitsuke', label: 'Maintenir', question: 'La revue de la semaine est-elle faite ?' }
+];
+function diagnostic5S(actions, now, opts) {
+  const o = Object.assign({ seuilSuite: 60, seuilRetard: 30, revue: null }, opts || {});
+  const ouvertes = actions.filter(a => !a.done);
+  const n = ouvertes.length;
+  const pct = (k) => (n ? Math.round(100 * (1 - k / n)) : 100);
+  const trier = ouvertes.filter(a =>
+    (a.source === 'interaction' && !a.due && daysSince(a.dateEchange, now) > o.seuilSuite) ||
+    daysSince(a.due, now) > o.seuilRetard);
+  const ranger = ouvertes.filter(a => a.source === 'interaction' || !a.mission || (!a.due && !enAttente(a)));
+  const vus = new Map();
+  ouvertes.forEach(a => { const k = normalizeKey(a.label); if (k) vus.set(k, (vus.get(k) || 0) + 1); });
+  const nettoyer = ouvertes.filter(a => {
+    const sous = lireSousTaches(a.sousTaches);
+    return daysSince(a.due, now) > 0 || vus.get(normalizeKey(a.label)) > 1 || (sous.length && sous.every(x => x.fait));
+  });
+  const standardiser = ouvertes.filter(a => a.source === 'table' && (typeAction(a.label).cle === 'autre' || String(a.label || '').length > 90));
+  const ageRevue = o.revue ? daysSince(o.revue, now) : null;
+  const scoreRevue = ageRevue === null ? 0 : ageRevue <= 7 ? 100 : ageRevue <= 14 ? 50 : 0;
+  const ids = (l) => l.map(a => a.id);
+  const axes = [
+    { liste: trier, score: pct(trier.length) },
+    { liste: ranger, score: pct(ranger.length) },
+    { liste: nettoyer, score: pct(nettoyer.length) },
+    { liste: standardiser, score: pct(standardiser.length) },
+    { liste: [], score: scoreRevue, ageRevue }
+  ].map((x, i) => Object.assign({}, TD_5S[i], { score: x.score, ids: ids(x.liste), ageRevue: x.ageRevue }));
+  return { global: Math.round(axes.reduce((t, x) => t + x.score, 0) / axes.length), axes, ouvertes: n };
+}
+
+
 if (typeof window !== 'undefined') {
+
   window.espace = {
-    TD_VUES, TD_HORIZON_JOURS, vueTodoContient, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
+    TD_VUES, TD_HORIZON_JOURS, vueTodoContient, TD_TYPES, typeAction, TD_HORIZONS, horizonAction, matriceMissionHorizon, chargeJours, TD_5S, diagnostic5S, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
     topPartenaires, grouper, alertesEspace, dispositionGraphe, lireLiens, ecrireLiens,

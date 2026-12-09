@@ -150,5 +150,49 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(e.extraireMission('Budget +10%', M), { mission: '', reste: 'Budget +10%' }, 'extraireMission: pas de mission, texte intact');
 }
 
+
+// ---- 5S ----
+{
+  const NOW = new Date(Date.UTC(2026, 11, 9));
+  const D = (y, m, d) => Date.UTC(y, m, d) / 1000;
+  const a = (o) => Object.assign({ id: 'act:' + Math.random(), source: 'table', done: false, label: 'Relancer Thales', mission: 'Formation', due: D(2026, 11, 12), statut: '' }, o);
+  eq(e.typeAction('Relancer Thales').cle, 'ecrire', '5S: relancer → écrire');
+  eq(e.typeAction('Appeler la Région').cle, 'appeler', '5S: appeler');
+  eq(e.typeAction('Préparer la note comparative').cle, 'rediger', '5S: préparer → rédiger (accents)');
+  eq(e.typeAction('Mathieu : organiser un point').cle, 'reunir', '5S: préfixe d’attribution ignoré');
+  eq(e.typeAction('Soutenance le 17/12').cle, 'reunir', '5S: soutenance → réunir');
+  eq(e.typeAction('Budget 2027').cle, 'autre', '5S: sans verbe');
+  eq(e.horizonAction(a({ due: D(2026, 11, 1) }), NOW), 'retard', '5S: horizon retard');
+  eq(e.horizonAction(a({ due: D(2026, 11, 9) }), NOW), 'jour', '5S: horizon jour');
+  eq(e.horizonAction(a({ due: D(2026, 11, 16) }), NOW), 'semaine', '5S: horizon 7 jours');
+  eq(e.horizonAction(a({ due: D(2027, 0, 5) }), NOW), 'mois', '5S: horizon 30 jours');
+  eq(e.horizonAction(a({ due: null }), NOW), 'sansdate', '5S: horizon sans date');
+  eq(e.horizonAction(a({ statut: 'En attente' }), NOW), 'attente', '5S: horizon en attente');
+  const liste = [
+    a({ id: 'act:1' }),
+    a({ id: 'act:2', mission: '', label: 'Appeler la Région' }),
+    a({ id: 'act:3', due: D(2026, 9, 1), label: 'Envoyer la note' }),
+    a({ id: 'int:4', source: 'interaction', due: null, dateEchange: D(2026, 5, 1), label: 'Envoyer le dossier' }),
+    a({ id: 'act:5', label: 'Budget 2027' }),
+    a({ id: 'act:6', label: 'relancer thales' }),
+    a({ id: 'act:7', done: true })
+  ];
+  const d = e.diagnostic5S(liste, NOW, { revue: '2026-12-05' });
+  const ax = Object.fromEntries(d.axes.map(x => [x.cle, x]));
+  eq(d.ouvertes, 6, '5S: six actions ouvertes');
+  eq(ax.trier.ids.sort(), ['act:3', 'int:4'], '5S trier: retard > 30 j et vieille suite');
+  eq(ax.ranger.ids.sort(), ['act:2', 'int:4'], '5S ranger: sans mission, suite brute');
+  eq(ax.nettoyer.ids.sort(), ['act:1', 'act:3', 'act:6'], '5S nettoyer: retard et doublons (act:1 et act:6)');
+  eq(ax.standardiser.ids, ['act:5'], '5S standardiser: sans verbe');
+  eq(ax.maintenir.score, 100, '5S maintenir: revue de moins de 7 j');
+  eq(e.diagnostic5S(liste, NOW, {}).axes[4].score, 0, '5S maintenir: jamais faite');
+  const mat = e.matriceMissionHorizon(liste, ['Formation', 'Recherche partenariale'], NOW);
+  eq(mat.lignes.map(l => l.mission), ['Formation', 'Recherche partenariale', 'Sans mission'], '5S matrice: missions puis sans mission');
+  eq(mat.lignes[0].cellules.retard, 1, '5S matrice: un retard en Formation');
+  const ch = e.chargeJours(liste, NOW, 7);
+  eq(ch[0].nombre, 1, '5S charge: le retard compte aujourd’hui');
+  eq(ch[3].nombre, 4, '5S charge: quatre actions dans 3 jours');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);
