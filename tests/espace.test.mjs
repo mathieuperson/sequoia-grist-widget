@@ -278,5 +278,37 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(!!pos['sm:2>p:1'] && !!pos['m:Recherche partenariale|hors>p:3'], true, 'carte: une position par feuille, clé branche>feuille');
 }
 
+// ---- Analyse du métier ----
+{
+  const now = Date.UTC(2026, 11, 10);
+  const j = (y, m, d) => Date.UTC(y, m, d) / 1000;
+  const a = e.analyseMetier({
+    missions: ['Recherche partenariale', 'Formation'],
+    sousMissions: [{ id: 2, nom: 'CIFRE', mission: 'Recherche partenariale' }, { id: 4, nom: 'Chaires', mission: 'Recherche partenariale' }],
+    projets: [
+      { id: 1, mission: 'Recherche partenariale', sousMissionId: 2, stage: 'Montage', montant: 200000, actif: true, partnerIds: [10] },
+      { id: 3, mission: 'Recherche partenariale', sousMissionId: 2, stage: 'Concrétisé', montant: 0, actif: false, concretise: true, partnerIds: [11] },
+      { id: 5, mission: 'Recherche partenariale', stage: 'Idée', montant: 0, actif: true, partnerIds: [12] }],
+    actions: [
+      { mission: '', projectIds: [1], due: j(2026, 11, 1) },
+      { mission: 'Recherche partenariale', sousMissionId: 4, due: j(2026, 11, 20) },
+      { mission: 'Recherche partenariale', sousMissionId: 4, done: true }],
+    echanges: [
+      { date: j(2026, 11, 5), sousMissionId: 2, partnerIds: [13] },
+      { date: j(2026, 6, 5), projectIds: [5] },
+      { date: j(2025, 0, 5), sousMissionId: 2 }]
+  }, now);
+  const L = (id) => a.find(l => l.id === id);
+  eq(a.map(l => l.id), ['m:Recherche partenariale', 'sm:2', 'sm:4', 'm:Recherche partenariale|hors', 'm:Formation', 'total'], 'analyse: mission, ses sous-missions, hors sous-mission, puis total');
+  eq([L('sm:2').projets, L('sm:2').montant, L('sm:2').clos, L('sm:2').conversion], [1, 200000, 1, 1], 'analyse: portefeuille actif, clos et conversion');
+  eq([L('sm:2').actions, L('sm:2').retards], [1, 1], 'analyse: une action prend la sous-mission de son projet ; retard compté');
+  eq([L('sm:4').actions, L('sm:4').retards], [1, 0], 'analyse: actions faites ignorées');
+  eq([L('sm:2').echanges90, L('sm:2').recence, L('sm:2').serie[11]], [1, 5, 1], 'analyse: activité 90 j, récence en jours, mois courant');
+  eq(L('m:Recherche partenariale|hors').serie[6], 1, 'analyse: un échange prend la sous-mission (ici aucune) de son projet ; série sur 12 mois');
+  eq(L('sm:2').partenaires, 2, 'analyse: partenaires distincts des projets actifs et des échanges');
+  eq([L('m:Recherche partenariale').projets, L('m:Recherche partenariale').actions, L('total').projets], [2, 2, 2], 'analyse: la mission et le total cumulent');
+  eq(L('m:Recherche partenariale').etapes, { 'Montage': 1, 'Idée': 1 }, 'analyse: répartition par étape cumulée');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

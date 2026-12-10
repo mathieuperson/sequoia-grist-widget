@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261210c">
+<link rel="stylesheet" href="./common.css?v=20261210e">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261210c"></script>
-<script src="./pilotage.js?v=20261210c"></script>
-<script src="./espace.js?v=20261210c"></script>
-<script src="./finance.js?v=20261210c"></script>
-<script src="./carte.js?v=20261210c"></script>
-<script src="./cifre.js?v=20261210c"></script>
+<script src="./common.js?v=20261210e"></script>
+<script src="./pilotage.js?v=20261210e"></script>
+<script src="./espace.js?v=20261210e"></script>
+<script src="./finance.js?v=20261210e"></script>
+<script src="./carte.js?v=20261210e"></script>
+<script src="./cifre.js?v=20261210e"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -315,26 +315,9 @@ button { font: inherit; color: inherit; }
 .es-graph .nd circle { stroke: #fff; stroke-width: 2; }
 .es-graph .nd text { font-size: 10.5px; fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .es-graph .nd:hover circle { stroke: var(--es-ink); }
-.kg-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
 .kg-carte { padding: 6px; }
-.kg-soleil { max-width: 640px; margin: 0 auto; }
-.kg-onto { max-width: 980px; margin: 0 auto; }
-.kg-svg { width: 100%; height: auto; display: block; }
-.kg-orbite { fill: none; stroke: #eef2f0; stroke-dasharray: 3 5; }
-.kg-e { fill: none; stroke: #cbd5d0; stroke-width: 1.2; }
-.kg-n { cursor: pointer; }
-.kg-n > circle:not(.kg-halo), .kg-n > rect, .kg-n > path, .kg-n > polygon { stroke: #fff; stroke-width: 2; transition: transform .15s; }
-.kg-n:hover > circle:not(.kg-halo), .kg-n:hover > rect, .kg-n:hover > path, .kg-n:hover > polygon { stroke: var(--text); }
-.kg-halo { fill: none; stroke: var(--sequoia-green); stroke-width: 3; stroke-dasharray: 4 3; }
-.kg-t { font-size: 11px; fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .kg-t.fort { font-size: 13px; font-weight: 700; } .kg-t.sm { font-size: 12px; font-weight: 600; } .kg-t.racine { font-size: 14px; font-weight: 700; }
-.kg-note { padding: 0 12px 8px; font-size: 12px; }
-.kg-arc { cursor: pointer; } .kg-arc path { stroke: #fff; stroke-width: 1.5; } .kg-arc:hover path { opacity: .82; }
-.kg-arc-t { font-size: 11px; fill: #fff; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: 2px; }
 .kg-centre { fill: #fff; font-size: 13px; font-weight: 700; pointer-events: none; } .kg-centre.petit { font-size: 10.5px; font-weight: 400; }
-.kg-o-e { fill: none; stroke: #94a3b8; stroke-width: 1.4; }
-.kg-o-l { font-size: 10.5px; fill: var(--text-muted); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
-.kg-o-c { fill: #fff; font-size: 14px; font-weight: 700; } .kg-o-k { fill: rgba(255,255,255,.85); font-size: 10.5px; }
 .kg-panneau { position: sticky; top: 8px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 24px); overflow: auto; }
 .kg-panneau h3 { margin: 0; font-size: 17px; }
 /* Carte des missions : un arbre (tronc, missions, sous-missions, projets) qu'on parcourt en plongeant. */
@@ -364,6 +347,34 @@ button { font: inherit; color: inherit; }
 .cm-aide { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
 .cm-fil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
 .cm-fiche { gap: 12px; }
+.cm-boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Analyse du métier */
+.an-constats h3 { margin: 0 0 6px; font-size: 15px; }
+.an-constats ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
+.an-carte { padding: 0; overflow: hidden; }
+.an-defile { overflow-x: auto; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.an-table th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--text-muted); padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--bg); position: sticky; top: 0; }
+.an-table th button { all: unset; cursor: pointer; }
+.an-table th button:hover { color: var(--text); }
+.an-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+.an-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.an-table tr.an-mission td { background: #f8faf9; font-weight: 700; }
+.an-table tr.an-sm td:first-child { padding-left: 26px; box-shadow: inset 3px 0 0 var(--c); }
+.an-table tr.an-total td { font-weight: 700; border-top: 2px solid var(--text); background: #f8faf9; }
+.an-table .an-nom { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.an-table .an-nom:hover { text-decoration: underline; }
+.an-table .an-nom i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.an-etapes { display: flex; height: 10px; border-radius: 5px; overflow: hidden; min-width: 24px; max-width: 180px; }
+.an-etapes i { display: block; height: 100%; }
+.an-spark { width: 72px; height: 22px; display: block; margin-left: auto; }
+.an-vide { color: #b8c0bb; }
+.an-alerte { color: var(--danger); font-weight: 700; }
+.an-tiede { color: #b45309; }
+.an-pied { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; flex-wrap: wrap; }
+.cm-pt { width: 9px; height: 9px; border-radius: 50%; border: 2.5px solid; flex: none; margin: 0 6px 0 2px; }
+.cm-svg .cm-plus { font-size: 12px; font-weight: 600; cursor: pointer; }
+.cm-svg .cm-plus:hover { text-decoration: underline; }
 /* Sur la carte, la fiche se pose par-dessus (comme dans la maquette) : dans le
    cadre étroit de Grist, une colonne de droite passerait sous la carte, hors de vue. */
 .cm-pose { position: relative; }
@@ -391,20 +402,10 @@ button { font: inherit; color: inherit; }
 .cm-ech span { color: var(--text-muted); }
 .cm-ech button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
 .cm-ech button:hover { text-decoration: underline; }
-.kg-classe { align-self: flex-start; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: .05em; }
-.kg-boutons { display: flex; flex-wrap: wrap; gap: 6px; }
 .kg-ajout { font: inherit; font-size: 13px; border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; }
-.kg-voisins { display: flex; flex-direction: column; gap: 1px; }
-.kg-v { display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: var(--text); }
-.kg-v:hover { background: var(--sequoia-green-light); }
-.kg-v i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .kg-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
-.kg-chemin { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 13px; }
 .kg-fil { border: 0; background: none; font: inherit; color: var(--sequoia-green); cursor: pointer; padding: 2px 4px; border-radius: 5px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kg-fil.on { color: var(--text); font-weight: 700; } .kg-sep { color: var(--text-muted); }
-.kg-legende .kg-l-carre { border-radius: 2px; } .kg-legende .kg-l-losange { border-radius: 1px; transform: rotate(45deg) scale(.85); }
-.kg-legende .kg-l-tri { width: 0 !important; height: 0 !important; border-radius: 0 !important; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid #64748b; background: none !important; }
-.kg-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 @media (max-width: 1100px) { .kg-layout { grid-template-columns: minmax(0, 1fr); } .kg-panneau { position: static; max-height: none; } }
 .es-graph-legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); padding: 0 16px 12px; flex-wrap: wrap; }
 .es-graph-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
@@ -1068,9 +1069,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   let D = null; // modèle normalisé
   const ui = {
     vue: new URLSearchParams(location.search).get('vue') || 'dashboard',
-    // Métier : focus = nœud au centre du graphe ; chemin = les précédents (fil d'Ariane) ;
-    // classes = ce qui se déplie au-delà des missions et projets ; zoom = mission du soleil.
-    metier: { mode: 'carte', focus: 'moi', chemin: [], classes: ['action'], clos: false, poids: 'projets', zoom: '',
+    // Métier : la carte (focus = élément où rattacher une tâche) et l'analyse (tri du tableau).
+    metier: { mode: 'carte', focus: 'moi', clos: false, analyse: { tri: '', desc: true },
       // La carte des missions : mission plongée, élément ouvert, étapes retenues, cadrage (déplacement, zoom).
       carte: { mission: '', sel: '', etapes: [], vp: {} } },
     // dispositifs / partenairesF / equipes : filtres à choix multiples du kanban (repris du Pilotage).
@@ -2896,6 +2896,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const today = inputValueToGristDate(new Date().toISOString().slice(0, 10));
     const r = cle === 'structures' ? null : related[cle];
     const liste = (col, ids) => { if (col && ids && ids.length) d[col] = colValue(r, col, ids); };
+    // La sous-mission (et sa mission) suit le contexte : un projet la transmet
+    // à ses échanges et actions ; une colonne de la carte, à ce qu'on y crée.
+    const smCtx = contexte.sm ? (D.sousMissions || []).find(x => x.id === contexte.sm)
+      : contexte.projet ? (D.sousMissions || []).find(x => x.id === (D.pById.get(contexte.projet) || {}).sousMissionId) : null;
+    if (r && smCtx) {
+      if (r.cols.SousMission) d[r.cols.SousMission] = colValue(r, r.cols.SousMission, [smCtx.id]);
+      if (r.cols.Mission && cle !== 'interactions') d[r.cols.Mission] = smCtx.mission;
+    }
     if (cle === 'interactions') {
       if (r.cols.Date) d[r.cols.Date] = today;
       if (contexte.structure) liste(r.cols.Partenaires, [contexte.structure]);
@@ -4277,7 +4285,6 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // Missions → projets → ce qui les fait vivre (partenaires, échanges,
   // actions), en graphe radial navigable, en soleil, ou en schéma.
   const KG_STYLE = { echange: '#0ea5e9', contact: '#64748b', dispositif: '#8b5cf6' };
-  const KG_FILTRES = [['action', 'Actions'], ['structure', 'Partenaires & équipes'], ['echange', 'Échanges'], ['contact', 'Contacts'], ['dispositif', 'Dispositifs']];
   let KG = null;
   function grapheMetier() {
     const m = modelePilotage();
@@ -4306,234 +4313,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (n.classe === 'action') return n.done ? '#cbd5e1' : HZ_COUL[E.horizonAction(n.ref.vue, new Date())];
     return KG_STYLE[n.classe] || '#94a3b8';
   }
-  function kgRayon(n) {
-    if (n.classe === 'moi') return 24;
-    if (n.classe === 'mission') return 17;
-    if (n.classe === 'sousmission') return 11;
-    if (n.classe === 'projet') return 7 + (n.ref.montant > 0 ? Math.min(7, Math.max(0, Math.log10(n.ref.montant) - 3) * 3) : 0);
-    if (n.classe === 'structure') return 6;
-    return 5.5;
-  }
-  function kgForme(n, x, y, r, fill) {
-    const f = ' fill="' + H(fill) + '"';
-    if (n.classe === 'action') return '<rect x="' + (x - r) + '" y="' + (y - r) + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="2"' + f + '/>';
-    if (n.classe === 'echange') return '<path d="M' + x + ' ' + (y - r - 1) + 'L' + (x + r + 1) + ' ' + y + 'L' + x + ' ' + (y + r + 1) + 'L' + (x - r - 1) + ' ' + y + 'Z"' + f + '/>';
-    if (n.classe === 'contact') return '<path d="M' + x + ' ' + (y - r - 1) + 'L' + (x + r + 1) + ' ' + (y + r) + 'L' + (x - r - 1) + ' ' + (y + r) + 'Z"' + f + '/>';
-    if (n.classe === 'dispositif') {
-      const pts = [0, 1, 2, 3, 4, 5].map(i => (x + (r + 1) * Math.cos(Math.PI / 3 * i)).toFixed(1) + ',' + (y + (r + 1) * Math.sin(Math.PI / 3 * i)).toFixed(1)).join(' ');
-      return '<polygon points="' + pts + '"' + f + '/>';
-    }
-    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"' + f + '/>';
-  }
   const kgGarder = (n) => (n.classe !== 'projet' || ui.metier.clos || actif(n.ref)) && (n.classe !== 'action' || !n.done);
-
-  function svgGrapheMetier(g) {
-    const f = ui.metier;
-    const W = 1000, Hh = 900, cx = 500, cy = 450;
-    const arbre = E.arbreMetier(g, f.focus, { classes: f.classes, garder: kgGarder, max: 160 });
-    // Quatre cercles (avec les sous-missions) : un peu plus de place entre eux.
-    const R = Math.max(1, ...arbre.profondeur.values()) >= 4 ? 290 : 250;
-    const pos = E.dispositionRadiale(arbre, cx, cy, R);
-    const ids = Object.keys(pos);
-    const montrerTout = ids.length <= 70;
-    const aretes = [];
-    arbre.enfants.forEach((enf, id) => enf.forEach(k => {
-      const a = pos[id], b = pos[k];
-      // Une courbe qui passe près du centre : les branches se lisent comme un arbre.
-      const mx = (a.x + b.x) / 2 + (cx - (a.x + b.x) / 2) * 0.25, my = (a.y + b.y) / 2 + (cy - (a.y + b.y) / 2) * 0.25;
-      aretes.push('<path class="kg-e" d="M' + a.x + ' ' + a.y + 'Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + b.x + ' ' + b.y + '"/>');
-    }));
-    const prof = Math.max(1, ...arbre.profondeur.values());
-    const cercles = [];
-    const orbites = new Set(Object.values(pos).map(p => Math.round(Math.hypot(p.x - cx, p.y - cy))).filter(r => r > 0));
-    orbites.forEach(r => cercles.push('<circle class="kg-orbite" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>'));
-    const noeuds = ids.map(id => {
-      const n = g.nodes.get(id), p = pos[id], r = kgRayon(n);
-      const lbl = String(n.label || '');
-      const voir = p.depth <= 1 || n.classe === 'sousmission' || montrerTout || (p.depth === 2 && ids.length <= 120);
-      // Racine : sous le point. Missions : vers l'extérieur, du côté où elles
-      // sont (à gauche on écrit vers la gauche), pour ne pas se chevaucher.
-      const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
-      const ancre = Math.abs(cos) < 0.35 ? 'middle' : cos > 0 ? 'start' : 'end';
-      const droite = Math.cos(p.angle) >= 0;
-      // Racine et missions : libellé centré sous le point, à l'écart des branches.
-      // Les feuilles du dernier cercle : libellé dans l'axe du rayon, vers
-      // l'extérieur (la lecture d'un arbre radial), retourné à gauche.
-      const feuille = p.depth >= 2 && !(arbre.enfants.get(id) || []).length;
-      const deg = p.angle * 180 / Math.PI;
-      const gauche = cos < 0;
-      const texte = feuille
-        ? '<text class="kg-t" transform="translate(' + p.x + ' ' + p.y + ') rotate(' + (gauche ? deg + 180 : deg).toFixed(1) + ')" x="' + (gauche ? -r - 4 : r + 4) + '" y="3.5" text-anchor="' + (gauche ? 'end' : 'start') + '">' +
-          H(lbl.length > 32 ? lbl.slice(0, 31) + '…' : lbl) + '</text>'
-        : p.depth === 0
-        ? '<text class="kg-t racine" x="' + p.x + '" y="' + (p.y + r + 16) + '" text-anchor="middle">' + H(lbl) + '</text>'
-        : p.depth === 1 && n.classe === 'mission'
-        // Missions : sur deux lignes, centrées sous le point.
-        ? '<text class="kg-t fort" x="' + p.x + '" y="' + (p.y + r + 13) + '" text-anchor="middle">' + deuxLignes(lbl, 16).map((l, i) =>
-            '<tspan x="' + p.x + '" dy="' + (i ? 13 : 0) + '">' + H(l) + '</tspan>').join('') + '</text>'
-        // Sous-missions : leurs projets partent vers l'extérieur ; sur les côtés
-        // du cercle, le libellé passe au-dessus du point pour ne pas les couvrir.
-        : n.classe === 'sousmission' && Math.abs(sin) < 0.6
-        ? '<text class="kg-t sm" x="' + p.x + '" y="' + (p.y - r - 5).toFixed(1) + '" text-anchor="middle">' + H(lbl.length > 26 ? lbl.slice(0, 25) + '…' : lbl) + '</text>'
-        : voir ? '<text class="kg-t' + (n.classe === 'mission' ? ' fort' : n.classe === 'sousmission' ? ' sm' : '') + '" x="' + (p.x + (droite ? r + 4 : -r - 4)).toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + (droite ? 'start' : 'end') + '">' +
-          H(lbl.length > 30 ? lbl.slice(0, 29) + '…' : lbl) + '</text>' : '';
-      const degre = (g.adj.get(id) || new Set()).size;
-      return '<g class="kg-n' + (id === f.focus ? ' focus' : '') + '" data-kg="' + H(id) + '" tabindex="0"><title>' + H((KG_CLASSES_LIB[n.classe] || '') + ' · ' + lbl + ' · ' + degre + ' lien(s)') + '</title>' +
-        (id === f.focus ? '<circle class="kg-halo" cx="' + p.x + '" cy="' + p.y + '" r="' + (r + 7) + '"/>' : '') + kgForme(n, p.x, p.y, r, kgCouleur(n)) + texte + '</g>';
-    }).join('');
-    return '<svg class="kg-svg" viewBox="0 0 ' + W + ' ' + Hh + '">' + cercles.join('') + aretes.join('') + noeuds + '</svg>' +
-      (arbre.masques ? '<div class="es-muted kg-note">' + arbre.masques + ' éléments non affichés : recentrez sur un nœud pour les voir.</div>' : '');
-  }
-  function deuxLignes(t, n) {
-    const mots = String(t).split(/\s+/);
-    const l1 = [];
-    while (mots.length && (l1.join(' ') + ' ' + mots[0]).trim().length <= n) l1.push(mots.shift());
-    if (!l1.length) l1.push(mots.shift());
-    const reste = mots.join(' ');
-    return reste ? [l1.join(' '), reste.length > n + 4 ? reste.slice(0, n + 3) + '…' : reste] : [l1.join(' ')];
-  }
-  const KG_CLASSES_LIB = Object.fromEntries(E.KG_CLASSES.map(c => [c.cle, c.label]));
-
-  // Le soleil : missions, puis sous-missions, puis projets, puis actions ouvertes.
-  function svgSoleil(g) {
-    const f = ui.metier;
-    const cx = 380, cy = 380;
-    const R = [[60, 128], [131, 196], [199, 296], [299, 344]];
-    const missions = Array.from(g.adj.get('moi')).filter(id => !f.zoom || id === f.zoom).map(id => g.nodes.get(id));
-    const poids = (p) => (f.poids === 'montant' ? Math.max(p.ref.montant || 0, 1) : f.poids === 'actions'
-      ? 0.3 + Array.from(g.adj.get(p.id)).filter(k => kgClasse(k) === 'action' && kgGarder(g.nodes.get(k))).length : 1);
-    const voisinsDe = (id, classe) => Array.from(g.adj.get(id)).map(k => g.nodes.get(k)).filter(n => n.classe === classe && kgGarder(n));
-    // Ce qui pend sous un nœud (mission ou sous-mission) : ses projets, puis ses actions sans projet.
-    const enfantsDe = (id) => {
-      const enfants = voisinsDe(id, 'projet').sort((x, y) => poids(y) - poids(x))
-        .map(p => ({ n: p, w: poids(p), actions: voisinsDe(p.id, 'action') }));
-      const directes = voisinsDe(id, 'action');
-      if (directes.length) enfants.push({ n: null, w: f.poids === 'montant' ? 1 : 0.3 + directes.length * (f.poids === 'actions' ? 1 : 0.3), actions: directes });
-      return enfants;
-    };
-    const struct = missions.map(m => {
-      const groupes = voisinsDe(m.id, 'sousmission').map(sm => ({ sm, enfants: enfantsDe(sm.id) }));
-      const directs = enfantsDe(m.id);
-      if (directs.length) groupes.push({ sm: null, enfants: directs });
-      // Une sous-mission vide garde une part visible : le métier se lit aussi dans ses cases vides.
-      groupes.forEach(x => { x.w = x.enfants.reduce((t, e) => t + e.w, 0) || 0.4; });
-      return { m, groupes, w: groupes.reduce((t, x) => t + x.w, 0) || 0.5 };
-    });
-    const total = struct.reduce((t, x) => t + x.w, 0) || 1;
-    const arc = (r0, r1, a0, a1) => {
-      if (a1 - a0 >= 2 * Math.PI - 1e-6) a1 = a0 + 2 * Math.PI - 1e-4;
-      const p = (r, a) => (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
-      const l = a1 - a0 > Math.PI ? 1 : 0;
-      return 'M' + p(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 ' + l + ' 1 ' + p(r1, a1) + 'L' + p(r0, a1) + 'A' + r0 + ' ' + r0 + ' 0 ' + l + ' 0 ' + p(r0, a0) + 'Z';
-    };
-    const etiquette = (r, a0, a1, txt, min) => {
-      if ((a1 - a0) * r < (min || 40)) return '';
-      const a = (a0 + a1) / 2, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
-      const max = Math.max(4, Math.floor((a1 - a0) * r / 7));
-      return '<text class="kg-arc-t" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' + H(txt.length > max ? txt.slice(0, max - 1) + '…' : txt) + '</text>';
-    };
-    let a = -Math.PI / 2;
-    const parts = [];
-    const nbProjets = (s) => s.groupes.reduce((t, x) => t + x.enfants.filter(e => e.n).length, 0);
-    struct.forEach(s => {
-      const a0 = a, a1 = a + 2 * Math.PI * s.w / total;
-      parts.push('<g class="kg-arc" data-kg="' + H(s.m.id) + '"><title>' + H(s.m.label + ' · ' + nbProjets(s) + ' projet(s)') + '</title><path d="' + arc(R[0][0], R[0][1], a0, a1) + '" fill="' + H(couleurMission(s.m.label)) + '"/>' +
-        etiquette((R[0][0] + R[0][1]) / 2, a0, a1, s.m.label, 50) + '</g>');
-      let b = a0;
-      s.groupes.forEach(gr => {
-        const b0 = b, b1 = b + (a1 - a0) * gr.w / s.w;
-        if (gr.sm) parts.push('<g class="kg-arc" data-kg="' + H(gr.sm.id) + '"><title>' + H(gr.sm.label + ' · ' + gr.enfants.filter(e => e.n).length + ' projet(s)') + '</title>' +
-          '<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="' + H(couleurMission(s.m.label)) + '" fill-opacity=".55"/>' + etiquette((R[1][0] + R[1][1]) / 2, b0, b1, gr.sm.label, 34) + '</g>');
-        else parts.push('<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="#f1f5f9"><title>Sans sous-mission</title></path>');
-        let c = b0;
-        gr.enfants.forEach(e => {
-          const c0 = c, c1 = c + (b1 - b0) * e.w / gr.w;
-          if (e.n) parts.push('<g class="kg-arc" data-kg="' + H(e.n.id) + '"><title>' + H(e.n.label + (e.n.ref.stage ? ' · ' + e.n.ref.stage : '') + (e.n.ref.montant ? ' · ' + formatMontantCompact(e.n.ref.montant) : '')) + '</title>' +
-            '<path d="' + arc(R[2][0], R[2][1], c0, c1) + '" fill="' + H(stageColor(e.n.ref.stage)) + '"/>' + etiquette((R[2][0] + R[2][1]) / 2, c0, c1, e.n.label, 34) + '</g>');
-          else parts.push('<path d="' + arc(R[2][0], R[2][1], c0, c1) + '" fill="#f1f5f9"><title>Actions sans projet</title></path>');
-          const k = e.actions.length;
-          e.actions.forEach((ac, i) => {
-            const d0 = c0 + (c1 - c0) * i / k, d1 = c0 + (c1 - c0) * (i + 1) / k;
-            parts.push('<g class="kg-arc" data-kg="' + H(ac.id) + '"><title>' + H(ac.label) + '</title><path d="' + arc(R[3][0], R[3][1], d0, d1) + '" fill="' + H(kgCouleur(ac)) + '"/></g>');
-          });
-          c = c1;
-        });
-        b = b1;
-      });
-      a = a1;
-    });
-    const centre = f.zoom ? g.nodes.get(f.zoom).label : 'Mon métier';
-    return '<svg class="kg-svg kg-soleil" viewBox="0 0 760 760">' + parts.join('') +
-      '<g class="kg-arc" data-kg-dezoom><circle cx="' + cx + '" cy="' + cy + '" r="56" fill="#144a2b"/><text class="kg-centre" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">' + H(centre.length > 18 ? centre.slice(0, 17) + '…' : centre) + '</text>' +
-      '<text class="kg-centre petit" x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle">' + (f.zoom ? '↺ tout voir' : struct.reduce((t, s) => t + nbProjets(s), 0) + ' projets') + '</text></g></svg>';
-  }
-
-  // Le schéma de l'ontologie : les classes, leurs liens, et combien il y en a.
-  function svgOntologie(g) {
-    const P = { moi: [450, 50], mission: [450, 150], sousmission: [450, 250], projet: [450, 360], dispositif: [770, 250], structure: [150, 420], contact: [150, 230], echange: [450, 560], action: [760, 470] };
-    // Courbures choisies à la main pour que les liens ne se croisent pas sur les libellés.
-    const COURBE = { releveDe: 190, actionSousMission: -70, echangeSousMission: -210, actionMission: -150, implique: 0, mobilise: 45, participant: 120, membreDe: 0, avec: -20, issueDe: 20, actionAvec: -60 };
-    const compte = {};
-    g.nodes.forEach(n => { compte[n.classe] = (compte[n.classe] || 0) + 1; });
-    const parRel = {};
-    g.triples.forEach(t => { parRel[t[1]] = (parRel[t[1]] || 0) + 1; });
-    const couleur = { moi: '#144a2b', mission: '#1f6b3f', sousmission: '#4cae8c', projet: '#f59e0b', dispositif: '#8b5cf6', structure: '#2563eb', contact: '#64748b', echange: '#0ea5e9', action: '#dc2626' };
-    const doubles = {};
-    const liens = E.KG_RELATIONS.map(r => {
-      const [x1, y1] = P[r.de], [x2, y2] = P[r.vers];
-      const cle = [r.de, r.vers].sort().join('-');
-      const k = doubles[cle] = (doubles[cle] || 0) + 1;
-      const courbe = COURBE[r.cle] !== undefined ? COURBE[r.cle] : (k - 1) * 40;
-      const mx = (x1 + x2) / 2 + (y2 - y1) / Math.hypot(x2 - x1, y2 - y1) * courbe, my = (y1 + y2) / 2 - (x2 - x1) / Math.hypot(x2 - x1, y2 - y1) * courbe;
-      return '<path class="kg-o-e" d="M' + x1 + ' ' + y1 + 'Q' + mx + ' ' + my + ' ' + x2 + ' ' + y2 + '"/>' +
-        '<text class="kg-o-l" x="' + ((x1 + 2 * mx + x2) / 4).toFixed(0) + '" y="' + ((y1 + 2 * my + y2) / 4 - 4).toFixed(0) + '" text-anchor="middle">' + H(r.label) + (parRel[r.cle] ? ' · ' + parRel[r.cle] : '') + '</text>';
-    }).join('');
-    const classes = E.KG_CLASSES.map(c => {
-      const [x, y] = P[c.cle];
-      return '<g class="kg-o-n"><rect x="' + (x - 70) + '" y="' + (y - 24) + '" width="140" height="48" rx="12" fill="' + couleur[c.cle] + '"/>' +
-        '<text x="' + x + '" y="' + (y - 3) + '" text-anchor="middle" class="kg-o-c">' + H(c.cle === 'moi' ? 'Mon métier' : c.pluriel) + '</text>' +
-        '<text x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" class="kg-o-k">' + (c.cle === 'moi' ? 'chargé de partenariats' : (compte[c.cle] || 0) + ' dans le CRM') + '</text></g>';
-    }).join('');
-    return '<svg class="kg-svg kg-onto" viewBox="0 0 920 610">' +
-      liens + classes + '</svg>';
-  }
-
-  // Le panneau du nœud sélectionné : ce qu'il est, ses voisins, et ajouter une tâche.
-  function panneauMetier(g) {
-    const f = ui.metier;
-    const n = g.nodes.get(f.focus) || g.nodes.get('moi');
-    const voisins = Array.from(g.adj.get(n.id) || []).map(k => g.nodes.get(k)).filter(kgGarder);
-    const parClasse = E.KG_CLASSES.map(c => ({ c, l: voisins.filter(v => v.classe === c.cle).sort((x, y) => String(x.label).localeCompare(String(y.label), 'fr')) })).filter(x => x.l.length);
-    const faits = [];
-    if (n.classe === 'projet') {
-      const p = n.ref;
-      faits.push(badgeEtape(p.stage), badgeMission(p.mission), p.type ? '<span class="es-badge">' + H(p.type) + '</span>' : '', p.montant ? '<span class="es-badge">' + H(formatMontantCompact(p.montant)) + '</span>' : '');
-    } else if (n.classe === 'mission' || n.classe === 'sousmission') {
-      // Une mission compte aussi ce qui passe par ses sous-missions.
-      const sms = n.classe === 'mission' ? voisins.filter(v => v.classe === 'sousmission') : [];
-      const sousVoisins = sms.flatMap(sm => Array.from(g.adj.get(sm.id)).map(k => g.nodes.get(k)).filter(kgGarder));
-      const tous = voisins.concat(sousVoisins);
-      const projets = tous.filter(v => v.classe === 'projet');
-      if (n.classe === 'sousmission') faits.push(badgeMission(n.mission));
-      else if (sms.length) faits.push('<span class="es-badge">' + sms.length + ' sous-mission(s)</span>');
-      const montant = projets.reduce((t, p) => t + (p.ref.montant || 0), 0);
-      const actions = projets.reduce((t, p) => t + Array.from(g.adj.get(p.id)).filter(k => kgClasse(k) === 'action' && kgGarder(g.nodes.get(k))).length, 0) + tous.filter(v => v.classe === 'action').length;
-      faits.push('<span class="es-badge">' + projets.length + ' projet(s)</span>', montant ? '<span class="es-badge">' + H(formatMontantCompact(montant)) + '</span>' : '', '<span class="es-badge">' + actions + ' action(s) ouverte(s)</span>');
-    } else if (n.classe === 'action' && n.ref.vue.due) faits.push('<span class="es-badge">' + H(libelleEcheance(n.ref.vue.due, new Date())) + '</span>');
-    else if (n.classe === 'echange' && n.date) faits.push('<span class="es-badge">' + H(formatDate(n.date)) + '</span>');
-    const ouvrir = n.classe === 'projet' ? 'projet:' + n.ref.id : n.classe === 'structure' ? 'structure:' + n.ref.id : n.classe === 'contact' ? 'contact:' + n.ref.id : n.classe === 'echange' ? 'echange:' + n.ref.id : '';
-    const boutons = (ouvrir ? '<button type="button" class="es-btn" data-open="' + H(ouvrir) + '">Ouvrir la fiche</button>' : '') +
-      (n.classe === 'action' && n.ref.vue.source === 'table' ? '<button type="button" class="es-btn" data-edit="actions:' + n.ref.vue.rowId + '">Ouvrir l’action</button>' : '') +
-      (n.classe === 'mission' ? '<button type="button" class="es-btn" data-kg-todo="' + H(n.label) + '">Voir ses actions</button>' : '') +
-      (n.id !== 'moi' ? '<button type="button" class="es-btn" data-kg="moi">↺ Mon métier</button>' : '');
-    const ajout = ['mission', 'sousmission', 'projet', 'structure'].includes(n.classe) && related.actions.tableId
-      ? '<div class="td-sec">Rattacher une tâche</div><input type="text" class="kg-ajout" data-kg-ajout placeholder="« Relancer le consortium vendredi ~30min » puis Entrée">' : '';
-    return '<aside class="kg-panneau"><span class="kg-classe" style="background:' + H(kgCouleur(n)) + '">' + H(KG_CLASSES_LIB[n.classe] || '') + '</span>' +
-      '<h3>' + H(n.label) + '</h3><div class="es-pills">' + faits.filter(Boolean).join('') + '</div><div class="kg-boutons">' + boutons + '</div>' + ajout +
-      parClasse.map(x => '<div class="td-sec">' + H(x.c.pluriel) + ' <span class="es-muted">' + x.l.length + '</span></div><div class="kg-voisins">' +
-        x.l.slice(0, 40).map(v => '<button type="button" class="kg-v" data-kg="' + H(v.id) + '"><i style="background:' + H(kgCouleur(v)) + '"></i>' + H(v.label) + '</button>').join('') +
-        (x.l.length > 40 ? '<span class="es-muted">+ ' + (x.l.length - 40) + '</span>' : '') + '</div>').join('') + '</aside>';
-  }
 
   // ---- Carte des missions ----
   // La vue d'ensemble : le tronc (« Mon métier »), les missions, leurs
@@ -4624,7 +4404,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const LC = 260, X0 = 40, YP = 118, Y0 = 180, PAS = 60;
     const nb = Math.max(m.branches.length, 1);
     const W = Math.max(1000, X0 + nb * LC + 20);
-    const Hh = Math.max(480, Y0 + Math.max(0, ...m.branches.map(b => b.feuilles.length)) * PAS + 40);
+    const Hh = Math.max(480, Y0 + Math.max(1, ...m.branches.map(b => b.feuilles.length)) * PAS + 40);
     const out = [];
     const mx = X0 + 14, my = 46;
     m.branches.forEach((b, j) => {
@@ -4634,6 +4414,11 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       out.push('<g class="cm-pastille" ' + attrB + '><rect x="' + px + '" y="' + (YP - 14) + '" width="' + pw.toFixed(0) + '" height="28" rx="14" stroke="' + H(col) + '"' + (b.id ? '' : ' stroke-dasharray="3 3"') + '/>' +
         '<text x="' + (px + pw / 2).toFixed(1) + '" y="' + (YP + 4) + '" text-anchor="middle" style="fill:' + H(col) + '">' + H(coupe(b.label, 28)) + '</text></g>');
       if (!b.feuilles.length) out.push('<text class="cm-t s" x="' + (px + 14) + '" y="' + (Y0 + 4) + '">Rien pour l’instant</text>');
+      // Ajouter au bout de la colonne : un projet ou un échange, déjà rangés dans la sous-mission.
+      const yPlus = Y0 + Math.max(b.feuilles.length, 1) * PAS - 10;
+      const ctxB = b.id ? ' data-ctx="sm:' + b.id.split(':')[1] + '"' : '';
+      out.push('<text class="cm-t cm-plus" x="' + (px + 6) + '" y="' + yPlus + '" data-new="opportunites"' + ctxB + ' style="fill:' + H(col) + '">+ Projet</text>' +
+        '<text class="cm-t cm-plus" x="' + (px + 74) + '" y="' + yPlus + '" data-new="interactions"' + ctxB + ' style="fill:' + H(col) + '">+ Échange</text>');
       b.feuilles.forEach((id, i) => {
         const n = g.nodes.get(id), y = Y0 + i * PAS, dx = px + 16;
         out.push('<path class="cm-lien" stroke="' + H(col) + '" stroke-width="1.2" d="M' + (px + 10) + ' ' + (YP + 14) + ' C' + (px + 10) + ' ' + (y - 8) + ' ' + (px + 10) + ' ' + y + ' ' + (dx - 6) + ' ' + y + '"/>');
@@ -4696,7 +4481,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const barre = related.opportunites.cols.Statut ? '<div class="cm-barre">' + etapes.map((e, i) =>
       '<button type="button" class="' + (e === p.stage ? 'on' : '') + '" data-cm-etape-projet="' + H(e) + '" title="Passer à « ' + H(e) + ' »"><i style="' + (i <= rang ? 'background:' + H(stageColor(p.stage)) : '') + '"></i><span>' + H(e) + '</span></button>').join('') + '</div>' : badgeEtape(p.stage);
     const acts = Array.from(g.adj.get(n.id)).map(k => g.nodes.get(k)).filter(x => x.classe === 'action');
-    const vues = modelePilotage().actions.filter(a => (a.projectIds || []).includes(p.id) || acts.some(x => x.ref.id === a.id));
+    const vues = modelePilotage().actions.filter(a => a.projectId === p.id || acts.some(x => x.ref.id === a.id));
     const ordre = vues.slice().sort((a, b) => (a.done - b.done) || ((a.due || 9e12) - (b.due || 9e12)));
     const faites = vues.filter(a => a.done).length;
     const ligneAct = (a) => '<div class="cm-act' + (a.done ? ' fait' : '') + '"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
@@ -4711,16 +4496,60 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="es-muted" style="font-size:13px">Échéance : <b>' + H(p.echeance ? jourCourt(p.echeance) : '—') + '</b>' + (p.echeance ? ' · ' + H(libelleEcheance(p.echeance, now)) : '') + (p.montant ? ' · ' + H(formatMontantCompact(p.montant)) : '') + '</div>' +
       '<h4><span>Actions</span><span>' + faites + ' / ' + vues.length + '</span></h4><div>' + (ordre.map(ligneAct).join('') || '<span class="es-muted">Aucune action.</span>') + '</div>' +
       '<input type="text" class="kg-ajout" data-kg-ajout placeholder="+ Ajouter une action, puis Entrée">' +
+      (related.interactions.tableId ? '<h4><span>Point d’étape</span></h4><input type="text" class="kg-ajout" data-cm-point="' + p.id + '" placeholder="Ce qui a bougé, puis Entrée (devient un échange daté du jour)">' : '') +
       (lies.length ? '<h4><span>Reliée à</span></h4><div class="cm-lies">' + lies.map(([l, c]) => '<span>' + H(l) + '</span><div>' + c + '</div>').join('') + '</div>' : '') +
       '<h4><span>Derniers échanges</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.map(e => '<span>' + H(jourCourt(e.date)) + '</span><button type="button" data-open="echange:' + e.id + '">' + H(coupe(e.objet || e.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange relié.</span>') +
-      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Ouvrir la fiche complète</button></aside>';
+      '<div class="cm-boutons"><button type="button" class="es-btn primary" data-new="interactions" data-ctx="projet:' + p.id + '">+ Échange</button>' +
+      '<button type="button" class="es-btn" data-new="actions" data-ctx="projet:' + p.id + '">+ Action détaillée</button>' +
+      '<button type="button" class="es-btn" data-edit="opportunites:' + p.id + '">✎ Modifier</button>' +
+      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Fiche complète</button></div></aside>';
+  }
+  // La fiche d'une sous-mission (ou d'une mission) : ses projets, ses actions
+  // ouvertes, ses derniers échanges, et de quoi y ajouter un projet, une
+  // action ou un échange.
+  function ficheGroupe(g, n) {
+    const now = new Date();
+    const sms = n.classe === 'mission' ? Array.from(g.adj.get(n.id)).filter(k => kgClasse(k) === 'sousmission') : [n.id];
+    const smIds = new Set(sms.map(k => Number(k.split(':')[1])));
+    const mission = n.classe === 'mission' ? n.label : n.mission;
+    const dans = (x) => (x.sousMissionId && smIds.has(x.sousMissionId)) || (n.classe === 'mission' && !x.sousMissionId && x.mission === mission);
+    const projets = D.projets.filter(p => dans(p) && (ui.metier.clos || actif(p))).sort((a, b) => stageRank(a.stage) - stageRank(b.stage));
+    const pIds = new Set(projets.map(p => p.id));
+    const actions = modelePilotage().actions.filter(a => !a.done && (() => {
+      if (a.projectId && pIds.has(a.projectId)) return true;
+      const node = g.nodes.get('a:' + a.id);
+      return !!node && Array.from(g.adj.get(node.id)).some(k => k === n.id || sms.includes(k));
+    })()).sort((a, b) => (a.due || 9e12) - (b.due || 9e12));
+    const ech = D.echanges.filter(e => dans(e) || (e.projectIds || []).some(id => pIds.has(id))).slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+    const ctx = n.classe === 'sousmission' ? ' data-ctx="sm:' + n.ref.id + '"' : '';
+    const ligneAct = (a) => '<div class="cm-act"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '" aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<span class="lib" data-todo="' + H(a.id) + '">' + H(a.label) + '</span><span class="due' + (urgenceOf(a.due, now) === 'retard' ? ' retard' : '') + '">' + H(a.due ? jourCourt(a.due) : '') + '</span></div>';
+    return '<aside class="kg-panneau cm-fiche"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cm-sur"><i style="background:' + H(couleurMission(mission)) + '"></i>' + H(n.classe === 'mission' ? 'Mission' : mission) + '</span>' +
+      '<button type="button" class="es-btn icon" data-cm-fermer aria-label="Fermer">×</button></div><h3>' + H(n.label) + '</h3>' +
+      '<div class="cm-boutons"><button type="button" class="es-btn primary" data-new="opportunites"' + ctx + '>+ Projet</button><button type="button" class="es-btn" data-new="interactions"' + ctx + '>+ Échange</button><button type="button" class="es-btn" data-new="actions"' + ctx + '>+ Action détaillée</button></div>' +
+      '<h4><span>Projets</span><span>' + projets.length + '</span></h4><div>' + (projets.map(p => '<div class="cm-act"><i class="cm-pt" style="border-color:' + H(stageColor(p.stage)) + '"></i><span class="lib" data-kg="p:' + p.id + '"><b>' + H(libellePartenaires(p, 30) || p.title) + '</b>' + (libellePartenaires(p, 30) ? ' · ' + H(coupe(p.title, 40)) : '') + '</span><span class="due">' + H(p.stage || '') + '</span></div>').join('') || '<span class="es-muted">Aucun projet.</span>') + '</div>' +
+      '<h4><span>Actions ouvertes</span><span>' + actions.length + '</span></h4><div>' + (actions.slice(0, 12).map(ligneAct).join('') || '<span class="es-muted">Aucune action ouverte.</span>') + '</div>' +
+      '<input type="text" class="kg-ajout" data-kg-ajout placeholder="+ Ajouter une action, puis Entrée">' +
+      '<h4><span>Derniers échanges</span><span>' + ech.length + '</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.slice(0, 8).map(e => '<span>' + H(jourCourt(e.date)) + '</span><button type="button" data-open="echange:' + e.id + '">' + H(coupe(e.objet || e.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange.</span>') +
+      '</aside>';
+  }
+  // Un point d'étape noté sur la carte devient un échange daté du jour, relié
+  // au projet, à ses partenaires et à sa sous-mission.
+  async function noterPointEtape(pid, texte) {
+    const it = related.interactions;
+    if (!it.tableId) return;
+    const fl = defautsCreation('interactions', { projet: pid });
+    if (it.cols.Objet) fl[it.cols.Objet] = texte;
+    if (it.cols.Type) fl[it.cols.Type] = 'Autre';
+    try { await addRecord(it.tableId, fl); await apresEcriture('Point d’étape noté ✓'); }
+    catch (err) { console.error(err); toast('Ajout impossible', true); }
   }
   function corpsCarte(g) {
     const c = ui.metier.carte;
     if (c.mission && !g.nodes.has(c.mission)) c.mission = '';
     if (c.sel && !g.nodes.has(c.sel)) c.sel = '';
     const sel = c.sel && g.nodes.get(c.sel);
-    const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : panneauMetier(g);
+    const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : (sel.classe === 'sousmission' || sel.classe === 'mission') ? ficheGroupe(g, sel) : '';
     const svg = c.mission ? svgCarteMission(g, c.mission) : svgCarteEnsemble(g);
     return '<div class="es-card kg-carte cm-pose' + (panneau ? ' ouvert' : '') + '">' + svg + filtreEtapes(g) +
       '<div class="cm-aide">' + (c.mission ? 'Clic : ouvrir · Échap : fermer, puis remonter · Glisser, molette : se déplacer' : 'Clic sur une mission : plonger · Glisser, molette : se déplacer') + '</div>' + panneau + '</div>';
@@ -4731,41 +4560,131 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (n.classe === 'mission') { c.sel = c.mission === id ? id : ''; c.mission = id; }
     else if (n.classe === 'sousmission') { c.mission = 'm:' + n.mission; c.sel = id; }
     else if (n.classe === 'projet') { if (!c.mission) c.mission = 'm:' + (n.ref.mission || E.SANS_MISSION); c.sel = id; }
-    else { recentrer(id); return; }
+    else return;
     ui.metier.focus = c.sel || id;
     render();
   }
 
-  function vueMetier() {
-    const f = ui.metier;
-    const g = grapheMetier();
-    if (!g.nodes.has(f.focus)) f.focus = 'moi';
-    const seg = '<div class="es-seg">' + [['carte', 'Carte'], ['graphe', 'Graphe'], ['soleil', 'Soleil'], ['ontologie', 'Ontologie']].map(([k, l]) =>
-      '<button type="button" class="' + (f.mode === k ? 'on' : '') + '" data-set="metier.mode" data-val="' + k + '">' + l + '</button>').join('') + '</div>';
-    const fil = f.chemin.concat([f.focus]).filter((x, i, t) => t.indexOf(x) === i).slice(-5).map(id =>
-      '<button type="button" class="kg-fil' + (id === f.focus ? ' on' : '') + '" data-kg="' + H(id) + '">' + H((g.nodes.get(id) || {}).label || '') + '</button>').join('<span class="kg-sep">›</span>');
-    const filtres = f.mode === 'ontologie' ? '' : f.mode === 'carte' ? '<div class="kg-filtres"><button type="button" class="td-tchip' + (f.clos ? ' on' : '') + '" data-toggle="metier.clos">Projets clos</button></div>' : '<div class="kg-filtres">' +
-      (f.mode === 'graphe' ? KG_FILTRES.map(([k, l]) => '<button type="button" class="td-tchip' + (f.classes.includes(k) ? ' on' : '') + '" data-kg-classe="' + k + '">' + H(l) + '</button>').join('') : '') +
-      (f.mode === 'soleil' ? '<span class="es-muted">Taille des projets :</span>' + [['projets', 'à égalité'], ['actions', 'actions ouvertes'], ['montant', 'montant']].map(([k, l]) =>
-        '<button type="button" class="td-tchip' + (f.poids === k ? ' on' : '') + '" data-set="metier.poids" data-val="' + k + '">' + l + '</button>').join('') : '') +
-      '<button type="button" class="td-tchip' + (f.clos ? ' on' : '') + '" data-toggle="metier.clos">Projets clos</button></div>';
-    const legende = '<div class="es-graph-legend kg-legende"><span><i style="background:#1f6b3f"></i>Mission</span>' + ((D.sousMissions || []).length ? '<span><i style="background:#4cae8c"></i>Sous-mission (couleur de sa mission)</span>' : '') + '<span><i style="background:#f59e0b"></i>Projet (couleur d’étape, taille = montant)</span>' +
-      '<span><i style="background:#2563eb"></i>Structure</span><span><i class="kg-l-carre" style="background:#dc2626"></i>Action (couleur d’horizon)</span>' +
-      '<span><i class="kg-l-losange" style="background:#0ea5e9"></i>Échange</span><span><i class="kg-l-tri"></i>Contact</span></div>';
-    const export_ = '<div class="kg-export"><button type="button" class="es-btn" data-kg-export="tsv">Exporter les triplets (TSV)</button>' +
-      '<button type="button" class="es-btn" data-kg-export="jsonld">Exporter en JSON-LD</button><span class="es-muted">' + g.nodes.size + ' nœuds · ' + g.triples.length + ' liens</span></div>';
-    const corps = f.mode === 'carte' ? corpsCarte(g) : f.mode === 'ontologie'
-      ? '<div class="es-card kg-carte">' + svgOntologie(g) + '</div>' + export_
-      : '<div class="kg-layout"><div class="es-card kg-carte">' + (f.mode === 'soleil' ? svgSoleil(g) : svgGrapheMetier(g)) + legende + '</div>' + panneauMetier(g) + '</div>';
-    return '<div class="es-inner es-inner-td"><div class="es-toolbar"><h2 style="margin:0">Métier</h2>' + seg + (f.mode === 'graphe' ? '<div class="kg-chemin">' + fil + '</div>' : f.mode === 'carte' ? filCarte(g) : '') + '</div>' + filtres + corps + '</div>';
+  // ---- Analyse : le métier en chiffres ----
+  // Un tableau mission × sous-mission, pour voir où va l'énergie et où ça
+  // coince : portefeuille actif et sa répartition par étape, montant, charge
+  // (actions ouvertes, retards), activité (échanges 90 j, 12 derniers mois,
+  // jours depuis le dernier échange), diversité des partenaires, conversion.
+  const AN_COLS = [
+    ['projets', 'Projets actifs', 'n'], ['etapes', 'Répartition par étape', ''], ['montant', 'Montant actif', 'eur'],
+    ['actions', 'Actions ouvertes', 'n'], ['retards', 'En retard', 'n'], ['echanges90', 'Échanges 90 j', 'n'],
+    ['serie', '12 derniers mois', ''], ['recence', 'Dernier échange', 'j'], ['partenaires', 'Partenaires', 'n'], ['conversion', 'Conversion', '%']
+  ];
+  function donneesAnalyse() {
+    const m = modelePilotage();
+    const smDeAction = (a) => {
+      if (a.source === 'table') return (D.aById.get(a.rowId) || {}).sousMissionId || null;
+      return (D.eById.get(a.rowId) || {}).sousMissionId || null;
+    };
+    return E.analyseMetier({
+      missions: missionChoices, sousMissions: D.sousMissions || [],
+      projets: D.projets.map(p => ({ id: p.id, mission: p.mission, sousMissionId: p.sousMissionId, stage: p.stage, montant: p.montant, actif: actif(p),
+        concretise: isStageIn(p.stage, 'termine') || /concr/i.test(p.stage || ''), partnerIds: p.partnerIds })),
+      actions: m.actions.map(a => ({ done: a.done, due: a.due, mission: a.mission, sousMissionId: smDeAction(a), projectIds: a.projectId ? [a.projectId] : [] })),
+      echanges: D.echanges.map(e => ({ date: e.date, mission: e.mission, sousMissionId: e.sousMissionId, projectIds: e.projectIds, partnerIds: e.partenairesDirects || e.partnerIds }))
+    }, Date.now());
+  }
+  function vueAnalyse() {
+    const a = ui.metier.analyse;
+    let lignes = donneesAnalyse();
+    const total = lignes.pop();
+    // Tri : les missions entre elles, les sous-missions à l'intérieur de leur mission.
+    if (a.tri && a.tri !== 'etapes' && a.tri !== 'serie') {
+      const v = (l) => { const x = l[a.tri]; return x === null || x === undefined ? -Infinity : x; };
+      const cmp = (x, y) => (a.desc ? v(y) - v(x) : v(x) - v(y));
+      const groupes = [];
+      lignes.forEach(l => { if (l.niveau === 'mission') groupes.push({ m: l, e: [] }); else groupes[groupes.length - 1].e.push(l); });
+      lignes = groupes.sort((x, y) => cmp(x.m, y.m)).flatMap(gr => [gr.m].concat(gr.e.sort(cmp)));
+    }
+    const maxProj = Math.max(1, ...lignes.filter(l => l.niveau !== 'mission').map(l => l.projets));
+    const maxSerie = Math.max(1, ...lignes.filter(l => l.niveau !== 'mission').flatMap(l => l.serie));
+    const barreEtapes = (l) => {
+      const n = Object.values(l.etapes).reduce((t, x) => t + x, 0);
+      if (!n) return '<span class="an-vide">—</span>';
+      const ordre = D.etapes.concat(Object.keys(l.etapes).filter(e => !D.etapes.includes(e)));
+      return '<div class="an-etapes" style="width:' + Math.max(12, Math.round(100 * l.projets / (l.niveau === 'mission' ? Math.max(l.projets, 1) : maxProj))) + '%">' +
+        ordre.filter(e => l.etapes[e]).map(e => '<i style="flex:' + l.etapes[e] + ';background:' + H(stageColor(e)) + '" title="' + H(e + ' : ' + l.etapes[e]) + '"></i>').join('') + '</div>';
+    };
+    const sparkline = (serie, mx) => '<svg class="an-spark" viewBox="0 0 72 22">' + serie.map((v, i) =>
+      '<rect x="' + (i * 6) + '" y="' + (22 - (v ? Math.max(2, 20 * v / mx) : 1)).toFixed(1) + '" width="4.5" height="' + (v ? Math.max(2, 20 * v / mx) : 1).toFixed(1) + '" fill="' + (v ? 'var(--sequoia-green)' : '#dfe5e1') + '"><title>' + v + '</title></rect>').join('') + '</svg>';
+    const fmt = (l, k, typ) => {
+      if (k === 'etapes') return barreEtapes(l);
+      if (k === 'serie') return sparkline(l.serie, l.niveau === 'mission' || l.niveau === 'total' ? Math.max(1, ...l.serie) : maxSerie);
+      const v = l[k];
+      if (v === null || v === undefined) return '<span class="an-vide">—</span>';
+      if (typ === 'eur') return v ? H(formatMontantCompact(v)) : '<span class="an-vide">0</span>';
+      if (typ === '%') return Math.round(v * 100) + ' %';
+      if (typ === 'j') return '<span class="' + (v > 60 ? 'an-alerte' : v > 30 ? 'an-tiede' : '') + '">' + v + ' j</span>';
+      if (k === 'retards' && v) return '<span class="an-alerte">' + v + '</span>';
+      return v ? String(v) : '<span class="an-vide">0</span>';
+    };
+    const tete = '<tr><th>Mission / sous-mission</th>' + AN_COLS.map(([k, lib, typ]) => {
+      const triable = k !== 'etapes' && k !== 'serie';
+      return '<th class="' + (typ ? 'num' : '') + '">' + (triable ? '<button type="button" data-an-tri="' + k + '">' + H(lib) + (a.tri === k ? (a.desc ? ' ↓' : ' ↑') : '') + '</button>' : H(lib)) + '</th>';
+    }).join('') + '</tr>';
+    const ligne = (l) => {
+      const col = couleurMission(l.mission);
+      const nom = l.niveau === 'total' ? 'Total'
+        : '<button type="button" class="an-nom" data-kg="' + H(l.niveau === 'mission' ? l.id : l.id.startsWith('sm:') ? l.id : 'm:' + l.mission) + '">' +
+          (l.niveau === 'mission' ? '<i style="background:' + H(col) + '"></i>' : '') + H(l.label) + '</button>';
+      return '<tr class="an-' + l.niveau + '"' + (l.niveau === 'sm' ? ' style="--c:' + H(col) + '"' : '') + '><td>' + nom + '</td>' +
+        AN_COLS.map(([k, , typ]) => '<td class="' + (typ ? 'num' : '') + '">' + fmt(l, k, typ) + '</td>').join('') + '</tr>';
+    };
+    // Ce qui saute aux yeux : quelques constats calculés, pas des chiffres de plus.
+    // « Hors sous-mission » ne dit rien seul : on le nomme par sa mission.
+    const sms = lignes.filter(l => l.niveau === 'sm').map(l => l.label === E.HORS_SOUS_MISSION ? Object.assign({}, l, { label: l.mission + ' (hors sous-mission)' }) : l);
+    const constats = [];
+    const charge = sms.filter(l => l.actions).sort((x, y) => y.actions - x.actions)[0];
+    if (charge && total.actions) constats.push('<b>' + H(charge.label) + '</b> porte ' + Math.round(100 * charge.actions / total.actions) + ' % des actions ouvertes (' + charge.actions + ').');
+    const froides = sms.filter(l => l.projets && (l.recence === null || l.recence > 60));
+    if (froides.length) constats.push('Sans échange depuis plus de 60 jours malgré des projets actifs : ' + froides.map(l => '<b>' + H(l.label) + '</b>').join(', ') + '.');
+    const vides = sms.filter(l => !l.projets && !l.actions && !l.echanges90 && !l.label.endsWith('(hors sous-mission)'));
+    if (vides.length) constats.push('Aucune activité (projet, action, échange 90 j) : ' + vides.map(l => H(l.label)).join(', ') + '.');
+    if (total.retards) constats.push(total.retards + ' action' + (total.retards > 1 ? 's' : '') + ' en retard sur ' + total.actions + ' ouvertes (' + Math.round(100 * total.retards / Math.max(total.actions, 1)) + ' %).');
+    const kpi = (lib, val, sous) => '<div class="es-card es-kpi"><div class="lbl">' + H(lib) + '</div><div class="val">' + val + '</div><div class="sub">' + H(sous || '') + '</div></div>';
+    const kpis = '<div class="es-kpis">' + kpi('Projets actifs', String(total.projets), total.clos + ' clos · conversion ' + (total.conversion === null ? '—' : Math.round(total.conversion * 100) + ' %')) +
+      kpi('Montant actif', H(formatMontantCompact(total.montant)), '') + kpi('Actions ouvertes', String(total.actions), total.retards + ' en retard') +
+      kpi('Échanges 90 j', String(total.echanges90), total.serie.reduce((t, v) => t + v, 0) + ' sur 12 mois') + kpi('Partenaires', String(total.partenaires), 'projets actifs et échanges') + '</div>';
+    return kpis + (constats.length ? '<div class="es-card an-constats"><h3>À retenir</h3><ul>' + constats.map(c => '<li>' + c + '</li>').join('') + '</ul></div>' : '') +
+      '<div class="es-card an-carte"><div class="an-defile"><table class="an-table"><thead>' + tete + '</thead><tbody>' + lignes.map(ligne).join('') + ligne(total) + '</tbody></table></div>' +
+      '<div class="an-pied"><span class="es-muted">Une action ou un échange sans sous-mission prend celle de son projet. Clic sur une ligne : la voir sur la carte.</span>' +
+      '<button type="button" class="es-btn" data-an-export>Exporter (CSV)</button></div></div>';
+  }
+  function exporterAnalyse() {
+    const lignes = donneesAnalyse();
+    const mois = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 11 + i); return d.toISOString().slice(0, 7); });
+    const tete = ['Niveau', 'Mission', 'Sous-mission', 'Projets actifs', 'Projets clos', 'Conversion', 'Montant actif', 'Actions ouvertes', 'En retard', 'Échanges 90 j', 'Jours depuis dernier échange', 'Partenaires']
+      .concat(D.etapes.map(e => 'Étape : ' + e)).concat(mois.map(m => 'Échanges ' + m));
+    const q = (v) => { const t = v === null || v === undefined ? '' : String(v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const corps = lignes.map(l => [l.niveau, l.niveau === 'total' ? '' : l.mission, l.niveau === 'sm' ? l.label : '', l.projets, l.clos, l.conversion === null ? '' : l.conversion.toFixed(2).replace('.', ','),
+      l.montant, l.actions, l.retards, l.echanges90, l.recence, l.partenaires].concat(D.etapes.map(e => l.etapes[e] || 0)).concat(l.serie));
+    const texte = '﻿' + [tete].concat(corps).map(r => r.map(q).join(';')).join('\n');
+    try {
+      const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
+      const el = document.createElement('a'); el.href = url; el.download = 'metier-analyse.csv'; document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (err) { console.error(err); }
+    // Le bac à sable de Grist peut bloquer le téléchargement : le presse-papiers en secours.
+    if (navigator.clipboard) navigator.clipboard.writeText(texte).then(() => toast('metier-analyse.csv téléchargé et copié'), () => toast('metier-analyse.csv téléchargé'));
+    else toast('metier-analyse.csv téléchargé');
   }
 
-  function recentrer(id) {
+  function vueMetier() {
     const f = ui.metier;
-    if (!id || id === f.focus) return;
-    f.chemin = f.chemin.filter(x => x !== id).concat([f.focus]).slice(-8);
-    f.focus = id;
-    render();
+    // 5S : la carte pour naviguer et agir, l'analyse pour mesurer.
+    if (f.mode !== 'carte' && f.mode !== 'analyse') f.mode = 'carte';
+    const g = grapheMetier();
+    if (!g.nodes.has(f.focus)) f.focus = 'moi';
+    const seg = '<div class="es-seg">' + [['carte', 'Carte'], ['analyse', 'Analyse']].map(([k, l]) =>
+      '<button type="button" class="' + (f.mode === k ? 'on' : '') + '" data-set="metier.mode" data-val="' + k + '">' + l + '</button>').join('') + '</div>';
+    const filtres = '<div class="kg-filtres"><button type="button" class="td-tchip' + (f.clos ? ' on' : '') + '" data-toggle="metier.clos">Projets clos</button></div>';
+    const corps = f.mode === 'analyse' ? vueAnalyse() : filtres + corpsCarte(g);
+    return '<div class="es-inner es-inner-td"><div class="es-toolbar"><h2 style="margin:0">Métier</h2>' + seg + (f.mode === 'carte' ? filCarte(g) : '') + '</div>' + corps + '</div>';
   }
 
   async function ajouterTacheMetier(texte) {
@@ -4793,20 +4712,6 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (ac.cols.Contacts && moi()) fl[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
     try { await addRecord(ac.tableId, fl); await apresEcriture('Tâche rattachée à « ' + n.label + ' » ✓'); }
     catch (err) { console.error(err); toast('Ajout impossible', true); }
-  }
-
-  function exporterMetier(format) {
-    const g = grapheMetier();
-    const texte = format === 'jsonld' ? E.exporterJsonLd(g) : E.exporterTriplets(g);
-    const nom = 'metier-sequoia.' + (format === 'jsonld' ? 'jsonld' : 'tsv');
-    try {
-      const url = URL.createObjectURL(new Blob([texte], { type: format === 'jsonld' ? 'application/ld+json' : 'text/tab-separated-values' }));
-      const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (err) { console.error(err); }
-    // Le bac à sable de Grist peut bloquer le téléchargement : le presse-papiers en secours.
-    if (navigator.clipboard) navigator.clipboard.writeText(texte).then(() => toast(nom + ' téléchargé et copié dans le presse-papiers'), () => toast(nom + ' téléchargé'));
-    else toast(nom + ' téléchargé');
   }
 
   function vueCifre() {
@@ -5683,20 +5588,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       const kg = t.closest('[data-kg]');
       if (kg) {
         const id = kg.dataset.kg;
-        if (ui.metier.mode === 'carte') { choisirCarte(id); return; }
-        if (ui.metier.mode === 'soleil') {
-          if (id.startsWith('m:')) ui.metier.zoom = ui.metier.zoom === id ? '' : id;
-          ui.metier.focus = id; render(); return;
-        }
-        recentrer(id); return;
+        // Depuis l'analyse, une ligne mène à sa place sur la carte.
+        if (ui.metier.mode === 'analyse') ui.metier.mode = 'carte';
+        choisirCarte(id); return;
       }
-      if (t.closest('[data-kg-dezoom]')) { ui.metier.zoom = ''; ui.metier.focus = 'moi'; render(); return; }
-      const cl = t.closest('[data-kg-classe]');
-      if (cl) { const k = cl.dataset.kgClasse; ui.metier.classes = ui.metier.classes.includes(k) ? ui.metier.classes.filter(x => x !== k) : ui.metier.classes.concat([k]); render(); return; }
-      const ex = t.closest('[data-kg-export]');
-      if (ex) { exporterMetier(ex.dataset.kgExport); return; }
-      const todo = t.closest('[data-kg-todo]');
-      if (todo) { ui.vue = 'actions'; Object.assign(ui.actions, { mode: 'liste', vueTd: 'mission:' + todo.dataset.kgTodo, missions: [], selection: [], horizon: '', type: '' }); render(); return; }
+      const tri = t.closest('[data-an-tri]');
+      if (tri) { const a = ui.metier.analyse; a.desc = a.tri === tri.dataset.anTri ? !a.desc : true; a.tri = tri.dataset.anTri; render(); return; }
+      if (t.closest('[data-an-export]')) { exporterAnalyse(); return; }
     }
     const open = t.closest('[data-open]');
     if (open) { ouvrir(open.dataset.open); return; }
@@ -5711,7 +5609,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.nd[data-open]')) ouvrir(e.target.closest('.nd').dataset.open);
     if (e.key === 'Enter' && e.target.id === 'es-quick') { e.preventDefault(); ajouterRapide(); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-kg-ajout]') && e.target.value.trim()) { e.preventDefault(); ajouterTacheMetier(e.target.value.trim()); return; }
-    if (e.key === 'Enter' && e.target.closest && e.target.closest('.kg-n[data-kg]')) { recentrer(e.target.closest('.kg-n').dataset.kg); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cm-point]') && e.target.value.trim()) { e.preventDefault(); noterPointEtape(Number(e.target.dataset.cmPoint), e.target.value.trim()); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-td-sous-ajout]') && e.target.value.trim()) {
       e.preventDefault(); const texte = e.target.value.trim();
       ecrireSousTachesTd(ui.actions.detail, l => l.concat([{ fait: false, texte }])); return;

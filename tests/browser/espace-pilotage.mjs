@@ -267,42 +267,23 @@ async function test5S(browser) {
 }
 
 async function testMetier(browser) {
-  console.log('\n=== Métier : graphe, soleil, ontologie ===');
+  console.log('\n=== Métier : carte et analyse (5S) ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig(), 'metier');
   ok(await page.locator('svg.cm-svg.ensemble').count() === 1, 'la carte des missions est la vue par défaut');
-  await page.click('[data-set="metier.mode"][data-val="graphe"]');
+  ok(await page.locator('[data-set="metier.mode"]').count() === 2, 'deux modes seulement : Carte et Analyse');
+  await page.click('[data-set="metier.mode"][data-val="analyse"]');
   await page.waitForTimeout(150);
-  const missions = await page.locator('.kg-n[data-kg^="m:"]').count();
-  ok(missions >= 4, 'les missions forment le premier cercle (' + missions + ')');
-  ok(await page.locator('.kg-n[data-kg^="p:"]').count() > 0 && await page.locator('.kg-n[data-kg^="a:"]').count() > 0, 'projets et actions sont dans le graphe');
-  await page.click('.kg-n[data-kg="m:Recherche partenariale"]');
+  ok(await page.locator('.an-table tr.an-mission').count() >= 4, 'une ligne par mission dans l’analyse');
+  ok(await page.locator('.an-table tr.an-total').count() === 1, 'une ligne de total');
+  ok(await page.locator('.an-table .an-spark').count() > 4, 'une série mensuelle par ligne');
+  await page.click('[data-an-tri="projets"]');
+  await page.waitForTimeout(100);
+  const premiere = await page.locator('.an-table tr.an-mission td:nth-child(2)').first().innerText();
+  const toutes = await page.locator('.an-table tr.an-mission td:nth-child(2)').allInnerTexts();
+  ok(Number(premiere) === Math.max(...toutes.map(Number)), 'le tri range les missions par projets actifs');
+  await page.locator('.an-table tr.an-mission .an-nom').first().click();
   await page.waitForTimeout(150);
-  ok(await page.locator('.kg-n.focus[data-kg="m:Recherche partenariale"]').count() === 1, 'un clic recentre le graphe sur la mission');
-  ok((await page.locator('.kg-panneau h3').innerText()) === 'Recherche partenariale', 'le panneau décrit la mission');
-  const projet = await page.locator('.kg-panneau .kg-v[data-kg^="p:"]').first().getAttribute('data-kg');
-  await page.click('.kg-panneau .kg-v[data-kg="' + projet + '"]');
-  await page.waitForTimeout(150);
-  ok(await page.locator('.kg-chemin .kg-fil').count() >= 2, 'le fil d’Ariane garde le chemin');
-  await page.fill('[data-kg-ajout]', 'Relancer le consortium demain');
-  await page.press('[data-kg-ajout]', 'Enter');
-  await page.waitForTimeout(300);
-  const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
-  ok(ajout && ajout[3].Intitule === 'Relancer le consortium' && JSON.stringify(ajout[3].Opportunite) === JSON.stringify(['L', Number(projet.slice(2))]) && ajout[3].Echeance,
-    'une tâche se rattache au projet depuis le graphe (' + JSON.stringify(ajout && ajout[3]) + ')');
-  await page.click('[data-kg-classe="structure"]');
-  await page.click('.kg-fil[data-kg="moi"]');
-  await page.waitForTimeout(150);
-  ok(await page.locator('.kg-n[data-kg^="s:"]').count() > 0, 'le filtre « Partenaires & équipes » les ajoute au graphe');
-  await page.click('[data-set="metier.mode"][data-val="soleil"]');
-  await page.waitForTimeout(150);
-  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').count() >= 4, 'le soleil a un secteur par mission');
-  await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').first().click();
-  await page.waitForTimeout(150);
-  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').count() === 1, 'un clic zoome sur la mission');
-  await page.click('[data-set="metier.mode"][data-val="ontologie"]');
-  await page.waitForTimeout(150);
-  ok(await page.locator('.kg-o-n').count() === 9, 'l’ontologie montre ses neuf classes (sous-missions comprises)');
-  ok(await page.locator('[data-kg-export="jsonld"]').count() === 1, 'l’export JSON-LD est proposé');
+  ok(await page.locator('svg.cm-svg[data-cm-vp^="m:"]').count() === 1, 'une ligne mène à sa mission sur la carte');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
 }
@@ -434,23 +415,19 @@ async function testMissions(browser) {
 async function testSousMissions(browser) {
   console.log('\n=== Métier : sous-missions ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceSousMissionsConfig(), 'metier');
-  await page.click('[data-set="metier.mode"][data-val="graphe"]');
+  await page.click('.cm-svg.ensemble g[data-kg="sm:606"] circle');
   await page.waitForTimeout(150);
-  ok(await page.locator('.kg-n[data-kg^="sm:"]').count() === 6, 'les six sous-missions sont dans le graphe');
-  ok(await page.locator('.kg-n[data-kg="sm:606"] text').count() === 1, 'une sous-mission porte son libellé');
-  await page.click('.kg-n[data-kg="sm:606"]');
-  await page.waitForTimeout(150);
-  ok((await page.locator('.kg-panneau h3').innerText()) === 'Prospection', 'le panneau décrit la sous-mission');
-  ok(await page.locator('.kg-panneau .kg-v[data-kg="a:act:507"]').count() === 1, 'l’action sans projet est rangée sous sa sous-mission');
-  await page.fill('[data-kg-ajout]', 'Contacter la CCI');
-  await page.press('[data-kg-ajout]', 'Enter');
+  ok((await page.locator('.cm-fiche h3').innerText()) === 'Prospection', 'la fiche décrit la sous-mission');
+  ok((await page.locator('.cm-fiche').innerText()).includes('Appeler la Région'), 'l’action sans projet est rangée sous sa sous-mission');
+  await page.fill('.cm-fiche [data-kg-ajout]', 'Contacter la CCI');
+  await page.press('.cm-fiche [data-kg-ajout]', 'Enter');
   await page.waitForTimeout(300);
   const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
   ok(ajout && ajout[3].Sous_mission === 606 && ajout[3].Mission === "Animation de l'écosystème",
     'une tâche ajoutée depuis la sous-mission en reçoit la sous-mission et la mission (' + JSON.stringify(ajout && ajout[3]) + ')');
-  await page.click('[data-set="metier.mode"][data-val="soleil"]');
+  await page.click('[data-set="metier.mode"][data-val="analyse"]');
   await page.waitForTimeout(150);
-  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="sm:"]').count() === 6, 'le soleil a un anneau des sous-missions');
+  ok(await page.locator('.an-table tr.an-sm .an-nom[data-kg^="sm:"]').count() === 6, 'l’analyse a une ligne par sous-mission');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
 }
@@ -469,12 +446,27 @@ async function testCarteMissions(browser) {
   await page.waitForTimeout(150);
   ok(await page.locator('.cm-fiche h3').count() === 1, 'un projet ouvre sa fiche');
   ok(await page.locator('.cm-fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
+  const pid = Number((await page.locator('[data-cm-point]').getAttribute('data-cm-point')));
+  await page.fill('[data-cm-point]', 'Convention reçue');
+  await page.press('[data-cm-point]', 'Enter');
+  await page.waitForTimeout(300);
+  const pe = await dernier(page, 'AddRecord', 'Interactions');
+  ok(pe && pe[3].Objet === 'Convention reçue' && JSON.stringify(pe[3].Opportunite_s_ || pe[3].Opportunites || '').includes(String(pid)) && pe[3].Sous_mission === 601,
+    'un point d’étape devient un échange relié au projet et à sa sous-mission (' + JSON.stringify(pe && pe[3]) + ')');
+  await page.locator('.cm-item[data-kg^="p:"] rect').first().click({ force: true });
+  await page.waitForTimeout(150);
   await page.locator('.cm-fiche .cm-barre button').nth(1).click();
   await page.waitForTimeout(300);
   ok(!!(await dernier(page, 'UpdateRecord', 'Opportunites')), 'un clic sur une étape déplace le projet');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   ok(await page.locator('.cm-fiche').count() === 0, 'Échap ferme la fiche');
+  await page.locator('.cm-pastille[data-kg="sm:601"] rect').click({ force: true });
+  await page.waitForTimeout(150);
+  ok((await page.locator('.cm-fiche h3').innerText()) === 'CIFRE', 'une sous-mission ouvre sa fiche');
+  ok(await page.locator('.cm-fiche [data-new="opportunites"][data-ctx="sm:601"]').count() === 1, 'la fiche de sous-mission propose « + Projet »');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   ok(await page.locator('svg.cm-svg.ensemble').count() === 1, 'Échap remonte à la vue d’ensemble');
