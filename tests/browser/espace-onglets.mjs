@@ -171,7 +171,7 @@ async function testCifreSansTable(browser) {
 async function testAutresOngletsIntacts(browser) {
   console.log('\n=== espace.html : les autres onglets s’affichent toujours ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceCarteCifreConfig(), null);
-  for (const vue of ['dashboard', 'projets', 'partenaires', 'carte', 'contacts', 'actions', 'cifre', 'finance']) {
+  for (const vue of ['dashboard', 'metier', 'projets', 'partenaires', 'carte', 'contacts', 'cifre', 'finance']) {
     await page.click('.es-tab[data-vue="' + vue + '"]');
     await page.waitForTimeout(150);
     ok(await page.locator('.es-tab.on').getAttribute('data-vue') === vue && await page.locator('.es-inner').count() === 1, 'onglet ' + vue);

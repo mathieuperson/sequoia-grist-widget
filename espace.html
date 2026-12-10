@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261210e">
+<link rel="stylesheet" href="./common.css?v=20261210f">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261210e"></script>
-<script src="./pilotage.js?v=20261210e"></script>
-<script src="./espace.js?v=20261210e"></script>
-<script src="./finance.js?v=20261210e"></script>
-<script src="./carte.js?v=20261210e"></script>
-<script src="./cifre.js?v=20261210e"></script>
+<script src="./common.js?v=20261210f"></script>
+<script src="./pilotage.js?v=20261210f"></script>
+<script src="./espace.js?v=20261210f"></script>
+<script src="./finance.js?v=20261210f"></script>
+<script src="./carte.js?v=20261210f"></script>
+<script src="./cifre.js?v=20261210f"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -348,6 +348,50 @@ button { font: inherit; color: inherit; }
 .cm-fil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
 .cm-fiche { gap: 12px; }
 .cm-boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Aujourd'hui */
+.aj-entete { margin: 4px 0 12px; }
+.aj-kicker { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sequoia-green); }
+.aj-entete h1 { margin: 2px 0 4px; font-size: 26px; text-transform: capitalize; }
+.aj-entete p { margin: 0; color: var(--text-muted); }
+.aj-grille { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 12px; }
+.aj-col { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 1000px) { .aj-grille { grid-template-columns: minmax(0, 1fr); } }
+.aj-carte { padding: 14px 16px; }
+.aj-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.aj-tete h2 { margin: 0; font-size: 16px; }
+.aj-tete .es-muted { font-size: 12px; }
+.aj-grp { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); margin: 12px 0 2px; }
+.aj-grp.rouge { color: var(--danger); }
+.aj-act { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); padding: 3px 0; font-size: 13.5px; }
+.aj-act .lib { flex: 1; min-width: 0; cursor: pointer; }
+.aj-act .lib:hover { text-decoration: underline; }
+.aj-act .due { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.aj-act .due.retard { color: var(--danger); font-weight: 600; }
+.aj-past { all: unset; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, white); color: color-mix(in srgb, var(--c) 70%, black); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+button.aj-past { cursor: pointer; }
+.aj-proj { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13.5px; }
+.aj-proj > i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.aj-proj .txt { flex: 1; min-width: 0; }
+.aj-proj .sous { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px; }
+.aj-proj:hover .txt b { text-decoration: underline; }
+.aj-bloque { font-size: 12px; color: var(--danger); }
+.aj-ouvrir { font-size: 12px; white-space: nowrap; }
+.aj-rel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; align-items: center; }
+.aj-rel .es-muted { grid-column: 1; font-size: 12px; }
+.aj-rel .es-btn { grid-row: 1 / span 2; grid-column: 2; }
+.aj-lien { all: unset; cursor: pointer; display: inline-block; margin-top: 10px; font-size: 13px; color: var(--sequoia-green-dark); font-weight: 600; }
+.aj-lien:hover { text-decoration: underline; }
+/* Fiche projet unique, posée sur l'écran */
+#fiche.fp-pose { position: fixed; top: 8px; right: 8px; bottom: 8px; width: min(400px, calc(100vw - 16px)); max-height: none; overflow: auto; box-shadow: 0 12px 36px rgba(20, 40, 30, .22); z-index: 40; }
+#fiche.fp-pose[hidden] { display: none; }
+.fp-part { font-size: 13px; font-weight: 600; color: var(--sequoia-green-dark); }
+.fp-etats { display: flex; flex-wrap: wrap; gap: 4px; }
+.fp-etat { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #eef2f0; color: var(--text-muted); white-space: nowrap; }
+.fp-etat.critique { background: #fde8e7; color: var(--danger); }
+.fp-etat.alerte { background: #fef3c7; color: #92400e; }
+.fp-bloque { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fde8e7; color: #7f1d1d; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.fp-prio { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.cm-act.prochaine .lib b { color: var(--sequoia-green-dark); }
 /* Analyse du métier */
 .an-constats h3 { margin: 0 0 6px; font-size: 15px; }
 .an-constats ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
@@ -927,13 +971,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       <span class="es-status" id="status"></span>
     </div>
     <nav class="es-tabs" id="tabs" aria-label="Vues">
-      <button class="es-tab" data-vue="dashboard" type="button">Tableau de bord</button>
+      <button class="es-tab" data-vue="dashboard" type="button">Aujourd’hui</button>
       <button class="es-tab" data-vue="metier" type="button">Métier</button>
       <button class="es-tab" data-vue="projets" type="button">Projets</button>
       <button class="es-tab" data-vue="partenaires" type="button">Partenaires</button>
       <button class="es-tab" data-vue="carte" type="button">Carte</button>
       <button class="es-tab" data-vue="contacts" type="button">Contacts</button>
-      <button class="es-tab" data-vue="actions" type="button">Actions</button>
       <button class="es-tab" data-vue="cifre" type="button">CIFRE</button>
       <button class="es-tab" data-vue="finance" type="button">Finance</button>
     </nav>
@@ -943,6 +986,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 </div>
 <div class="es-backdrop" id="backdrop"></div>
 <aside class="es-sheet" id="sheet" aria-hidden="true"></aside>
+<aside class="kg-panneau cm-fiche fp-pose" id="fiche" hidden></aside>
 
 <script>
 (function () {
@@ -1070,6 +1114,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   const ui = {
     vue: new URLSearchParams(location.search).get('vue') || 'dashboard',
     // Métier : la carte (focus = élément où rattacher une tâche) et l'analyse (tri du tableau).
+    fiche: null,
+    jour: { prio: false },
     metier: { mode: 'carte', focus: 'moi', clos: false, analyse: { tri: '', desc: true },
       // La carte des missions : mission plongée, élément ouvert, étapes retenues, cadrage (déplacement, zoom).
       carte: { mission: '', sel: '', etapes: [], vp: {} } },
@@ -1205,6 +1251,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       catch (err) { console.error('Structures illisibles', err); }
     }
     D = construire(structures, sousMissions);
+    suivreEtapes();
     await chargerFinance(force);
     await chargerTheses(force);
   }
@@ -1539,7 +1586,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     $('btn-moi').innerHTML = m
       ? avatar(m.name, 'var(--sequoia-green)') + '<span class="es-me">' + H(m.name) + '<small>' + H(m.fonction || 'Cluster SequoIA') + '</small></span>'
       : avatar('?', '#94a3b8') + '<span class="es-me">Qui êtes-vous ?<small>Choisir mon profil</small></span>';
-    document.querySelectorAll('.es-tab').forEach(b => b.classList.toggle('on', b.dataset.vue === ui.vue));
+    // L'onglet Actions vit dans Aujourd'hui : son onglet reste allumé.
+    document.querySelectorAll('.es-tab').forEach(b => b.classList.toggle('on', b.dataset.vue === (ui.vue === 'actions' ? 'dashboard' : ui.vue)));
     const alertes = E.alertesEspace({ projets: D.projets, actions: D.actions }, nowTs(), { vues: alertesVues });
     $('cloche-dot').hidden = !alertes.some(a => !a.vue);
   }
@@ -1644,76 +1692,67 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // ---------------------------------------------------------------------
   // Vue : tableau de bord
   // ---------------------------------------------------------------------
+  // ---- Aujourd'hui ----
+  // L'écran du matin : que faire maintenant ? À faire (retard, aujourd'hui et
+  // demain, 7 jours), ce qui coince (projets bloqués, sans action, froids),
+  // relances. Les autres vues d'actions et le calendrier sont à côté.
+  function segJour(on) {
+    return '<div class="es-seg">' + [['jour', 'Jour', 'dashboard'], ['liste', 'Toutes les actions', 'actions:liste'], ['calendrier', 'Calendrier', 'actions:calendrier']].map(([k, l, a]) =>
+      '<button type="button" class="' + (on === k ? 'on' : '') + '" data-aller="' + a + '">' + l + '</button>').join('') + '</div>';
+  }
   function vueDashboard() {
-    const now = nowTs();
-    const m = moi();
-    const partenaires = D.structures.filter(s => !s.isTeam && !s.isProspect);
+    const now = nowTs(), J = 86400, auj = dayStart();
+    const f = ui.jour;
+    const m = modelePilotage();
+    const prio = (a) => a.priorite === 'Haute' || (a.projectId && prioriteProjet(D.pById.get(a.projectId) || {}) === 'Haute') || a.important;
+    const ouvertes = m.actions.filter(a => !a.done && (!f.prio || prio(a)));
+    const datees = ouvertes.filter(a => a.due && !(normalizeKey(a.statut) === 'enattente'));
+    const retard = datees.filter(a => a.due < auj).sort((a, b) => a.due - b.due);
+    const proches = datees.filter(a => a.due >= auj && a.due < auj + 2 * J).sort((a, b) => a.due - b.due);
+    const semaine = datees.filter(a => a.due >= auj + 2 * J && a.due < auj + 8 * J).sort((a, b) => a.due - b.due);
+    const sansDate = ouvertes.filter(a => !a.due).length;
     const actifs = D.projets.filter(actif);
-    const actifsPart = new Set(actifs.flatMap(p => p.partnerIds));
+    const coince = actifs.map(p => ({ p, e: etatProjet(p) })).filter(x => x.e.urgence > 0 && (!f.prio || prioriteProjet(x.p) === 'Haute'))
+      .sort((a, b) => b.e.urgence - a.e.urgence || (b.e.joursSansEchange || 0) - (a.e.joursSansEchange || 0));
+    const bloques = coince.filter(x => x.e.flags.bloque).length;
+    // Relances : partenaires (externes) d'un projet actif, sans échange depuis 30 jours.
+    const derPart = new Map();
+    D.echanges.forEach(e => (e.partenairesDirects || e.partnerIds || []).forEach(id => { if (e.date && e.date <= now && (!derPart.has(id) || e.date > derPart.get(id))) derPart.set(id, e.date); }));
+    const relances = Array.from(new Set(actifs.flatMap(p => p.partnerIds))).map(id => D.sById.get(id)).filter(Boolean)
+      .map(st => ({ st, j: derPart.has(st.id) ? Math.floor((now - derPart.get(st.id)) / J) : null, projets: actifs.filter(p => p.partnerIds.includes(st.id)) }))
+      .filter(x => x.j === null || x.j > 30).sort((a, b) => (b.j === null ? 9999 : b.j) - (a.j === null ? 9999 : a.j));
 
-    const hero = '<section class="es-hero"><span class="es-blob b1"></span><span class="es-blob b2"></span><span class="es-blob b3"></span>' +
-      '<div class="es-hero-body"><div><div class="es-hero-kicker">Partenariats &amp; Innovation</div>' +
-      '<h1>Cluster SequoIA</h1><p>' + (m ? 'Bonjour ' + H(m.name.split(' ')[0]) + ' — ' : '') +
-      H(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</p></div>' +
-      '<div class="es-hero-stats"><div><b>' + actifs.length + '</b><span>projets actifs</span></div>' +
-      '<div><b>' + H(formatMontantCompact(sumMontants(actifs)) || '0 €') + '</b><span>engagés ou en montage</span></div>' +
-      '<div><b>' + actifsPart.size + '</b><span>partenaires impliqués</span></div>' +
-      '<div><b>' + partenaires.length + '</b><span>partenaires au total</span></div></div></div></section>';
-
-    // Les sept indicateurs du Pilotage, chacun avec sa jauge et son total.
-    const kpis = kpisPilotage();
-
-    // Projets par étape, avec le montant cumulé de chaque étape (le pipeline du Pilotage).
-    const parEtape = D.etapes.map(st => { const l = D.projets.filter(p => p.stage === st); return { st, n: l.length, montant: sumMontants(l) }; }).filter(x => x.n);
-    const maxE = Math.max(1, ...parEtape.map(x => x.n));
-    const etapesHtml = parEtape.length ? parEtape.map(x =>
-      '<div class="es-hbar wide"><span class="nom" title="' + H(x.st) + '">' + H(x.st) + '</span><div class="track"><div class="fill" style="width:' +
-      (x.n / maxE * 100).toFixed(1) + '%;background:' + stageColor(x.st) + '"></div></div><span class="n">' + x.n + ' · ' + H(formatMontantOrDash(x.montant)) + '</span></div>').join('')
-      : '<div class="es-empty">Aucun projet.</div>';
-
-    // Top partenaires
-    const top = E.topPartenaires(D.projets, D.echanges, 6).filter(t => D.sById.has(t.id));
-    const couleurs = ['#1f6b3f', '#4fa5d8', '#8c62b3', '#4cae8c', '#f59e0b', '#94a3b8'];
-    const parts = top.map((t, i) => ({ label: nomS(t.id), value: t.projets + t.echanges, color: couleurs[i % couleurs.length], id: t.id }));
-    const topHtml = parts.length ? '<div class="es-donut-wrap">' + donut(parts) + '<div class="es-legend" style="flex:1;min-width:0">' +
-      parts.map((p, i) => '<button type="button" data-open="structure:' + p.id + '"><i style="background:' + p.color + '"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-        H(p.label) + '</span><span class="n">' + top[i].projets + ' p · ' + top[i].echanges + ' é</span></button>').join('') + '</div></div>'
-      : '<div class="es-empty">Pas encore de partenaire engagé.</div>';
-
-    const charts = '<div class="es-grid-3">' +
-      '<div class="es-card es-chart"><div class="es-card-head"><h3>Échanges par mois</h3><span class="aside">12 derniers mois</span></div><div class="es-card-body">' +
-        barresMensuelles(E.serieMensuelle(D.echanges.map(e => e.date), now, 12)) + '</div></div>' +
-      '<div class="es-card"><div class="es-card-head"><h3>Projets par étape</h3></div><div class="es-card-body">' + etapesHtml + '</div></div>' +
-      '<div class="es-card"><div class="es-card-head"><h3>Partenaires les plus engagés</h3><span class="aside">projets · échanges</span></div><div class="es-card-body">' + topHtml + '</div></div>' +
-      '</div>';
-
-    const g = grapheProjets(50);
-    const alertes = E.alertesEspace({ projets: D.projets, actions: D.actions }, now, { vues: alertesVues }).slice(0, 12);
-    const alertesHtml = alertes.length ? '<div class="es-alerts">' + alertes.map(a =>
-      '<div class="es-alert" data-alerte="' + H(a.id) + '"><div><span class="kind">' + H(a.type) + '</span>' + H(a.titre) + '</div>' +
-      '<span class="when ' + (a.jours < 0 ? 'late' : a.jours <= 7 ? 'soon' : '') + '">' + H(jRel(a.jours)) + '</span></div>').join('') + '</div>'
-      : '<div class="es-empty">Rien d’urgent.</div>';
-    const bas = '<div class="es-grid-2">' +
-      '<div class="es-card es-graph"><div class="es-card-head"><h3>Réseau partenaires ↔ projets actifs</h3><span class="aside">cliquer un point pour ouvrir sa fiche</span></div>' +
-        graphe(g.nodes, g.edges, 820, 420) + LEGENDE_GRAPHE + '</div>' +
-      '<div class="es-card"><div class="es-card-head"><h3>Alertes</h3><span class="aside">30 prochains jours</span></div><div class="es-card-body">' + alertesHtml + '</div></div>' +
-      '</div>';
-
-    // Les derniers échanges (le tableau du Pilotage), chacun ouvrant son compte rendu.
-    const derniers = D.echanges.filter(e => e.date).slice(0, 8);
-    const echangesHtml = '<div class="es-card es-table-wrap"><div class="es-card-head"><h3>Dernières interactions</h3><span class="aside">date décroissante</span></div>' +
-      (derniers.length ? '<table class="es-table"><thead><tr><th>Date</th><th>Structure</th><th>Contact</th><th>Type</th><th>Compte rendu</th></tr></thead><tbody>' +
-        derniers.map(e => '<tr data-open="echange:' + e.id + '"><td class="num">' + H(formatDate(e.date)) + '</td><td>' + H(nomsS(e.partnerIds)) + '</td><td>' +
-          H(e.contactIds.map(id => (D.cById.get(id) || {}).name).filter(Boolean).join(', ')) + '</td><td>' + H(e.type) + '</td><td>' + H(excerpt(e.cr || e.objet, 90)) + '</td></tr>').join('') +
-        '</tbody></table>' : '<div class="es-empty">Aucune interaction enregistrée.</div>') + '</div>';
-    return '<div class="es-inner">' + hero + kpis + blocMissions() + blocsPilotage() + charts + bas + echangesHtml + '</div>';
+    const pastille = (a) => {
+      const p = a.projectId && D.pById.get(a.projectId);
+      if (p) return '<button type="button" class="aj-past" data-fiche="' + p.id + '" style="--c:' + H(couleurMission(p.mission)) + '">' + H(coupe(libellePartenaires(p, 22) || p.title, 30)) + '</button>';
+      return a.mission ? '<span class="aj-past" style="--c:' + H(couleurMission(a.mission)) + '">' + H(a.mission) + '</span>' : '';
+    };
+    const ligne = (a) => '<div class="aj-act"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '" aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<span class="lib" data-todo="' + H(a.id) + '">' + H(a.label) + '</span>' + pastille(a) +
+      '<span class="due' + (a.due < auj ? ' retard' : '') + '">' + H(a.due < auj ? Math.ceil((auj - a.due) / J) + ' j de retard' : a.due < auj + J ? 'aujourd’hui' : a.due < auj + 2 * J ? 'demain' : jourCourt(a.due)) + '</span></div>';
+    const groupe = (titre, l, classe) => l.length ? '<div class="aj-grp ' + (classe || '') + '">' + H(titre) + ' · ' + l.length + '</div>' + l.map(ligne).join('') : '';
+    const aFaire = '<section class="es-card aj-carte"><div class="aj-tete"><h2>À faire</h2><span class="es-muted">clic sur une action : sa fiche · sur un projet : la fiche projet</span></div>' +
+      (groupe('En retard', retard, 'rouge') + groupe('Aujourd’hui et demain', proches) + groupe('Dans les 7 jours', semaine) || '<div class="es-empty">Rien d’urgent.</div>') +
+      (sansDate ? '<button type="button" class="aj-lien" data-aller="actions:liste:reception">' + sansDate + ' action' + (sansDate > 1 ? 's' : '') + ' sans échéance à trier →</button>' : '') + '</section>';
+    const ligneCoince = ({ p, e }) => '<div class="aj-proj" data-fiche="' + p.id + '"><i style="background:' + H(couleurMission(p.mission)) + '"></i><div class="txt"><b>' + H(libellePartenaires(p, 30) || p.title) + '</b>' +
+      (libellePartenaires(p, 30) ? ' · ' + H(coupe(p.title, 50)) : '') + '<div class="sous">' + (e.bloque ? '<span class="aj-bloque">' + H(coupe(e.bloque, 70)) + '</span>' : e.etiquettes.map(puceEtat).join('')) + '</div></div>' +
+      (e.flags.bloque ? '<button type="button" class="es-btn" data-fp-lever="' + H(e.blocageAction.id) + '">Lever</button>' : '<span class="es-muted aj-ouvrir">Ouvrir →</span>') + '</div>';
+    const ceQuiCoince = '<section class="es-card aj-carte"><div class="aj-tete"><h2>Ce qui coince</h2><span class="es-muted">' + coince.length + ' projet' + (coince.length > 1 ? 's' : '') + '</span></div>' +
+      (coince.slice(0, 12).map(ligneCoince).join('') || '<div class="es-empty">Tous les projets actifs ont une prochaine action et un échange récent.</div>') +
+      (coince.length > 12 ? '<button type="button" class="aj-lien" data-aller="revue">Tout passer en revue →</button>' : '') + '</section>';
+    const lesRelances = '<section class="es-card aj-carte"><div class="aj-tete"><h2>Relances</h2><span class="es-muted">partenaires de projets actifs, sans échange depuis 30 j</span></div>' +
+      (relances.slice(0, 8).map(x => '<div class="aj-rel"><b>' + H(x.st.name) + '</b><span class="es-muted">' + (x.j === null ? 'jamais' : x.j + ' j') + ' · ' + H(coupe(x.projets.map(p => p.title).join(', '), 60)) + '</span>' +
+        '<button type="button" class="es-btn" data-new="interactions" data-ctx="structure:' + x.st.id + '">+ Échange</button></div>').join('') || '<div class="es-empty">Personne à relancer.</div>') + '</section>';
+    const rapide = '<div class="pil-quick"><input class="pil-quick-input" id="es-quick" placeholder="Nouvelle action : « Relancer @Thales sur #TrustAI lundi !! ~30min »" aria-label="Ajouter une action en une ligne" autocomplete="off">' +
+      '<button type="button" class="es-btn primary" data-quick-ajouter>Ajouter</button><div class="pil-quick-hint" id="es-quick-hint"></div></div>';
+    const bilan = [retard.length ? retard.length + ' action' + (retard.length > 1 ? 's' : '') + ' en retard' : '', (proches.length + semaine.length) + ' à faire dans les 7 jours',
+      bloques ? bloques + ' projet' + (bloques > 1 ? 's' : '') + ' bloqué' + (bloques > 1 ? 's' : '') : '', coince.length - bloques > 0 ? (coince.length - bloques) + ' autre' + (coince.length - bloques > 1 ? 's' : '') + ' à surveiller' : ''].filter(Boolean).join(', ');
+    return '<div class="es-inner"><div class="es-toolbar">' + segJour('jour') + '<span class="grow"></span>' +
+      '<button type="button" class="td-tchip' + (f.prio ? ' on' : '') + '" data-toggle="jour.prio">● Prioritaires seulement</button></div>' +
+      '<div class="aj-entete"><div class="aj-kicker">Aujourd’hui</div><h1>' + H(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + '</h1><p>' + H(bilan) + '.</p></div>' +
+      rapide + '<div class="aj-grille">' + aFaire + '<div class="aj-col">' + ceQuiCoince + lesRelances + '</div></div></div>';
   }
 
-  // ---------------------------------------------------------------------
-  // Vue : projets
-  // ---------------------------------------------------------------------
-  // Les valeurs d'un projet pour les trois filtres du Pilotage. Un projet
-  // sans partenaire se filtre comme « projet interne » : une catégorie, pas un trou.
   const PROJET_INTERNE = 'Projet interne (sans partenaire)';
   function valeursFiltreProjet(p) {
     return {
@@ -2173,17 +2212,17 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (!avecTable && !['liste', 'matrice'].includes(f.mode)) f.mode = 'liste';
     const liste = avecTable ? actionsFiltrees() : [];
     const ouvertesListe = actionsListe().filter(a => !a.done).length;
-    const modes = [['liste', 'Liste'], ['kanban', 'Kanban'], ['matrice', 'Matrice'], ['calendrier', 'Calendrier']].filter(([k]) => avecTable || ['liste', 'matrice'].includes(k));
-    const toolbar = '<div class="es-toolbar"><h1>Actions</h1>' +
+    // 5S : Kanban et Matrice retirés ; la liste (7 vues) et le calendrier restent.
+    if (!['liste', 'calendrier'].includes(f.mode) || (!avecTable && f.mode === 'calendrier')) f.mode = 'liste';
+    const modes = [];
+    const toolbar = '<div class="es-toolbar">' + segJour(f.mode === 'calendrier' ? 'calendrier' : 'liste') +
       '<input class="es-search" data-q="actions" placeholder="Rechercher une action, un projet…" value="' + H(f.q) + '">' +
       (moi() ? '<button type="button" class="es-btn' + (f.miennes ? ' primary' : '') + '" data-toggle="actions.miennes">Mes actions</button>' : '') +
       (related.opportunites.cols.Mission || related.actions.cols.Mission
         ? filtreMulti('af-missions', 'Mission', optionsMissions(Array.from(new Set(modelePilotage().actions.concat(D.actions).map(a => a.mission || E.SANS_MISSION)))), f.missions, (sel) => { f.missions = sel; }) : '') +
       (['kanban', 'calendrier'].includes(f.mode) ? '<button type="button" class="es-btn' + (f.faites ? ' primary' : '') + '" data-toggle="actions.faites">Voir les faites</button>' : '') +
       '<span class="grow"></span><span class="es-count">' + (['liste', 'matrice'].includes(f.mode) ? ouvertesListe : liste.filter(a => !a.done).length) + ' ouverte(s)</span>' +
-      (avecTable ? '<button type="button" class="es-btn" data-new="actions">+ Action</button>' : '') +
-      '<div class="es-seg">' + modes.map(([k, l]) =>
-        '<button type="button" data-set="actions.mode" data-val="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+      (avecTable ? '<button type="button" class="es-btn" data-new="actions">+ Action</button>' : '') + '</div>' +
       pastillesFiltres([['actions.missions', f.missions]]);
     if (f.mode === 'liste') return '<div class="es-inner es-inner-td">' + toolbar + vueTodo() + '</div>';
     if (f.mode === 'matrice') return '<div class="es-inner">' + toolbar + vueMatrice() + '</div>';
@@ -2993,7 +3032,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   // État propre au pilotage, dans les options du widget sous la même clé que
   // pilotage.html : actions déduites des échanges cochées (et l'échéance
   // qu'on leur a retirée), suggestions écartées, origine d'une action.
-  let optPil = { done: {}, dismissed: [], origin: {}, dueBackup: {} };
+  // revues : date de la dernière revue par projet ; etapes : étape et date
+  // d'entrée observées (pour l'âge dans l'étape) ; priorites : priorité d'un projet.
+  let optPil = { done: {}, dismissed: [], origin: {}, dueBackup: {}, revues: {}, etapes: {}, priorites: {} };
   let optPilLu = false;
   let optPilRev = 0;
   async function chargerOptionsPilotage() {
@@ -3003,7 +3044,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       const v = await grist.getOption('pilotage');
       if (v) Object.assign(optPil, typeof v === 'string' ? JSON.parse(v) : v);
     } catch (err) { /* état vide */ }
-    ['done', 'origin', 'dueBackup'].forEach(k => { if (!optPil[k] || typeof optPil[k] !== 'object') optPil[k] = {}; });
+    ['done', 'origin', 'dueBackup', 'revues', 'etapes', 'priorites'].forEach(k => { if (!optPil[k] || typeof optPil[k] !== 'object') optPil[k] = {}; });
     if (!Array.isArray(optPil.dismissed)) optPil.dismissed = [];
   }
   async function sauverOptionsPilotage() {
@@ -4315,6 +4356,116 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
   const kgGarder = (n) => (n.classe !== 'projet' || ui.metier.clos || actif(n.ref)) && (n.classe !== 'action' || !n.done);
 
+  // ---- États des projets et fiche projet unique ----
+  // L'âge dans l'étape : faute de colonne d'historique, le widget note l'étape
+  // de chaque projet et la date où il l'a vue changer (options du widget,
+  // gardées dans le document). Première fois : la date de début du projet.
+  function suivreEtapes() {
+    if (!optPilLu) return;
+    const auj = Math.floor(dayStart());
+    let change = false;
+    D.projets.forEach(p => {
+      const r = optPil.etapes[p.id];
+      if (!r) { optPil.etapes[p.id] = { etape: p.stage || '', depuis: p.debut || auj }; change = true; }
+      else if (r.etape !== (p.stage || '')) { optPil.etapes[p.id] = { etape: p.stage || '', depuis: auj }; change = true; }
+    });
+    if (change) sauverOptionsPilotage();
+  }
+  let ETATS_CACHE = null;
+  function etatProjet(p) {
+    const m = modelePilotage();
+    if (!ETATS_CACHE || ETATS_CACHE.D !== D || ETATS_CACHE.m !== m || ETATS_CACHE.rev !== optPilRev) {
+      const dernier = new Map();
+      D.echanges.forEach(e => (e.projectIds || []).forEach(id => { if (e.date && e.date <= nowTs() && (!dernier.has(id) || e.date > dernier.get(id))) dernier.set(id, e.date); }));
+      const parProjet = new Map();
+      m.actions.forEach(a => { if (a.projectId) { if (!parProjet.has(a.projectId)) parProjet.set(a.projectId, []); parProjet.get(a.projectId).push(a); } });
+      ETATS_CACHE = { D, m, rev: optPilRev, dernier, parProjet, etats: new Map() };
+    }
+    const c = ETATS_CACHE;
+    if (!c.etats.has(p.id)) {
+      c.etats.set(p.id, E.etatsProjet(p, { actions: c.parProjet.get(p.id) || [], dernierEchange: c.dernier.get(p.id) || null,
+        etapeDepuis: (optPil.etapes[p.id] || {}).depuis || null, revuLe: optPil.revues[p.id] || null, now: nowTs(), actif: actif(p) }));
+    }
+    return c.etats.get(p.id);
+  }
+  const prioriteProjet = (p) => optPil.priorites[p.id] || 'Normale';
+  const puceEtat = (t) => '<span class="fp-etat ' + t.niveau + '">' + H(t.label) + '</span>';
+  const ilYa = (j) => (j === null || j === undefined ? '—' : j === 0 ? 'aujourd’hui' : 'il y a ' + j + ' j');
+  async function ajouterActionProjet(pid, texte, opts) {
+    const ac = related.actions;
+    if (!ac.tableId) return;
+    const p = D.pById.get(pid);
+    const q = parseQuickAction(texte, new Date());
+    if (!q.label) { toast('Un intitulé est nécessaire', true); return; }
+    const fl = defautsCreation('actions', { projet: pid });
+    if (ac.cols.Intitule) fl[ac.cols.Intitule] = q.label;
+    if (ac.cols.Echeance && q.due !== null) fl[ac.cols.Echeance] = q.due;
+    if (ac.cols.Priorite && q.priorite) fl[ac.cols.Priorite] = q.priorite;
+    if (ac.cols.Duree && q.duree) fl[ac.cols.Duree] = q.duree;
+    if (opts && opts.attente && ac.cols.Statut) fl[ac.cols.Statut] = 'En attente';
+    try { await addRecord(ac.tableId, fl); await apresEcriture(opts && opts.attente ? 'Blocage noté sur « ' + (p ? p.title : '') + ' » ✓' : 'Action ajoutée ✓'); }
+    catch (err) { console.error(err); toast('Ajout impossible', true); }
+  }
+  async function revueFaite(pid) {
+    optPil.revues[pid] = Math.floor(nowTs());
+    await sauverOptionsPilotage();
+  }
+  async function poserPriorite(pid, v) {
+    optPil.priorites[pid] = v;
+    await sauverOptionsPilotage();
+    render();
+  }
+  // La fiche d'un projet, la même partout : posée sur l'écran (le cadre de
+  // Grist est trop étroit pour une colonne de plus), fermée par × ou Échap.
+  function ficheProjetHtml(p, opts) {
+    const o = opts || {}, now = new Date();
+    const e = etatProjet(p);
+    const sm = (D.sousMissions || []).find(x => x.id === p.sousMissionId);
+    const etapes = D.etapes.filter(x => !isStageIn(x, 'clos') || x === p.stage);
+    const rang = etapes.indexOf(p.stage);
+    const barre = related.opportunites.cols.Statut ? '<div class="cm-barre">' + etapes.map((x, i) =>
+      '<button type="button" class="' + (x === p.stage ? 'on' : '') + '" data-fp-etape="' + H(x) + '" data-fp="' + p.id + '" title="Passer à « ' + H(x) + ' »"><i style="' + (i <= rang ? 'background:' + H(stageColor(p.stage)) : '') + '"></i><span>' + H(x) + '</span></button>').join('') + '</div>' : badgeEtape(p.stage);
+    const vues = (ETATS_CACHE && ETATS_CACHE.parProjet.get(p.id)) || [];
+    const ordre = vues.filter(a => a !== e.blocageAction).sort((a, b) => (a.done - b.done) || ((a.due || 9e12) - (b.due || 9e12)));
+    const faites = vues.filter(a => a.done).length;
+    const ligneAct = (a) => '<div class="cm-act' + (a.done ? ' fait' : '') + (e.prochaine === a ? ' prochaine' : '') + '"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<span class="lib" data-todo="' + H(a.id) + '">' + (e.prochaine === a ? '<b>Prochaine : </b>' : '') + H(a.label) + '</span><span class="due' + (!a.done && urgenceOf(a.due, now) === 'retard' ? ' retard' : '') + '">' + H(a.due ? jourCourt(a.due) : '') + '</span></div>';
+    const chips = (ids, kind, src) => ids.map(id => src.get(id)).filter(Boolean).map(x => '<button type="button" class="cm-chip" data-open="' + kind + ':' + x.id + '">' + H(x.name) + '</button>').join('');
+    const lies = [['Partenaires', chips(p.partnerIds, 'structure', D.sById)], ['Labos & équipes', chips(p.teamIds, 'structure', D.sById)], ['Contacts', chips(p.contactIds, 'contact', D.cById)]].filter(x => x[1]);
+    const ech = D.echanges.filter(x => (x.projectIds || []).includes(p.id)).slice().sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 6);
+    const prio = prioriteProjet(p);
+    const blocage = e.bloque
+      ? '<div class="fp-bloque"><span><b>Bloqué :</b> ' + H(e.bloque) + '</span><button type="button" class="es-btn" data-fp-lever="' + H(e.blocageAction.id) + '">Lever le blocage</button></div>'
+      : '<input type="text" class="kg-ajout" data-fp-bloquer="' + p.id + '" placeholder="Signaler un blocage (ce qu’on attend, de qui), puis Entrée">';
+    return (o.sansEntete ? '' : '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="cm-sur"><i style="background:' + H(couleurMission(p.mission)) + '"></i>' + H([p.mission, sm ? sm.nom : ''].filter(Boolean).join(' · ')) + '</span>' +
+      '<button type="button" class="es-btn icon" data-fiche-fermer aria-label="Fermer">×</button></div>') +
+      (partenairesDe(p).length ? '<div class="fp-part">' + H(partenairesDe(p).join(' · ')) + '</div>' : '') +
+      '<h3>' + H(p.title) + '</h3>' +
+      (e.etiquettes.length ? '<div class="fp-etats">' + e.etiquettes.map(puceEtat).join('') + '</div>' : '') + barre +
+      '<div class="es-muted" style="font-size:13px">Échéance <b>' + H(p.echeance ? jourCourt(p.echeance) : '—') + '</b>' + (p.echeance ? ' (' + H(libelleEcheance(p.echeance, now)) + ')' : '') +
+      ' · dans l’étape depuis ' + (e.joursEtape === null ? '—' : e.joursEtape + ' j') + ' · dernier échange ' + H(ilYa(e.joursSansEchange)) + (p.montant ? ' · ' + H(formatMontantCompact(p.montant)) : '') + '</div>' +
+      '<div class="fp-prio"><span>Priorité</span>' + ['Haute', 'Normale', 'Basse'].map(v => '<button type="button" class="td-tchip' + (prio === v ? ' on' : '') + '" data-fp-prio="' + v + '" data-fp="' + p.id + '">' + v + '</button>').join('') + '</div>' +
+      '<h4><span>Blocage</span></h4>' + blocage +
+      '<h4><span>Actions</span><span>' + faites + ' / ' + vues.length + '</span></h4><div>' + (ordre.map(ligneAct).join('') || '<span class="es-muted">Aucune action.</span>') + '</div>' +
+      '<input type="text" class="kg-ajout" data-fp-ajout="' + p.id + '" placeholder="+ Ajouter une action, puis Entrée (ex. « relancer vendredi »)">' +
+      (related.interactions.tableId ? '<h4><span>Point d’étape</span></h4><input type="text" class="kg-ajout" data-cm-point="' + p.id + '" placeholder="Ce qui a bougé, puis Entrée (échange daté du jour)">' : '') +
+      (lies.length ? '<h4><span>Relié à</span></h4><div class="cm-lies">' + lies.map(([l, c]) => '<span>' + H(l) + '</span><div>' + c + '</div>').join('') + '</div>' : '') +
+      '<h4><span>Derniers échanges</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.map(x => '<span>' + H(jourCourt(x.date)) + '</span><button type="button" data-open="echange:' + x.id + '">' + H(coupe(x.objet || x.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange relié.</span>') +
+      '<div class="cm-boutons"><button type="button" class="es-btn" data-new="interactions" data-ctx="projet:' + p.id + '">+ Échange</button>' +
+      '<button type="button" class="es-btn" data-new="actions" data-ctx="projet:' + p.id + '">+ Action détaillée</button>' +
+      '<button type="button" class="es-btn" data-edit="opportunites:' + p.id + '">✎ Modifier</button>' +
+      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Fiche complète</button></div>';
+  }
+  function renderFiche() {
+    const el = $('fiche');
+    if (!el) return;
+    const p = ui.fiche && D.pById.get(ui.fiche);
+    if (!p) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = ficheProjetHtml(p);
+  }
+  function ouvrirFiche(pid) { ui.fiche = pid; render(); }
+
   // ---- Carte des missions ----
   // La vue d'ensemble : le tronc (« Mon métier »), les missions, leurs
   // sous-missions en branches et, au bout, les projets (couleur d'étape) et
@@ -4471,39 +4622,6 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return '<div class="cm-fil">' + ch.filter((x, i, t) => t.indexOf(x) === i).map((id, i, t) => '<button type="button" class="kg-fil' + (i === t.length - 1 ? ' on' : '') + '" data-kg="' + H(id) + '">' +
       H(id === 'moi' ? 'Mon métier' : (g.nodes.get(id) || {}).label || '') + '</button>').join('<span class="kg-sep">›</span>') + '</div>';
   }
-  // La fiche d'un projet ouverte depuis la carte : étape (cliquable), échéance,
-  // actions à cocher, ce à quoi il est relié, derniers échanges.
-  function ficheCarte(g, n) {
-    const p = n.ref, now = new Date();
-    const sm = p.sousMissionId && g.nodes.get('sm:' + p.sousMissionId);
-    const etapes = D.etapes.filter(e => !isStageIn(e, 'clos') || e === p.stage);
-    const rang = etapes.indexOf(p.stage);
-    const barre = related.opportunites.cols.Statut ? '<div class="cm-barre">' + etapes.map((e, i) =>
-      '<button type="button" class="' + (e === p.stage ? 'on' : '') + '" data-cm-etape-projet="' + H(e) + '" title="Passer à « ' + H(e) + ' »"><i style="' + (i <= rang ? 'background:' + H(stageColor(p.stage)) : '') + '"></i><span>' + H(e) + '</span></button>').join('') + '</div>' : badgeEtape(p.stage);
-    const acts = Array.from(g.adj.get(n.id)).map(k => g.nodes.get(k)).filter(x => x.classe === 'action');
-    const vues = modelePilotage().actions.filter(a => a.projectId === p.id || acts.some(x => x.ref.id === a.id));
-    const ordre = vues.slice().sort((a, b) => (a.done - b.done) || ((a.due || 9e12) - (b.due || 9e12)));
-    const faites = vues.filter(a => a.done).length;
-    const ligneAct = (a) => '<div class="cm-act' + (a.done ? ' fait' : '') + '"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
-      '<span class="lib" data-todo="' + H(a.id) + '">' + H(a.label) + '</span><span class="due' + (!a.done && urgenceOf(a.due, now) === 'retard' ? ' retard' : '') + '">' + H(a.due ? jourCourt(a.due) : '') + '</span></div>';
-    const chips = (ids, kind, src) => ids.map(id => src.get(id)).filter(Boolean).map(x => '<button type="button" class="cm-chip" data-open="' + kind + ':' + x.id + '">' + H(x.name) + '</button>').join('');
-    const lies = [['Partenaires', chips(p.partnerIds, 'structure', D.sById)], ['Labos & équipes', chips(p.teamIds, 'structure', D.sById)], ['Contacts', chips(p.contactIds, 'contact', D.cById)]].filter(x => x[1]);
-    const ech = D.echanges.filter(e => (e.projectIds || []).includes(p.id)).slice().sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 6);
-    return '<aside class="kg-panneau cm-fiche"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cm-sur"><i style="background:' + H(couleurMission(p.mission)) + '"></i>' + H([p.mission, sm ? sm.label : ''].filter(Boolean).join(' · ')) + '</span>' +
-      '<button type="button" class="es-btn icon" data-cm-fermer aria-label="Fermer">×</button></div>' +
-      (partenairesDe(p).length ? '<div style="font-size:13px;font-weight:600;color:var(--sequoia-green-dark)">' + H(partenairesDe(p).join(' · ')) + '</div>' : '') +
-      '<h3>' + H(p.title) + '</h3>' + barre +
-      '<div class="es-muted" style="font-size:13px">Échéance : <b>' + H(p.echeance ? jourCourt(p.echeance) : '—') + '</b>' + (p.echeance ? ' · ' + H(libelleEcheance(p.echeance, now)) : '') + (p.montant ? ' · ' + H(formatMontantCompact(p.montant)) : '') + '</div>' +
-      '<h4><span>Actions</span><span>' + faites + ' / ' + vues.length + '</span></h4><div>' + (ordre.map(ligneAct).join('') || '<span class="es-muted">Aucune action.</span>') + '</div>' +
-      '<input type="text" class="kg-ajout" data-kg-ajout placeholder="+ Ajouter une action, puis Entrée">' +
-      (related.interactions.tableId ? '<h4><span>Point d’étape</span></h4><input type="text" class="kg-ajout" data-cm-point="' + p.id + '" placeholder="Ce qui a bougé, puis Entrée (devient un échange daté du jour)">' : '') +
-      (lies.length ? '<h4><span>Reliée à</span></h4><div class="cm-lies">' + lies.map(([l, c]) => '<span>' + H(l) + '</span><div>' + c + '</div>').join('') + '</div>' : '') +
-      '<h4><span>Derniers échanges</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.map(e => '<span>' + H(jourCourt(e.date)) + '</span><button type="button" data-open="echange:' + e.id + '">' + H(coupe(e.objet || e.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange relié.</span>') +
-      '<div class="cm-boutons"><button type="button" class="es-btn primary" data-new="interactions" data-ctx="projet:' + p.id + '">+ Échange</button>' +
-      '<button type="button" class="es-btn" data-new="actions" data-ctx="projet:' + p.id + '">+ Action détaillée</button>' +
-      '<button type="button" class="es-btn" data-edit="opportunites:' + p.id + '">✎ Modifier</button>' +
-      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Fiche complète</button></div></aside>';
-  }
   // La fiche d'une sous-mission (ou d'une mission) : ses projets, ses actions
   // ouvertes, ses derniers échanges, et de quoi y ajouter un projet, une
   // action ou un échange.
@@ -4540,7 +4658,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (!it.tableId) return;
     const fl = defautsCreation('interactions', { projet: pid });
     if (it.cols.Objet) fl[it.cols.Objet] = texte;
-    if (it.cols.Type) fl[it.cols.Type] = 'Autre';
+    if (it.cols.Type) fl[it.cols.Type] = "Point d'étape";
     try { await addRecord(it.tableId, fl); await apresEcriture('Point d’étape noté ✓'); }
     catch (err) { console.error(err); toast('Ajout impossible', true); }
   }
@@ -4549,7 +4667,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (c.mission && !g.nodes.has(c.mission)) c.mission = '';
     if (c.sel && !g.nodes.has(c.sel)) c.sel = '';
     const sel = c.sel && g.nodes.get(c.sel);
-    const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : (sel.classe === 'sousmission' || sel.classe === 'mission') ? ficheGroupe(g, sel) : '';
+    // Un projet s'ouvre dans la fiche unique (posée sur l'écran) ; une mission ou une sous-mission, dans la carte.
+    const panneau = !sel ? '' : (sel.classe === 'sousmission' || sel.classe === 'mission') ? ficheGroupe(g, sel) : '';
     const svg = c.mission ? svgCarteMission(g, c.mission) : svgCarteEnsemble(g);
     return '<div class="es-card kg-carte cm-pose' + (panneau ? ' ouvert' : '') + '">' + svg + filtreEtapes(g) +
       '<div class="cm-aide">' + (c.mission ? 'Clic : ouvrir · Échap : fermer, puis remonter · Glisser, molette : se déplacer' : 'Clic sur une mission : plonger · Glisser, molette : se déplacer') + '</div>' + panneau + '</div>';
@@ -4559,7 +4678,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (!n || id === 'moi') { c.mission = ''; c.sel = ''; ui.metier.focus = 'moi'; render(); return; }
     if (n.classe === 'mission') { c.sel = c.mission === id ? id : ''; c.mission = id; }
     else if (n.classe === 'sousmission') { c.mission = 'm:' + n.mission; c.sel = id; }
-    else if (n.classe === 'projet') { if (!c.mission) c.mission = 'm:' + (n.ref.mission || E.SANS_MISSION); c.sel = id; }
+    else if (n.classe === 'projet') { if (!c.mission) c.mission = 'm:' + (n.ref.mission || E.SANS_MISSION); c.sel = id; ui.fiche = n.ref.id; }
     else return;
     ui.metier.focus = c.sel || id;
     render();
@@ -5197,6 +5316,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       if (champ) { champ.focus(); champ.setSelectionRange(caret, caret); }
     }
     if (ui.vue === 'partenaires') remplirComptesRendus();
+    renderFiche();
     renderSheet();
   }
 
@@ -5335,6 +5455,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const t = e.target;
     // Un glisser sur la carte n'est pas un clic.
     if (carteGlisse.bouge && t.closest && t.closest('svg.cm-svg')) { carteGlisse.bouge = false; return; }
+    // La fiche projet unique : ouverture depuis n'importe quel écran, gestes internes.
+    if (t.closest('[data-fiche-fermer]')) { ui.fiche = null; if (ui.metier.carte.sel && ui.metier.carte.sel.startsWith('p:')) ui.metier.carte.sel = ''; render(); return; }
+    const fo = t.closest('[data-fiche]');
+    if (fo && !t.closest('.pil-check-wrap')) { ouvrirFiche(Number(fo.dataset.fiche)); return; }
+    const fe = t.closest('[data-fp-etape]');
+    if (fe) { const p = D.pById.get(Number(fe.dataset.fp)); if (p && p.stage !== fe.dataset.fpEtape) deplacerProjet(p.id, fe.dataset.fpEtape); return; }
+    const fpr = t.closest('[data-fp-prio]');
+    if (fpr) { poserPriorite(Number(fpr.dataset.fp), fpr.dataset.fpPrio); return; }
+    const fl = t.closest('[data-fp-lever]');
+    if (fl) { basculerTodo(fl.dataset.fpLever, true); return; }
     const hors = !t.closest('.es-pop') && !t.closest('#btn-moi') && !t.closest('#btn-cloche');
     if (hors) fermerPop();
     // Un clic ailleurs referme le panneau de filtre ouvert (et applique le filtre).
@@ -5367,6 +5497,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       ouvrir((kind === 'projet' ? 'projet:' : 'action:') + rid);
       renderTop();
       return;
+    }
+    // Aller à une vue (et un mode) : « actions:liste:reception », « revue »…
+    const aller = t.closest('[data-aller]');
+    if (aller) {
+      const [vue, mode, sous] = aller.dataset.aller.split(':');
+      ui.vue = vue; ui.sheet = null;
+      if (vue === 'actions' && mode) { ui.actions.mode = mode; if (sous) Object.assign(ui.actions, { vueTd: sous, selection: [], horizon: '', type: '' }); }
+      render(); $('main').scrollTop = 0; return;
     }
     const tab = t.closest('.es-tab');
     if (tab) { ui.vue = tab.dataset.vue; ui.sheet = null; render(); $('main').scrollTop = 0; return; }
@@ -5609,6 +5747,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.nd[data-open]')) ouvrir(e.target.closest('.nd').dataset.open);
     if (e.key === 'Enter' && e.target.id === 'es-quick') { e.preventDefault(); ajouterRapide(); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-kg-ajout]') && e.target.value.trim()) { e.preventDefault(); ajouterTacheMetier(e.target.value.trim()); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-fp-ajout]') && e.target.value.trim()) { e.preventDefault(); ajouterActionProjet(Number(e.target.dataset.fpAjout), e.target.value.trim()); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-fp-bloquer]') && e.target.value.trim()) { e.preventDefault(); ajouterActionProjet(Number(e.target.dataset.fpBloquer), e.target.value.trim(), { attente: true }); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cm-point]') && e.target.value.trim()) { e.preventDefault(); noterPointEtape(Number(e.target.dataset.cmPoint), e.target.value.trim()); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-td-sous-ajout]') && e.target.value.trim()) {
       e.preventDefault(); const texte = e.target.value.trim();
@@ -5619,6 +5759,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       ui.actions.detail = null; ui.actions.decoupe = null; render(); return;
     }
     if (e.key === 'Escape' && e.target.id === 'es-quick') { e.target.blur(); return; }
+    if (e.key === 'Escape' && ui.fiche && !editeur && !ui.sheet && !(e.target.closest && e.target.closest('input, textarea, select'))) {
+      ui.fiche = null; if (ui.metier.carte.sel && ui.metier.carte.sel.startsWith('p:')) ui.metier.carte.sel = ''; render(); return;
+    }
     // Carte des missions : Échap ferme la fiche, puis remonte à la vue d'ensemble.
     if (e.key === 'Escape' && ui.vue === 'metier' && ui.metier.mode === 'carte' && !editeur && !ui.sheet && !(e.target.closest && e.target.closest('input, textarea, select'))) {
       const c = ui.metier.carte;
