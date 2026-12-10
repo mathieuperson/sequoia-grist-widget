@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildMockScript } from './mock-grist.mjs';
-import { espaceCarteCifreConfig, espaceConfig, espaceMissionsConfig } from './fixtures.mjs';
+import { espaceCarteCifreConfig, espaceConfig, espaceMissionsConfig, espaceSousMissionsConfig } from './fixtures.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(__dirname, '..', '..');
@@ -298,7 +298,7 @@ async function testMetier(browser) {
   ok(await page.locator('.kg-soleil .kg-arc[data-kg^="m:"]').count() === 1, 'un clic zoome sur la mission');
   await page.click('[data-set="metier.mode"][data-val="ontologie"]');
   await page.waitForTimeout(150);
-  ok(await page.locator('.kg-o-n').count() === 8, 'l’ontologie montre ses huit classes');
+  ok(await page.locator('.kg-o-n').count() === 9, 'l’ontologie montre ses neuf classes (sous-missions comprises)');
   ok(await page.locator('[data-kg-export="jsonld"]').count() === 1, 'l’export JSON-LD est proposé');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
@@ -428,6 +428,28 @@ async function testMissions(browser) {
   await context.close();
 }
 
+async function testSousMissions(browser) {
+  console.log('\n=== Métier : sous-missions ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceSousMissionsConfig(), 'metier');
+  ok(await page.locator('.kg-n[data-kg^="sm:"]').count() === 6, 'les six sous-missions sont dans le graphe');
+  ok(await page.locator('.kg-n[data-kg="sm:606"] text').count() === 1, 'une sous-mission porte son libellé');
+  await page.click('.kg-n[data-kg="sm:606"]');
+  await page.waitForTimeout(150);
+  ok((await page.locator('.kg-panneau h3').innerText()) === 'Prospection', 'le panneau décrit la sous-mission');
+  ok(await page.locator('.kg-panneau .kg-v[data-kg="a:act:507"]').count() === 1, 'l’action sans projet est rangée sous sa sous-mission');
+  await page.fill('[data-kg-ajout]', 'Contacter la CCI');
+  await page.press('[data-kg-ajout]', 'Enter');
+  await page.waitForTimeout(300);
+  const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(ajout && ajout[3].Sous_mission === 606 && ajout[3].Mission === "Animation de l'écosystème",
+    'une tâche ajoutée depuis la sous-mission en reçoit la sous-mission et la mission (' + JSON.stringify(ajout && ajout[3]) + ')');
+  await page.click('[data-set="metier.mode"][data-val="soleil"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.kg-soleil .kg-arc[data-kg^="sm:"]').count() === 6, 'le soleil a un anneau des sous-missions');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 const launchOpts = { headless: true };
 if (process.env.PLAYWRIGHT_CHROMIUM_PATH) launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 const browser = await chromium.launch(launchOpts);
@@ -442,6 +464,7 @@ try {
   await testTodoPro(browser);
   await test5S(browser);
   await testMetier(browser);
+  await testSousMissions(browser);
 } finally {
   await browser.close();
 }

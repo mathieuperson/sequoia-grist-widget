@@ -227,5 +227,34 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(JSON.parse(e.exporterJsonLd(g))['@graph'].length, g.nodes.size, 'kg export: un nœud JSON-LD par nœud');
 }
 
+// ---- Graphe du métier : sous-missions ----
+{
+  const g = e.construireGrapheMetier({
+    missions: ['Transfert de technologies'],
+    sousMissions: [{ id: 6, nom: 'Pool d’ingénieurs', mission: 'Transfert de technologies' }, { id: 7, nom: 'Porteurs de technos', mission: 'Transfert de technologies' }],
+    projets: [{ id: 1, title: 'EoS-FM', mission: 'Transfert de technologies', sousMissionId: 6, partnerIds: [10], teamIds: [], contactIds: [] },
+              { id: 2, title: 'Sans SM', mission: 'Transfert de technologies', partnerIds: [], teamIds: [], contactIds: [] }],
+    structures: [{ id: 10, name: 'OBELIX' }],
+    echanges: [{ id: 5, objet: 'BIANNCA', sousMissionId: 7, projectIds: [] }, { id: 9, objet: 'Kick-off', sousMissionId: 6, projectIds: [1] }],
+    actions: [{ id: 'act:1', label: 'Relancer Manitou', mission: 'Transfert de technologies', sousMissionId: 7, projectIds: [] },
+              { id: 'act:2', label: 'Note pool', projectIds: [1] }]
+  });
+  eq(g.triples.some(t => t[0] === 'm:Transfert de technologies' && t[1] === 'comprend' && t[2] === 'sm:6'), true, 'kg sm: la mission comprend ses sous-missions');
+  eq(g.triples.some(t => t[0] === 'p:1' && t[1] === 'releveDeSM' && t[2] === 'sm:6'), true, 'kg sm: projet → sa sous-mission');
+  eq(g.triples.some(t => t[0] === 'p:1' && t[1] === 'releveDe'), false, 'kg sm: pas de lien direct à la mission');
+  eq(g.triples.some(t => t[0] === 'a:act:1' && t[1] === 'actionSousMission' && t[2] === 'sm:7'), true, 'kg sm: action sans projet → sa sous-mission');
+  const t = e.arbreMetier(g, 'moi', { classes: ['action'] });
+  eq(t.enfants.get('m:Transfert de technologies'), ['sm:6', 'sm:7', 'p:2'], 'kg sm arbre: sous-missions (ordre de la table) puis projets sans sous-mission');
+  eq(t.enfants.get('sm:6'), ['p:1'], 'kg sm arbre: projet sous sa sous-mission');
+  eq(t.enfants.get('sm:7'), ['a:act:1'], 'kg sm arbre: action sous sa sous-mission');
+  eq(t.enfants.get('p:1'), ['a:act:2'], 'kg sm arbre: un cercle de plus autour du projet');
+  eq(t.profondeur.get('a:act:2'), 4, 'kg sm arbre: profondeur 4');
+  const te = e.arbreMetier(g, 'moi', { classes: ['echange'] });
+  eq(te.enfants.get('sm:7'), ['e:5', 'a:act:1'], 'kg sm arbre: échange sans projet sous sa sous-mission si demandé');
+  eq(te.enfants.get('p:1'), ['e:9'], 'kg sm arbre: échange d’un projet sous le projet');
+  const pos = e.dispositionRadiale(t, 0, 0, 100);
+  eq(Math.round(Math.hypot(pos['sm:6'].x, pos['sm:6'].y)), 52, 'kg sm disposition: sous-missions au 2e cercle');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

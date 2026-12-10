@@ -306,6 +306,36 @@ export function espaceMissionsConfig() {
   return cfg;
 }
 
+// Les missions découpées en sous-missions (table Sous_missions : Nom, Mission),
+// visées par une colonne Sous-mission sur les projets, les actions et les échanges.
+export function espaceSousMissionsConfig() {
+  const cfg = espaceMissionsConfig();
+  const sm = [['CIFRE', 'Recherche partenariale'], ['Projets collaboratifs', 'Recherche partenariale'],
+    ["Pool d'ingénieurs", 'Transfert de technologies'], ['Porteurs de technos', 'Transfert de technologies'],
+    ['Projets étudiants', 'Formation'], ['Prospection', "Animation de l'écosystème"]];
+  cfg.tables.Sous_missions = { colIds: ['Nom', 'Mission'], data: { id: sm.map((_, i) => 601 + i), Nom: sm.map(x => x[0]), Mission: sm.map(x => x[1]) } };
+  cfg.columnsMeta.Sous_missions = [];
+  const opp = cfg.tables.Opportunites;
+  opp.colIds.push('Sous_mission');
+  // Le premier projet de chaque mission reçoit la première sous-mission de sa mission.
+  const vus = new Set();
+  opp.data.Sous_mission = opp.data.Mission.map(m => {
+    if (!m || vus.has(m)) return 0;
+    vus.add(m);
+    return 601 + sm.findIndex(x => x[1] === m);
+  });
+  cfg.columnsMeta.Opportunites.push(refCol('Sous_mission', 'Ref:Sous_missions', 'Sous-mission'));
+  const act = cfg.tables.Actions_MP;
+  act.colIds.push('Sous_mission');
+  act.data.Sous_mission = act.data.Intitule.map(t => (t === 'Appeler la Région' ? 606 : 0));
+  cfg.columnsMeta.Actions_MP.push(refCol('Sous_mission', 'Ref:Sous_missions', 'Sous-mission'));
+  const it = cfg.tables.Interactions;
+  it.colIds.push('Sous_mission');
+  it.data.Sous_mission = it.data.id.map((_, i) => (i === 0 ? 604 : 0));
+  cfg.columnsMeta.Interactions.push(refCol('Sous_mission', 'Ref:Sous_missions', 'Sous-mission'));
+  return cfg;
+}
+
 // L'Espace avec ses onglets Carte et CIFRE : des coordonnées sur les
 // structures (dont certaines manquantes, et une au format texte à virgule),
 // des piliers, et une table des thèses aux noms de colonnes du document réel
