@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261210b">
+<link rel="stylesheet" href="./common.css?v=20261210c">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261210b"></script>
-<script src="./pilotage.js?v=20261210b"></script>
-<script src="./espace.js?v=20261210b"></script>
-<script src="./finance.js?v=20261210b"></script>
-<script src="./carte.js?v=20261210b"></script>
-<script src="./cifre.js?v=20261210b"></script>
+<script src="./common.js?v=20261210c"></script>
+<script src="./pilotage.js?v=20261210c"></script>
+<script src="./espace.js?v=20261210c"></script>
+<script src="./finance.js?v=20261210c"></script>
+<script src="./carte.js?v=20261210c"></script>
+<script src="./cifre.js?v=20261210c"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -364,6 +364,11 @@ button { font: inherit; color: inherit; }
 .cm-aide { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
 .cm-fil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
 .cm-fiche { gap: 12px; }
+/* Sur la carte, la fiche se pose par-dessus (comme dans la maquette) : dans le
+   cadre étroit de Grist, une colonne de droite passerait sous la carte, hors de vue. */
+.cm-pose { position: relative; }
+.cm-pose.ouvert { min-height: 680px; }
+.cm-pose > .kg-panneau { position: absolute; top: 10px; right: 10px; bottom: 10px; width: min(380px, calc(100% - 20px)); max-height: none; overflow: auto; box-shadow: 0 10px 30px rgba(20, 40, 30, .18); z-index: 5; }
 .cm-fiche .cm-sur { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
 .cm-fiche .cm-sur i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .cm-barre { display: flex; gap: 3px; }
@@ -4561,6 +4566,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       (naturel ? ' style="width:' + Math.round(vb[2]) + 'px;max-width:none"' : '') + '><g class="cm-vp" transform="translate(' + vp.x + ' ' + vp.y + ') scale(' + vp.k + ')">' + contenu + '</g></svg>' +
       '<div class="cm-zoom"><button type="button" class="es-btn" data-cm-zoom="-1" aria-label="Dézoomer">−</button><button type="button" class="es-btn" data-cm-zoom="1" aria-label="Zoomer">+</button><button type="button" class="es-btn" data-cm-zoom="0">Recentrer</button></div></div>';
   }
+  // Les partenaires externes d'un projet (colonne Partenaire(s)) : ce qu'on
+  // reconnaît d'abord, avant le titre.
+  const partenairesDe = (p) => (p.partnerIds || []).map(id => D.sById.get(id)).filter(Boolean).map(x => x.name);
+  const libellePartenaires = (p, n) => { const l = partenairesDe(p); return l.length ? coupe(l[0], n) + (l.length > 1 ? ' +' + (l.length - 1) : '') : ''; };
   function couleurFeuille(n) { return n.classe === 'projet' ? stageColor(n.ref.stage) : kgCouleur(n); }
   function svgCarteEnsemble(g) {
     const W = 1000, Hh = 760, cx = 500, cy = 380;
@@ -4582,7 +4591,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
           const forme = n.classe === 'action'
             ? '<rect x="' + (pf.x - 3.2).toFixed(1) + '" y="' + (pf.y - 3.2).toFixed(1) + '" width="6.4" height="6.4" rx="1.2" fill="' + H(couleurFeuille(n)) + '"/>'
             : '<circle cx="' + pf.x.toFixed(1) + '" cy="' + pf.y.toFixed(1) + '" r="4.6" fill="#fff" stroke="' + H(couleurFeuille(n)) + '" stroke-width="2.4"/>';
-          noeuds.push('<g ' + attr + '><title>' + H(n.label + (n.classe === 'projet' && n.ref.stage ? ' · ' + n.ref.stage : '')) + '</title>' + forme + '</g>');
+          noeuds.push('<g ' + attr + '><title>' + H((n.classe === 'projet' && partenairesDe(n.ref).length ? partenairesDe(n.ref).join(', ') + ' — ' : '') + n.label + (n.classe === 'projet' && n.ref.stage ? ' · ' + n.ref.stage : '')) + '</title>' + forme + '</g>');
         });
         if (b.feuilles.length > 14) textes.push('<text class="cm-t s" x="' + pb.x.toFixed(1) + '" y="' + (pb.y + 52).toFixed(1) + '" text-anchor="middle">+' + (b.feuilles.length - 14) + '</text>');
         const c = Math.cos(pb.a), sn = Math.sin(pb.a);
@@ -4612,7 +4621,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const m = E.carteMetier(g, { garder: carteGarder }).find(x => x.id === mid);
     if (!m) return '';
     const col = couleurMission(m.label);
-    const LC = 250, X0 = 40, YP = 118, Y0 = 176, PAS = 46;
+    const LC = 260, X0 = 40, YP = 118, Y0 = 180, PAS = 60;
     const nb = Math.max(m.branches.length, 1);
     const W = Math.max(1000, X0 + nb * LC + 20);
     const Hh = Math.max(480, Y0 + Math.max(0, ...m.branches.map(b => b.feuilles.length)) * PAS + 40);
@@ -4628,9 +4637,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       b.feuilles.forEach((id, i) => {
         const n = g.nodes.get(id), y = Y0 + i * PAS, dx = px + 16;
         out.push('<path class="cm-lien" stroke="' + H(col) + '" stroke-width="1.2" d="M' + (px + 10) + ' ' + (YP + 14) + ' C' + (px + 10) + ' ' + (y - 8) + ' ' + (px + 10) + ' ' + y + ' ' + (dx - 6) + ' ' + y + '"/>');
-        let sous, attr, forme;
+        let sous, attr, forme, titre = coupe(n.label, 30), milieu = '';
         if (n.classe === 'projet') {
           const p = n.ref;
+          const part = libellePartenaires(p, 26);
+          // Le partenaire en gras, le sujet dessous : on reconnaît un projet par son partenaire.
+          if (part) { titre = part; milieu = coupe(p.title, 34); }
           sous = [p.stage || 'Sans étape', p.echeance ? jourCourt(p.echeance) : ''].filter(Boolean).join(' · ');
           attr = 'data-kg="' + H(id) + '"';
           forme = '<circle cx="' + dx + '" cy="' + y + '" r="5.5" fill="#fff" stroke="' + H(stageColor(p.stage)) + '" stroke-width="2.6"/>' + (ui.metier.carte.sel === id ? '<circle cx="' + dx + '" cy="' + y + '" r="9" fill="none" stroke="' + H(col) + '" stroke-width="1.5"/>' : '');
@@ -4640,9 +4652,12 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
           attr = 'data-todo="' + H(n.ref.id) + '"';
           forme = '<rect x="' + (dx - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" rx="2" fill="' + H(kgCouleur(n)) + '"/>';
         }
-        out.push('<g class="cm-item" ' + attr + '><title>' + H(n.label) + '</title>' + forme +
-          '<text class="cm-t b" x="' + (dx + 13) + '" y="' + (y - 2) + '">' + H(coupe(n.label, 30)) + '</text>' +
-          '<text class="cm-t s" x="' + (dx + 13) + '" y="' + (y + 13) + '">' + H(sous) + '</text></g>');
+        // Une zone de clic pleine largeur : tout l'élément s'ouvre, pas seulement le texte.
+        out.push('<g class="cm-item" ' + attr + '><title>' + H(n.classe === 'projet' ? [partenairesDe(n.ref).join(', '), n.label].filter(Boolean).join(' — ') : n.label) + '</title>' +
+          '<rect x="' + (dx - 10) + '" y="' + (y - 18) + '" width="' + (LC - 30) + '" height="' + (PAS - 6) + '" fill="transparent"/>' + forme +
+          '<text class="cm-t b" x="' + (dx + 13) + '" y="' + (y - 4) + '">' + H(titre) + '</text>' +
+          (milieu ? '<text class="cm-t" x="' + (dx + 13) + '" y="' + (y + 11) + '" style="font-size:11.5px">' + H(milieu) + '</text>' : '') +
+          '<text class="cm-t s" x="' + (dx + 13) + '" y="' + (y + (milieu ? 25 : 12)) + '">' + H(sous) + '</text></g>');
       });
     });
     out.push('<g data-kg="moi"><title>Remonter à la carte</title><circle cx="' + mx + '" cy="' + my + '" r="15" fill="' + H(col) + '" opacity=".18"/><circle cx="' + mx + '" cy="' + my + '" r="10" fill="' + H(col) + '"/></g>' +
@@ -4691,6 +4706,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const ech = D.echanges.filter(e => (e.projectIds || []).includes(p.id)).slice().sort((a, b) => (b.date || 0) - (a.date || 0)).slice(0, 6);
     return '<aside class="kg-panneau cm-fiche"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cm-sur"><i style="background:' + H(couleurMission(p.mission)) + '"></i>' + H([p.mission, sm ? sm.label : ''].filter(Boolean).join(' · ')) + '</span>' +
       '<button type="button" class="es-btn icon" data-cm-fermer aria-label="Fermer">×</button></div>' +
+      (partenairesDe(p).length ? '<div style="font-size:13px;font-weight:600;color:var(--sequoia-green-dark)">' + H(partenairesDe(p).join(' · ')) + '</div>' : '') +
       '<h3>' + H(p.title) + '</h3>' + barre +
       '<div class="es-muted" style="font-size:13px">Échéance : <b>' + H(p.echeance ? jourCourt(p.echeance) : '—') + '</b>' + (p.echeance ? ' · ' + H(libelleEcheance(p.echeance, now)) : '') + (p.montant ? ' · ' + H(formatMontantCompact(p.montant)) : '') + '</div>' +
       '<h4><span>Actions</span><span>' + faites + ' / ' + vues.length + '</span></h4><div>' + (ordre.map(ligneAct).join('') || '<span class="es-muted">Aucune action.</span>') + '</div>' +
@@ -4706,8 +4722,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const sel = c.sel && g.nodes.get(c.sel);
     const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : panneauMetier(g);
     const svg = c.mission ? svgCarteMission(g, c.mission) : svgCarteEnsemble(g);
-    return '<div class="kg-layout' + (panneau ? '' : ' plein') + '"><div class="es-card kg-carte">' + svg + filtreEtapes(g) +
-      '<div class="cm-aide">' + (c.mission ? 'Clic : ouvrir · Échap : remonter · Glisser, molette : se déplacer' : 'Clic sur une mission : plonger · Glisser, molette : se déplacer') + '</div></div>' + panneau + '</div>';
+    return '<div class="es-card kg-carte cm-pose' + (panneau ? ' ouvert' : '') + '">' + svg + filtreEtapes(g) +
+      '<div class="cm-aide">' + (c.mission ? 'Clic : ouvrir · Échap : fermer, puis remonter · Glisser, molette : se déplacer' : 'Clic sur une mission : plonger · Glisser, molette : se déplacer') + '</div>' + panneau + '</div>';
   }
   function choisirCarte(id) {
     const c = ui.metier.carte, g = grapheMetier(), n = g.nodes.get(id);
