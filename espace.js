@@ -709,6 +709,91 @@ function carteMetier(g, opts) {
   }).filter(m => m.branches.length || m.label !== SANS_MISSION);
 }
 
+// L'analyse du métier : une ligne par mission, puis une par sous-mission
+// (et « Hors sous-mission » s'il en reste). Ce qu'on y lit : le portefeuille
+// actif, sa répartition par étape, la charge (actions ouvertes, retards),
+// l'activité (échanges sur 90 jours, série mensuelle sur 12 mois, récence)
+// et la diversité des partenaires. Une action ou un échange sans sous-mission
+// prend celle de son projet. Dates Grist en secondes.
+function analyseMetier(src, nowMs) {
+  const o = Object.assign({ missions: [], sousMissions: [], projets: [], actions: [], echanges: [] }, src || {});
+  const now = (nowMs === undefined ? Date.now() : nowMs) / 1000;
+  const J = 86400;
+  const dNow = new Date(now * 1000);
+  const moisNow = dNow.getUTCFullYear() * 12 + dNow.getUTCMonth();
+  const smById = new Map(o.sousMissions.map(x => [x.id, x]));
+  const pById = new Map(o.projets.map(p => [p.id, p]));
+  const lignes = new Map();
+  const vide = (id, niveau, label, mission) => ({ id, niveau, label, mission, projets: 0, clos: 0, concretises: 0, etapes: {}, montant: 0,
+    actions: 0, retards: 0, echanges90: 0, serie: new Array(12).fill(0), dernier: null, partenaires: new Set() });
+  const missions = o.missions.slice();
+  o.sousMissions.forEach(x => { if (x.mission && !missions.includes(x.mission)) missions.push(x.mission); });
+  const cleDe = (mission, smId) => (smId && smById.has(smId) ? 'sm:' + smId : 'm:' + (mission || SANS_MISSION) + '|hors');
+  const ligne = (mission, smId) => {
+    const k = cleDe(mission, smId);
+    if (!lignes.has(k)) {
+      const sm = smById.get(smId);
+      lignes.set(k, sm ? vide(k, 'sm', sm.nom, sm.mission) : vide(k, 'sm', HORS_SOUS_MISSION, mission || SANS_MISSION));
+    }
+    return lignes.get(k);
+  };
+  o.sousMissions.forEach(x => ligne(x.mission, x.id));
+  o.projets.forEach(p => {
+    const l = ligne(p.mission, p.sousMissionId);
+    if (p.actif) {
+      l.projets++; l.montant += p.montant || 0;
+      const e = p.stage || 'Sans étape'; l.etapes[e] = (l.etapes[e] || 0) + 1;
+      (p.partnerIds || []).forEach(id => l.partenaires.add(id));
+    } else { l.clos++; if (p.concretise) l.concretises++; }
+  });
+  const viaProjet = (x) => { const p = (x.projectIds || []).map(id => pById.get(id)).find(Boolean); return p ? [p.mission, p.sousMissionId] : null; };
+  o.actions.forEach(a => {
+    if (a.done) return;
+    const [m, sm] = a.sousMissionId ? [a.mission || (smById.get(a.sousMissionId) || {}).mission, a.sousMissionId] : (viaProjet(a) || [a.mission, null]);
+    const l = ligne(m, sm);
+    l.actions++;
+    if (a.due && a.due < now - J / 2) l.retards++;
+  });
+  o.echanges.forEach(e => {
+    if (!e.date) return;
+    const [m, sm] = e.sousMissionId ? [(smById.get(e.sousMissionId) || {}).mission || e.mission, e.sousMissionId] : (viaProjet(e) || [e.mission, null]);
+    if (!m && !sm) return;
+    const l = ligne(m, sm);
+    if (e.date >= now - 90 * J && e.date <= now + J) l.echanges90++;
+    const d = new Date(e.date * 1000), i = 11 - (moisNow - (d.getUTCFullYear() * 12 + d.getUTCMonth()));
+    if (i >= 0 && i < 12) l.serie[i]++;
+    if (e.date <= now + J && (!l.dernier || e.date > l.dernier)) l.dernier = e.date;
+    (e.partnerIds || []).forEach(id => l.partenaires.add(id));
+  });
+  const cumuler = (dest, l) => {
+    ['projets', 'clos', 'concretises', 'montant', 'actions', 'retards', 'echanges90'].forEach(k => { dest[k] += l[k]; });
+    Object.keys(l.etapes).forEach(e => { dest.etapes[e] = (dest.etapes[e] || 0) + l.etapes[e]; });
+    l.serie.forEach((v, i) => { dest.serie[i] += v; });
+    if (l.dernier && (!dest.dernier || l.dernier > dest.dernier)) dest.dernier = l.dernier;
+    l.partenaires.forEach(id => dest.partenaires.add(id));
+  };
+  const total = vide('total', 'total', 'Total', '');
+  const sortie = [];
+  const toutes = missions.concat(Array.from(lignes.values()).map(l => l.mission).filter((m, i, t) => m && !missions.includes(m) && t.indexOf(m) === i));
+  toutes.forEach(m => {
+    const enfants = Array.from(lignes.values()).filter(l => l.mission === m)
+      .sort((a, b) => (a.label === HORS_SOUS_MISSION) - (b.label === HORS_SOUS_MISSION));
+    const vides = enfants.every(l => !l.projets && !l.clos && !l.actions && !l.serie.some(Boolean) && !l.dernier);
+    if (m === SANS_MISSION && vides) return;
+    const lm = vide('m:' + m, 'mission', m, m);
+    enfants.forEach(l => cumuler(lm, l));
+    cumuler(total, lm);
+    sortie.push(lm);
+    enfants.filter(l => l.label !== HORS_SOUS_MISSION || l.projets || l.clos || l.actions || l.serie.some(Boolean)).forEach(l => sortie.push(l));
+  });
+  sortie.push(total);
+  return sortie.map(l => Object.assign(l, {
+    partenaires: l.partenaires.size,
+    recence: l.dernier ? Math.max(0, Math.floor((now - l.dernier) / J)) : null,
+    conversion: (l.clos ? l.concretises / l.clos : null)
+  }));
+}
+
 // Disposition de la carte : missions autour du tronc, branches en éventail
 // vers l'extérieur, feuilles en arc au bout de chaque branche.
 function dispositionCarte(carte, cx, cy, opts) {
@@ -788,7 +873,7 @@ function exporterJsonLd(g) {
 if (typeof window !== 'undefined') {
 
   window.espace = {
-    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, carteMetier, dispositionCarte, HORS_SOUS_MISSION, exporterTriplets, exporterJsonLd,
+    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, carteMetier, dispositionCarte, HORS_SOUS_MISSION, analyseMetier, exporterTriplets, exporterJsonLd,
     TD_VUES, TD_HORIZON_JOURS, vueTodoContient, TD_TYPES, typeAction, TD_HORIZONS, horizonAction, matriceMissionHorizon, chargeJours, TD_5S, diagnostic5S, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
