@@ -269,6 +269,9 @@ async function test5S(browser) {
 async function testMetier(browser) {
   console.log('\n=== Métier : graphe, soleil, ontologie ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig(), 'metier');
+  ok(await page.locator('svg.cm-svg.ensemble').count() === 1, 'la carte des missions est la vue par défaut');
+  await page.click('[data-set="metier.mode"][data-val="graphe"]');
+  await page.waitForTimeout(150);
   const missions = await page.locator('.kg-n[data-kg^="m:"]').count();
   ok(missions >= 4, 'les missions forment le premier cercle (' + missions + ')');
   ok(await page.locator('.kg-n[data-kg^="p:"]').count() > 0 && await page.locator('.kg-n[data-kg^="a:"]').count() > 0, 'projets et actions sont dans le graphe');
@@ -431,6 +434,8 @@ async function testMissions(browser) {
 async function testSousMissions(browser) {
   console.log('\n=== Métier : sous-missions ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceSousMissionsConfig(), 'metier');
+  await page.click('[data-set="metier.mode"][data-val="graphe"]');
+  await page.waitForTimeout(150);
   ok(await page.locator('.kg-n[data-kg^="sm:"]').count() === 6, 'les six sous-missions sont dans le graphe');
   ok(await page.locator('.kg-n[data-kg="sm:606"] text').count() === 1, 'une sous-mission porte son libellé');
   await page.click('.kg-n[data-kg="sm:606"]');
@@ -450,6 +455,40 @@ async function testSousMissions(browser) {
   await context.close();
 }
 
+async function testCarteMissions(browser) {
+  console.log('\n=== Métier : carte des missions ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceSousMissionsConfig(), 'metier');
+  ok(await page.locator('.cm-svg.ensemble g[data-kg^="m:"]').count() >= 4, 'les missions autour du tronc');
+  ok(await page.locator('.cm-svg.ensemble g[data-kg^="sm:"]').count() === 6, 'une branche par sous-mission');
+  await page.click('.cm-svg g[data-kg="m:Recherche partenariale"] circle.cm-bulle');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.cm-svg[data-cm-vp="m:Recherche partenariale"]').count() === 1, 'un clic plonge dans la mission');
+  ok(await page.locator('.cm-pastille[data-kg="sm:601"]').count() === 1, 'les sous-missions de la mission en pastilles');
+  ok((await page.locator('.cm-fil').innerText()).includes('Recherche partenariale'), 'le fil d’Ariane suit la plongée');
+  await page.locator('.cm-svg .cm-item[data-kg^="p:"] text').first().click();
+  await page.waitForTimeout(150);
+  ok(await page.locator('.cm-fiche h3').count() === 1, 'un projet ouvre sa fiche');
+  ok(await page.locator('.cm-fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
+  await page.locator('.cm-fiche .cm-barre button').nth(1).click();
+  await page.waitForTimeout(300);
+  ok(!!(await dernier(page, 'UpdateRecord', 'Opportunites')), 'un clic sur une étape déplace le projet');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  ok(await page.locator('.cm-fiche').count() === 0, 'Échap ferme la fiche');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  ok(await page.locator('svg.cm-svg.ensemble').count() === 1, 'Échap remonte à la vue d’ensemble');
+  const avant = await page.locator('.cm-vp').getAttribute('transform');
+  const box = await page.locator('svg.cm-svg').boundingBox();
+  await page.mouse.move(box.x + 30, box.y + 30); await page.mouse.down(); await page.mouse.move(box.x + 130, box.y + 90, { steps: 5 }); await page.mouse.up();
+  ok((await page.locator('.cm-vp').getAttribute('transform')) !== avant, 'glisser déplace la carte');
+  await page.locator('.cm-etapes [data-cm-etape]').first().click();
+  await page.waitForTimeout(100);
+  ok(await page.locator('.cm-etapes .td-tchip.on').count() === 1, 'une étape se filtre d’un clic');
+  ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
+  await context.close();
+}
+
 const launchOpts = { headless: true };
 if (process.env.PLAYWRIGHT_CHROMIUM_PATH) launchOpts.executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 const browser = await chromium.launch(launchOpts);
@@ -465,6 +504,7 @@ try {
   await test5S(browser);
   await testMetier(browser);
   await testSousMissions(browser);
+  await testCarteMissions(browser);
 } finally {
   await browser.close();
 }
