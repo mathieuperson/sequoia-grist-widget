@@ -256,5 +256,27 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(Math.round(Math.hypot(pos['sm:6'].x, pos['sm:6'].y)), 52, 'kg sm disposition: sous-missions au 2e cercle');
 }
 
+// ---- Carte des missions ----
+{
+  const g = e.construireGrapheMetier({
+    missions: ['Recherche partenariale', 'Transfert de technologies'],
+    sousMissions: [{ id: 2, nom: 'CIFRE', mission: 'Recherche partenariale' }, { id: 4, nom: 'Laboratoires communs', mission: 'Recherche partenariale' }],
+    projets: [{ id: 1, title: 'CIFRE ANTAI', mission: 'Recherche partenariale', sousMissionId: 2, partnerIds: [], teamIds: [], contactIds: [] },
+              { id: 3, title: 'ANR GENESIS', mission: 'Recherche partenariale', partnerIds: [], teamIds: [], contactIds: [] }],
+    actions: [{ id: 'act:1', label: 'Relancer Orange', mission: 'Recherche partenariale', sousMissionId: 2, projectIds: [] },
+              { id: 'act:2', label: 'Signer', projectIds: [1] }]
+  });
+  const c = e.carteMetier(g);
+  eq(c.map(m => m.label), ['Recherche partenariale', 'Transfert de technologies'], 'carte: une entrée par mission, même vide');
+  eq(c[0].branches.map(b => b.label), ['CIFRE', 'Laboratoires communs', e.HORS_SOUS_MISSION], 'carte: sous-missions dans l’ordre, puis le hors sous-mission');
+  eq(c[0].branches[0].feuilles, ['p:1', 'a:act:1'], 'carte: projets puis actions sans projet');
+  eq(c[0].branches[1].feuilles, [], 'carte: sous-mission vide gardée');
+  eq(c[0].branches[2].feuilles, ['p:3'], 'carte: projet sans sous-mission sous « Hors sous-mission »');
+  eq(e.carteMetier(g, { garder: n => n.classe !== 'action' })[0].branches[0].feuilles, ['p:1'], 'carte: le filtre s’applique aux feuilles');
+  const pos = e.dispositionCarte(c, 500, 380);
+  eq(Math.round(Math.hypot(pos['m:Recherche partenariale'].x - 500, pos['m:Recherche partenariale'].y - 380)), 180, 'carte: missions à distance du tronc');
+  eq(!!pos['sm:2>p:1'] && !!pos['m:Recherche partenariale|hors>p:3'], true, 'carte: une position par feuille, clé branche>feuille');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

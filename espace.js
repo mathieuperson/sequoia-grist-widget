@@ -689,6 +689,60 @@ function arbreMetier(g, racine, opts) {
   return { racine, enfants, profondeur, masques, taille: total };
 }
 
+// La carte des missions : pour chaque mission, ses branches (sous-missions,
+// dans l'ordre de la table, puis « Hors sous-mission » s'il en reste) et, au
+// bout, leurs feuilles : projets puis actions sans projet. Un arbre de
+// décision plutôt qu'un graphe : chaque feuille n'a qu'une place.
+const HORS_SOUS_MISSION = 'Hors sous-mission';
+function carteMetier(g, opts) {
+  const o = Object.assign({ garder: null }, opts || {});
+  const garde = (n) => !o.garder || o.garder(n);
+  const parLabel = (x, y) => String(x.label).localeCompare(String(y.label), 'fr');
+  const voisins = (id, classe) => Array.from(g.adj.get(id) || []).map(k => g.nodes.get(k)).filter(n => n && n.classe === classe && garde(n));
+  const aUnProjet = (n) => Array.from(g.adj.get(n.id) || []).some(k => kgClasse(k) === 'projet');
+  const feuilles = (id) => voisins(id, 'projet').sort(parLabel).concat(voisins(id, 'action').filter(n => !aUnProjet(n)).sort(parLabel)).map(n => n.id);
+  return Array.from(g.adj.get('moi') || []).map(k => g.nodes.get(k)).filter(m => m && m.classe === 'mission').map(m => {
+    const branches = voisins(m.id, 'sousmission').map(sm => ({ id: sm.id, label: sm.label, feuilles: feuilles(sm.id) }));
+    const directes = feuilles(m.id);
+    if (directes.length) branches.push({ id: null, label: HORS_SOUS_MISSION, feuilles: directes });
+    return { id: m.id, label: m.label, branches };
+  }).filter(m => m.branches.length || m.label !== SANS_MISSION);
+}
+
+// Disposition de la carte : missions autour du tronc, branches en éventail
+// vers l'extérieur, feuilles en arc au bout de chaque branche.
+function dispositionCarte(carte, cx, cy, opts) {
+  const o = Object.assign({ rMission: 180, rBranche: 128, rFeuille: 30, maxFeuilles: 14 }, opts || {});
+  const pos = {};
+  const n = carte.length || 1;
+  const deg = Math.PI / 180;
+  carte.forEach((m, i) => {
+    const a = (n === 4 ? -135 + i * 90 : -90 + i * 360 / n) * deg;
+    const mx = cx + o.rMission * Math.cos(a), my = cy + o.rMission * Math.sin(a);
+    pos[m.id] = { x: mx, y: my, a };
+    const k = m.branches.length;
+    const ouverture = Math.min(140, 34 * Math.max(k - 1, 0)) * deg;
+    m.branches.forEach((b, j) => {
+      const ab = k > 1 ? a - ouverture / 2 + ouverture * j / (k - 1) : a;
+      const bx = mx + o.rBranche * Math.cos(ab), by = my + o.rBranche * Math.sin(ab);
+      const cle = b.id || (m.id + '|hors');
+      pos[cle] = { x: bx, y: by, a: ab };
+      const f = b.feuilles.slice(0, o.maxFeuilles);
+      f.forEach((id, l) => {
+        // Au-delà de huit feuilles, un second arc un peu plus loin.
+        const rang = l < 8 ? 0 : 1;
+        const dans = rang ? f.length - 8 : Math.min(f.length, 8);
+        const idx = rang ? l - 8 : l;
+        const e = Math.min(150, 18 * Math.max(dans - 1, 0)) * deg;
+        const af = dans > 1 ? ab - e / 2 + e * idx / (dans - 1) : ab;
+        const r = o.rFeuille + rang * 16;
+        pos[cle + '>' + id] = { x: bx + r * Math.cos(af), y: by + r * Math.sin(af), a: af };
+      });
+    });
+  });
+  return pos;
+}
+
 // Disposition radiale : chaque sous-arbre reçoit un secteur proportionnel
 // à son nombre de feuilles ; la profondeur donne le cercle.
 function dispositionRadiale(arbre, cx, cy, rayon) {
@@ -734,7 +788,7 @@ function exporterJsonLd(g) {
 if (typeof window !== 'undefined') {
 
   window.espace = {
-    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, exporterTriplets, exporterJsonLd,
+    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, carteMetier, dispositionCarte, HORS_SOUS_MISSION, exporterTriplets, exporterJsonLd,
     TD_VUES, TD_HORIZON_JOURS, vueTodoContient, TD_TYPES, typeAction, TD_HORIZONS, horizonAction, matriceMissionHorizon, chargeJours, TD_5S, diagnostic5S, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,
