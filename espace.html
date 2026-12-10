@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261209f">
+<link rel="stylesheet" href="./common.css?v=20261210">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261209f"></script>
-<script src="./pilotage.js?v=20261209f"></script>
-<script src="./espace.js?v=20261209f"></script>
-<script src="./finance.js?v=20261209f"></script>
-<script src="./carte.js?v=20261209f"></script>
-<script src="./cifre.js?v=20261209f"></script>
+<script src="./common.js?v=20261210"></script>
+<script src="./pilotage.js?v=20261210"></script>
+<script src="./espace.js?v=20261210"></script>
+<script src="./finance.js?v=20261210"></script>
+<script src="./carte.js?v=20261210"></script>
+<script src="./cifre.js?v=20261210"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -327,7 +327,7 @@ button { font: inherit; color: inherit; }
 .kg-n:hover > circle:not(.kg-halo), .kg-n:hover > rect, .kg-n:hover > path, .kg-n:hover > polygon { stroke: var(--text); }
 .kg-halo { fill: none; stroke: var(--sequoia-green); stroke-width: 3; stroke-dasharray: 4 3; }
 .kg-t { font-size: 11px; fill: var(--text); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
-.kg-t.fort { font-size: 13px; font-weight: 700; } .kg-t.racine { font-size: 14px; font-weight: 700; }
+.kg-t.fort { font-size: 13px; font-weight: 700; } .kg-t.sm { font-size: 12px; font-weight: 600; } .kg-t.racine { font-size: 14px; font-weight: 700; }
 .kg-note { padding: 0 12px 8px; font-size: 12px; }
 .kg-arc { cursor: pointer; } .kg-arc path { stroke: #fff; stroke-width: 1.5; } .kg-arc:hover path { opacity: .82; }
 .kg-arc-t { font-size: 11px; fill: #fff; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: rgba(0,0,0,.25); stroke-width: 2px; }
@@ -944,7 +944,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Suites: ['Suites', 'Suite', 'Prochaine action'],
         ProchaineEcheance: ['ProchaineEcheance', 'Prochaine_Echeance', 'Prochaine échéance', 'Echeance'],
         PJ: ['PJ', 'Piece_jointe', 'Pièce-jointe', 'PiecesJointes', 'Attachments'],
-        CR: ['CR', 'Compte_rendu', 'Compte-rendu', 'CompteRendu']
+        CR: ['CR', 'Compte_rendu', 'Compte-rendu', 'CompteRendu'],
+        SousMission: ['Sous_mission', 'Sous-mission', 'SousMission']
       }
     },
     opportunites: {
@@ -966,6 +967,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         PiecesRecues: ['PiecesRecues', 'Lettres reçues', 'Pièces reçues'],
         // Optionnelles : le grand domaine d'activité (choix fermé) et l'angle international.
         Mission: ['Mission', 'Missions', 'Domaine'],
+        SousMission: ['Sous_mission', 'Sous-mission', 'SousMission'],
         International: ['International', 'Internationale']
       }
     },
@@ -991,6 +993,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         Debut: ['Debut', 'Début', 'Date_debut', 'A_partir_de', 'Differee'],
         Recurrence: ['Recurrence', 'Récurrence', 'Repetition', 'Répétition'],
         Mission: ['Mission', 'Missions', 'Domaine'],
+        SousMission: ['Sous_mission', 'Sous-mission', 'SousMission'],
         International: ['International', 'Internationale'],
         SousTaches: ['Sous_taches', 'Sous-tâches', 'Sous_taches_liste', 'Checklist', 'Etapes']
       }
@@ -1118,6 +1121,23 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     stageChoices = stages.choices;
     registerStatusStyles(stages.styles);
     statutActionChoices = statuts.choices;
+    // Les sous-missions : la table que vise la colonne Sous-mission des
+    // projets (ou des actions), lue dans l'ordre de ses lignes.
+    let sousMissions = [];
+    const tableSM = ['opportunites', 'actions', 'interactions'].map(k => {
+      const r = related[k];
+      return r && r.cols.SousMission ? r.refTargets[r.cols.SousMission] : null;
+    }).find(Boolean);
+    if (tableSM) {
+      try {
+        if (force) invalidateTableCache(tableSM);
+        const data = await fetchTableCached(tableSM);
+        const smc = resolveColumns(dataColumns(data), { Nom: ['Nom', 'Libelle', 'Libellé', 'Intitule'], Mission: ['Mission', 'Missions'] });
+        sousMissions = recordsFromTableData(data).map(r => ({ id: r.id, nom: txt(r[smc.Nom]) || 'Sans nom', mission: txt(r[smc.Mission]) }))
+          .filter(x => x.mission)
+          .sort((a, b) => (missionChoices.indexOf(a.mission) + 1 || 99) - (missionChoices.indexOf(b.mission) + 1 || 99));
+      } catch (err) { console.error('Sous-missions illisibles', err); }
+    }
     let structures = [];
     if (structTableId) {
       try {
@@ -1128,7 +1148,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       }
       catch (err) { console.error('Structures illisibles', err); }
     }
-    D = construire(structures);
+    D = construire(structures, sousMissions);
     await chargerFinance(force);
     await chargerTheses(force);
   }
@@ -1190,7 +1210,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     return out;
   }
 
-  function construire(structuresBrutes) {
+  function construire(structuresBrutes, sousMissions) {
+    sousMissions = sousMissions || [];
+    const smById = new Map(sousMissions.map(x => [x.id, x]));
+    const smDe = (rec, col) => (col && smById.get(Number(rec[col]))) || null;
     const sf = (s, role) => (colsStructure[role] ? s[colsStructure[role]] : undefined);
     const structures = structuresBrutes.map(s => {
       const categorie = txt(sf(s, 'Categorie'));
@@ -1253,7 +1276,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         contactIds: idsPar(r, colsVers('opportunites', ct.tableId)),
         piecesAttendues: oc.PiecesAttendues ? Number(r[oc.PiecesAttendues]) || 0 : 0,
         piecesRecues: oc.PiecesRecues ? Number(r[oc.PiecesRecues]) || 0 : 0,
-        mission: txt(r[oc.Mission]),
+        mission: txt(r[oc.Mission]) || (smDe(r, oc.SousMission) || {}).mission || '',
+        sousMissionId: (smDe(r, oc.SousMission) || {}).id || null,
         international: oc.International ? !!r[oc.International] : false
       };
     });
@@ -1276,7 +1300,9 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       // établissements, labos et équipes du Cluster qu'agrège partnerIds.
       partenairesDirects: ic.Partenaires ? refIdsFromValue(r[ic.Partenaires]) : [],
       contactIds: idsPar(r, colsVers('interactions', ct.tableId)),
-      projectIds: idsPar(r, colsVers('interactions', op.tableId, ic.Opportunites))
+      projectIds: idsPar(r, colsVers('interactions', op.tableId, ic.Opportunites)),
+      sousMissionId: (smDe(r, ic.SousMission) || {}).id || null,
+      mission: (smDe(r, ic.SousMission) || {}).mission || ''
     })).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     const eById = new Map(echanges.map(e => [e.id, e]));
 
@@ -1297,7 +1323,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       duree: aco.Duree ? Number(r[aco.Duree]) || null : null,
       start: aco.Debut ? r[aco.Debut] || null : null,
       recurrence: txt(r[aco.Recurrence]),
-      missionPropre: txt(r[aco.Mission]),
+      missionPropre: txt(r[aco.Mission]) || (smDe(r, aco.SousMission) || {}).mission || '',
+      sousMissionId: (smDe(r, aco.SousMission) || {}).id || null,
       sousTaches: aco.SousTaches ? String(r[aco.SousTaches] || '') : '',
       notesBrut: aco.Notes ? String(r[aco.Notes] || '') : '',
       international: aco.International ? !!r[aco.International] : false,
@@ -1331,7 +1358,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     }));
 
     const etapes = orderStages(stageChoices.concat(projets.map(p => p.stage)));
-    return { structures, sById, contacts, cById, projets, pById, echanges, eById, actions, aById, liesProjet, dernierEchange, etapes };
+    return { structures, sById, contacts, cById, projets, pById, echanges, eById, actions, aById, liesProjet, dernierEchange, etapes, sousMissions, smById };
   }
 
   const nomS = (id) => (D.sById.get(id) || {}).name || '#' + id;
@@ -2938,7 +2965,8 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (MP && MP.D === D && MP.rev === optPilRev) return MP.m;
     const interactions = D.echanges.map(e => ({
       id: e.id, date: e.date, type: e.type, objet: e.objet, cr: e.crBrut, suites: e.suites, due: e.prochaine,
-      partnerIds: e.partnerIds, partenairesDirects: e.partenairesDirects, contactIds: e.contactIds, projectIds: e.projectIds
+      partnerIds: e.partnerIds, partenairesDirects: e.partenairesDirects, contactIds: e.contactIds, projectIds: e.projectIds,
+      mission: e.mission
     }));
     const projects = D.projets.map(p => ({
       id: p.id, title: p.title, dispositif: p.type, stage: p.stage, montant: p.montant || null,
@@ -2996,7 +3024,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         id: cle, rowId: i.id, source: 'interaction', label: i.suites || ('Relancer ' + (partner ? partner.name : 'ce partenaire')),
         due: i.due, done: !!optPil.done[cle], doneOn: optPil.done[cle] || null, notes: '', interactionId: i.id, dateEchange: i.date,
         priorite: '', duree: null, start: null, recurrence: '', statut: '', contactIds: i.contactIds, important: null,
-        partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: direct ? direct.mission : ''
+        partnerIds: i.partnerIds, origin: optPil.origin[cle] || 'manuelle', mission: (direct && direct.mission) || i.mission || ''
       }, contexte(project, partner, !direct));
     });
     const m = {
@@ -4201,12 +4229,13 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const actions = m.actions.map(a => {
       if (a.source === 'table') {
         const r = D.aById.get(a.rowId) || {};
-        return { id: a.id, label: a.label, done: a.done, mission: r.missionPropre || '', projectIds: r.projectIds || [], partnerIds: r.partnerIds || [], interactionIds: r.interactionIds || [], vue: a };
+        return { id: a.id, label: a.label, done: a.done, mission: r.missionPropre || '', sousMissionId: r.sousMissionId || null, projectIds: r.projectIds || [], partnerIds: r.partnerIds || [], interactionIds: r.interactionIds || [], vue: a };
       }
+      // Une suite d'échange prend la (sous-)mission de son échange.
       const e = D.eById.get(a.rowId) || {};
-      return { id: a.id, label: a.label, done: a.done, mission: '', projectIds: e.projectIds || [], partnerIds: e.partenairesDirects || [], interactionIds: [a.rowId], vue: a };
+      return { id: a.id, label: a.label, done: a.done, mission: e.mission || '', sousMissionId: e.sousMissionId || null, projectIds: e.projectIds || [], partnerIds: e.partenairesDirects || [], interactionIds: [a.rowId], vue: a };
     });
-    const g = E.construireGrapheMetier({ missions: missionChoices, projets: D.projets, structures: D.structures, contacts: D.contacts, echanges: D.echanges, actions,
+    const g = E.construireGrapheMetier({ missions: missionChoices, sousMissions: D.sousMissions || [], projets: D.projets, structures: D.structures, contacts: D.contacts, echanges: D.echanges, actions,
       moi: moi() ? moi().name : 'Mon métier' });
     KG = { D, m, g };
     return g;
@@ -4215,6 +4244,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   function kgCouleur(n) {
     if (n.classe === 'moi') return '#144a2b';
     if (n.classe === 'mission') return couleurMission(n.label);
+    if (n.classe === 'sousmission') return couleurMission(n.mission);
     if (n.classe === 'projet') return stageColor(n.ref.stage);
     if (n.classe === 'structure') return couleurStructure(n.ref);
     if (n.classe === 'action') return n.done ? '#cbd5e1' : HZ_COUL[E.horizonAction(n.ref.vue, new Date())];
@@ -4223,6 +4253,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   function kgRayon(n) {
     if (n.classe === 'moi') return 24;
     if (n.classe === 'mission') return 17;
+    if (n.classe === 'sousmission') return 11;
     if (n.classe === 'projet') return 7 + (n.ref.montant > 0 ? Math.min(7, Math.max(0, Math.log10(n.ref.montant) - 3) * 3) : 0);
     if (n.classe === 'structure') return 6;
     return 5.5;
@@ -4242,8 +4273,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 
   function svgGrapheMetier(g) {
     const f = ui.metier;
-    const W = 1000, Hh = 900, cx = 500, cy = 450, R = 250;
+    const W = 1000, Hh = 900, cx = 500, cy = 450;
     const arbre = E.arbreMetier(g, f.focus, { classes: f.classes, garder: kgGarder, max: 160 });
+    // Quatre cercles (avec les sous-missions) : un peu plus de place entre eux.
+    const R = Math.max(1, ...arbre.profondeur.values()) >= 4 ? 290 : 250;
     const pos = E.dispositionRadiale(arbre, cx, cy, R);
     const ids = Object.keys(pos);
     const montrerTout = ids.length <= 70;
@@ -4261,7 +4294,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const noeuds = ids.map(id => {
       const n = g.nodes.get(id), p = pos[id], r = kgRayon(n);
       const lbl = String(n.label || '');
-      const voir = p.depth <= 1 || montrerTout || (p.depth === 2 && ids.length <= 120);
+      const voir = p.depth <= 1 || n.classe === 'sousmission' || montrerTout || (p.depth === 2 && ids.length <= 120);
       // Racine : sous le point. Missions : vers l'extérieur, du côté où elles
       // sont (à gauche on écrit vers la gauche), pour ne pas se chevaucher.
       const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
@@ -4282,7 +4315,11 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         // Missions : sur deux lignes, centrées sous le point.
         ? '<text class="kg-t fort" x="' + p.x + '" y="' + (p.y + r + 13) + '" text-anchor="middle">' + deuxLignes(lbl, 16).map((l, i) =>
             '<tspan x="' + p.x + '" dy="' + (i ? 13 : 0) + '">' + H(l) + '</tspan>').join('') + '</text>'
-        : voir ? '<text class="kg-t' + (n.classe === 'mission' ? ' fort' : '') + '" x="' + (p.x + (droite ? r + 4 : -r - 4)).toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + (droite ? 'start' : 'end') + '">' +
+        // Sous-missions : leurs projets partent vers l'extérieur ; sur les côtés
+        // du cercle, le libellé passe au-dessus du point pour ne pas les couvrir.
+        : n.classe === 'sousmission' && Math.abs(sin) < 0.6
+        ? '<text class="kg-t sm" x="' + p.x + '" y="' + (p.y - r - 5).toFixed(1) + '" text-anchor="middle">' + H(lbl.length > 26 ? lbl.slice(0, 25) + '…' : lbl) + '</text>'
+        : voir ? '<text class="kg-t' + (n.classe === 'mission' ? ' fort' : n.classe === 'sousmission' ? ' sm' : '') + '" x="' + (p.x + (droite ? r + 4 : -r - 4)).toFixed(1) + '" y="' + (p.y + 3.5).toFixed(1) + '" text-anchor="' + (droite ? 'start' : 'end') + '">' +
           H(lbl.length > 30 ? lbl.slice(0, 29) + '…' : lbl) + '</text>' : '';
       const degre = (g.adj.get(id) || new Set()).size;
       return '<g class="kg-n' + (id === f.focus ? ' focus' : '') + '" data-kg="' + H(id) + '" tabindex="0"><title>' + H((KG_CLASSES_LIB[n.classe] || '') + ' · ' + lbl + ' · ' + degre + ' lien(s)') + '</title>' +
@@ -4301,21 +4338,30 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   }
   const KG_CLASSES_LIB = Object.fromEntries(E.KG_CLASSES.map(c => [c.cle, c.label]));
 
-  // Le soleil : missions, puis projets, puis actions ouvertes.
+  // Le soleil : missions, puis sous-missions, puis projets, puis actions ouvertes.
   function svgSoleil(g) {
     const f = ui.metier;
     const cx = 380, cy = 380;
-    const R = [[60, 150], [154, 262], [266, 320]];
+    const R = [[60, 128], [131, 196], [199, 296], [299, 344]];
     const missions = Array.from(g.adj.get('moi')).filter(id => !f.zoom || id === f.zoom).map(id => g.nodes.get(id));
     const poids = (p) => (f.poids === 'montant' ? Math.max(p.ref.montant || 0, 1) : f.poids === 'actions'
       ? 0.3 + Array.from(g.adj.get(p.id)).filter(k => kgClasse(k) === 'action' && kgGarder(g.nodes.get(k))).length : 1);
-    const struct = missions.map(m => {
-      const projets = Array.from(g.adj.get(m.id)).map(k => g.nodes.get(k)).filter(n => n.classe === 'projet' && kgGarder(n))
-        .sort((x, y) => poids(y) - poids(x));
-      const enfants = projets.map(p => ({ n: p, w: poids(p), actions: Array.from(g.adj.get(p.id)).map(k => g.nodes.get(k)).filter(a => a.classe === 'action' && kgGarder(a)) }));
-      const directes = Array.from(g.adj.get(m.id)).map(k => g.nodes.get(k)).filter(a => a.classe === 'action' && kgGarder(a));
+    const voisinsDe = (id, classe) => Array.from(g.adj.get(id)).map(k => g.nodes.get(k)).filter(n => n.classe === classe && kgGarder(n));
+    // Ce qui pend sous un nœud (mission ou sous-mission) : ses projets, puis ses actions sans projet.
+    const enfantsDe = (id) => {
+      const enfants = voisinsDe(id, 'projet').sort((x, y) => poids(y) - poids(x))
+        .map(p => ({ n: p, w: poids(p), actions: voisinsDe(p.id, 'action') }));
+      const directes = voisinsDe(id, 'action');
       if (directes.length) enfants.push({ n: null, w: f.poids === 'montant' ? 1 : 0.3 + directes.length * (f.poids === 'actions' ? 1 : 0.3), actions: directes });
-      return { m, enfants, w: enfants.reduce((t, x) => t + x.w, 0) || 0.5 };
+      return enfants;
+    };
+    const struct = missions.map(m => {
+      const groupes = voisinsDe(m.id, 'sousmission').map(sm => ({ sm, enfants: enfantsDe(sm.id) }));
+      const directs = enfantsDe(m.id);
+      if (directs.length) groupes.push({ sm: null, enfants: directs });
+      // Une sous-mission vide garde une part visible : le métier se lit aussi dans ses cases vides.
+      groupes.forEach(x => { x.w = x.enfants.reduce((t, e) => t + e.w, 0) || 0.4; });
+      return { m, groupes, w: groupes.reduce((t, x) => t + x.w, 0) || 0.5 };
     });
     const total = struct.reduce((t, x) => t + x.w, 0) || 1;
     const arc = (r0, r1, a0, a1) => {
@@ -4332,20 +4378,29 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     };
     let a = -Math.PI / 2;
     const parts = [];
+    const nbProjets = (s) => s.groupes.reduce((t, x) => t + x.enfants.filter(e => e.n).length, 0);
     struct.forEach(s => {
       const a0 = a, a1 = a + 2 * Math.PI * s.w / total;
-      parts.push('<g class="kg-arc" data-kg="' + H(s.m.id) + '"><title>' + H(s.m.label + ' · ' + s.enfants.filter(x => x.n).length + ' projet(s)') + '</title><path d="' + arc(R[0][0], R[0][1], a0, a1) + '" fill="' + H(couleurMission(s.m.label)) + '"/>' +
+      parts.push('<g class="kg-arc" data-kg="' + H(s.m.id) + '"><title>' + H(s.m.label + ' · ' + nbProjets(s) + ' projet(s)') + '</title><path d="' + arc(R[0][0], R[0][1], a0, a1) + '" fill="' + H(couleurMission(s.m.label)) + '"/>' +
         etiquette((R[0][0] + R[0][1]) / 2, a0, a1, s.m.label, 50) + '</g>');
       let b = a0;
-      s.enfants.forEach(e => {
-        const b0 = b, b1 = b + (a1 - a0) * e.w / s.w;
-        if (e.n) parts.push('<g class="kg-arc" data-kg="' + H(e.n.id) + '"><title>' + H(e.n.label + (e.n.ref.stage ? ' · ' + e.n.ref.stage : '') + (e.n.ref.montant ? ' · ' + formatMontantCompact(e.n.ref.montant) : '')) + '</title>' +
-          '<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="' + H(stageColor(e.n.ref.stage)) + '"/>' + etiquette((R[1][0] + R[1][1]) / 2, b0, b1, e.n.label, 34) + '</g>');
-        else parts.push('<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="#f1f5f9"><title>Actions rattachées à la mission sans projet</title></path>');
-        const k = e.actions.length;
-        e.actions.forEach((ac, i) => {
-          const c0 = b0 + (b1 - b0) * i / k, c1 = b0 + (b1 - b0) * (i + 1) / k;
-          parts.push('<g class="kg-arc" data-kg="' + H(ac.id) + '"><title>' + H(ac.label) + '</title><path d="' + arc(R[2][0], R[2][1], c0, c1) + '" fill="' + H(kgCouleur(ac)) + '"/></g>');
+      s.groupes.forEach(gr => {
+        const b0 = b, b1 = b + (a1 - a0) * gr.w / s.w;
+        if (gr.sm) parts.push('<g class="kg-arc" data-kg="' + H(gr.sm.id) + '"><title>' + H(gr.sm.label + ' · ' + gr.enfants.filter(e => e.n).length + ' projet(s)') + '</title>' +
+          '<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="' + H(couleurMission(s.m.label)) + '" fill-opacity=".55"/>' + etiquette((R[1][0] + R[1][1]) / 2, b0, b1, gr.sm.label, 34) + '</g>');
+        else parts.push('<path d="' + arc(R[1][0], R[1][1], b0, b1) + '" fill="#f1f5f9"><title>Sans sous-mission</title></path>');
+        let c = b0;
+        gr.enfants.forEach(e => {
+          const c0 = c, c1 = c + (b1 - b0) * e.w / gr.w;
+          if (e.n) parts.push('<g class="kg-arc" data-kg="' + H(e.n.id) + '"><title>' + H(e.n.label + (e.n.ref.stage ? ' · ' + e.n.ref.stage : '') + (e.n.ref.montant ? ' · ' + formatMontantCompact(e.n.ref.montant) : '')) + '</title>' +
+            '<path d="' + arc(R[2][0], R[2][1], c0, c1) + '" fill="' + H(stageColor(e.n.ref.stage)) + '"/>' + etiquette((R[2][0] + R[2][1]) / 2, c0, c1, e.n.label, 34) + '</g>');
+          else parts.push('<path d="' + arc(R[2][0], R[2][1], c0, c1) + '" fill="#f1f5f9"><title>Actions sans projet</title></path>');
+          const k = e.actions.length;
+          e.actions.forEach((ac, i) => {
+            const d0 = c0 + (c1 - c0) * i / k, d1 = c0 + (c1 - c0) * (i + 1) / k;
+            parts.push('<g class="kg-arc" data-kg="' + H(ac.id) + '"><title>' + H(ac.label) + '</title><path d="' + arc(R[3][0], R[3][1], d0, d1) + '" fill="' + H(kgCouleur(ac)) + '"/></g>');
+          });
+          c = c1;
         });
         b = b1;
       });
@@ -4354,19 +4409,19 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const centre = f.zoom ? g.nodes.get(f.zoom).label : 'Mon métier';
     return '<svg class="kg-svg kg-soleil" viewBox="0 0 760 760">' + parts.join('') +
       '<g class="kg-arc" data-kg-dezoom><circle cx="' + cx + '" cy="' + cy + '" r="56" fill="#144a2b"/><text class="kg-centre" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">' + H(centre.length > 18 ? centre.slice(0, 17) + '…' : centre) + '</text>' +
-      '<text class="kg-centre petit" x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle">' + (f.zoom ? '↺ tout voir' : struct.reduce((t, s) => t + s.enfants.filter(x => x.n).length, 0) + ' projets') + '</text></g></svg>';
+      '<text class="kg-centre petit" x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle">' + (f.zoom ? '↺ tout voir' : struct.reduce((t, s) => t + nbProjets(s), 0) + ' projets') + '</text></g></svg>';
   }
 
   // Le schéma de l'ontologie : les classes, leurs liens, et combien il y en a.
   function svgOntologie(g) {
-    const P = { moi: [450, 50], mission: [450, 165], projet: [450, 320], dispositif: [770, 250], structure: [150, 420], contact: [150, 230], echange: [450, 560], action: [760, 470] };
+    const P = { moi: [450, 50], mission: [450, 150], sousmission: [450, 250], projet: [450, 360], dispositif: [770, 250], structure: [150, 420], contact: [150, 230], echange: [450, 560], action: [760, 470] };
     // Courbures choisies à la main pour que les liens ne se croisent pas sur les libellés.
-    const COURBE = { actionMission: -150, implique: 0, mobilise: 45, participant: 120, membreDe: 0, avec: -20, issueDe: 20, actionAvec: -60 };
+    const COURBE = { releveDe: 190, actionSousMission: -70, echangeSousMission: -210, actionMission: -150, implique: 0, mobilise: 45, participant: 120, membreDe: 0, avec: -20, issueDe: 20, actionAvec: -60 };
     const compte = {};
     g.nodes.forEach(n => { compte[n.classe] = (compte[n.classe] || 0) + 1; });
     const parRel = {};
     g.triples.forEach(t => { parRel[t[1]] = (parRel[t[1]] || 0) + 1; });
-    const couleur = { moi: '#144a2b', mission: '#1f6b3f', projet: '#f59e0b', dispositif: '#8b5cf6', structure: '#2563eb', contact: '#64748b', echange: '#0ea5e9', action: '#dc2626' };
+    const couleur = { moi: '#144a2b', mission: '#1f6b3f', sousmission: '#4cae8c', projet: '#f59e0b', dispositif: '#8b5cf6', structure: '#2563eb', contact: '#64748b', echange: '#0ea5e9', action: '#dc2626' };
     const doubles = {};
     const liens = E.KG_RELATIONS.map(r => {
       const [x1, y1] = P[r.de], [x2, y2] = P[r.vers];
@@ -4397,10 +4452,16 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (n.classe === 'projet') {
       const p = n.ref;
       faits.push(badgeEtape(p.stage), badgeMission(p.mission), p.type ? '<span class="es-badge">' + H(p.type) + '</span>' : '', p.montant ? '<span class="es-badge">' + H(formatMontantCompact(p.montant)) + '</span>' : '');
-    } else if (n.classe === 'mission') {
-      const projets = voisins.filter(v => v.classe === 'projet');
+    } else if (n.classe === 'mission' || n.classe === 'sousmission') {
+      // Une mission compte aussi ce qui passe par ses sous-missions.
+      const sms = n.classe === 'mission' ? voisins.filter(v => v.classe === 'sousmission') : [];
+      const sousVoisins = sms.flatMap(sm => Array.from(g.adj.get(sm.id)).map(k => g.nodes.get(k)).filter(kgGarder));
+      const tous = voisins.concat(sousVoisins);
+      const projets = tous.filter(v => v.classe === 'projet');
+      if (n.classe === 'sousmission') faits.push(badgeMission(n.mission));
+      else if (sms.length) faits.push('<span class="es-badge">' + sms.length + ' sous-mission(s)</span>');
       const montant = projets.reduce((t, p) => t + (p.ref.montant || 0), 0);
-      const actions = projets.reduce((t, p) => t + Array.from(g.adj.get(p.id)).filter(k => kgClasse(k) === 'action' && kgGarder(g.nodes.get(k))).length, 0) + voisins.filter(v => v.classe === 'action').length;
+      const actions = projets.reduce((t, p) => t + Array.from(g.adj.get(p.id)).filter(k => kgClasse(k) === 'action' && kgGarder(g.nodes.get(k))).length, 0) + tous.filter(v => v.classe === 'action').length;
       faits.push('<span class="es-badge">' + projets.length + ' projet(s)</span>', montant ? '<span class="es-badge">' + H(formatMontantCompact(montant)) + '</span>' : '', '<span class="es-badge">' + actions + ' action(s) ouverte(s)</span>');
     } else if (n.classe === 'action' && n.ref.vue.due) faits.push('<span class="es-badge">' + H(libelleEcheance(n.ref.vue.due, new Date())) + '</span>');
     else if (n.classe === 'echange' && n.date) faits.push('<span class="es-badge">' + H(formatDate(n.date)) + '</span>');
@@ -4409,7 +4470,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       (n.classe === 'action' && n.ref.vue.source === 'table' ? '<button type="button" class="es-btn" data-edit="actions:' + n.ref.vue.rowId + '">Ouvrir l’action</button>' : '') +
       (n.classe === 'mission' ? '<button type="button" class="es-btn" data-kg-todo="' + H(n.label) + '">Voir ses actions</button>' : '') +
       (n.id !== 'moi' ? '<button type="button" class="es-btn" data-kg="moi">↺ Mon métier</button>' : '');
-    const ajout = ['mission', 'projet', 'structure'].includes(n.classe) && related.actions.tableId
+    const ajout = ['mission', 'sousmission', 'projet', 'structure'].includes(n.classe) && related.actions.tableId
       ? '<div class="td-sec">Rattacher une tâche</div><input type="text" class="kg-ajout" data-kg-ajout placeholder="« Relancer le consortium vendredi ~30min » puis Entrée">' : '';
     return '<aside class="kg-panneau"><span class="kg-classe" style="background:' + H(kgCouleur(n)) + '">' + H(KG_CLASSES_LIB[n.classe] || '') + '</span>' +
       '<h3>' + H(n.label) + '</h3><div class="es-pills">' + faits.filter(Boolean).join('') + '</div><div class="kg-boutons">' + boutons + '</div>' + ajout +
@@ -4431,7 +4492,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       (f.mode === 'soleil' ? '<span class="es-muted">Taille des projets :</span>' + [['projets', 'à égalité'], ['actions', 'actions ouvertes'], ['montant', 'montant']].map(([k, l]) =>
         '<button type="button" class="td-tchip' + (f.poids === k ? ' on' : '') + '" data-set="metier.poids" data-val="' + k + '">' + l + '</button>').join('') : '') +
       '<button type="button" class="td-tchip' + (f.clos ? ' on' : '') + '" data-toggle="metier.clos">Projets clos</button></div>';
-    const legende = '<div class="es-graph-legend kg-legende"><span><i style="background:#1f6b3f"></i>Mission</span><span><i style="background:#f59e0b"></i>Projet (couleur d’étape, taille = montant)</span>' +
+    const legende = '<div class="es-graph-legend kg-legende"><span><i style="background:#1f6b3f"></i>Mission</span>' + ((D.sousMissions || []).length ? '<span><i style="background:#4cae8c"></i>Sous-mission (couleur de sa mission)</span>' : '') + '<span><i style="background:#f59e0b"></i>Projet (couleur d’étape, taille = montant)</span>' +
       '<span><i style="background:#2563eb"></i>Structure</span><span><i class="kg-l-carre" style="background:#dc2626"></i>Action (couleur d’horizon)</span>' +
       '<span><i class="kg-l-losange" style="background:#0ea5e9"></i>Échange</span><span><i class="kg-l-tri"></i>Contact</span></div>';
     const export_ = '<div class="kg-export"><button type="button" class="es-btn" data-kg-export="tsv">Exporter les triplets (TSV)</button>' +
@@ -4467,6 +4528,10 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       if (ac.cols.Partenaires && n.ref.partnerIds.length) fl[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, n.ref.partnerIds);
     }
     if (n.classe === 'mission' && ac.cols.Mission && n.label !== E.SANS_MISSION) fl[ac.cols.Mission] = n.label;
+    if (n.classe === 'sousmission') {
+      if (ac.cols.Mission) fl[ac.cols.Mission] = n.mission;
+      if (ac.cols.SousMission) fl[ac.cols.SousMission] = n.ref.id;
+    }
     if (n.classe === 'structure' && ac.cols.Partenaires) fl[ac.cols.Partenaires] = colValue(ac, ac.cols.Partenaires, [n.ref.id]);
     if (ac.cols.Contacts && moi()) fl[ac.cols.Contacts] = colValue(ac, ac.cols.Contacts, [moi().id]);
     try { await addRecord(ac.tableId, fl); await apresEcriture('Tâche rattachée à « ' + n.label + ' » ✓'); }

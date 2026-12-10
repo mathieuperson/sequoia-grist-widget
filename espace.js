@@ -539,6 +539,7 @@ function diagnostic5S(actions, now, opts) {
 const KG_CLASSES = [
   { cle: 'moi', label: 'Mon métier', pluriel: 'Mon métier', forme: 'cercle' },
   { cle: 'mission', label: 'Mission', pluriel: 'Missions', forme: 'cercle' },
+  { cle: 'sousmission', label: 'Sous-mission', pluriel: 'Sous-missions', forme: 'cercle' },
   { cle: 'projet', label: 'Projet', pluriel: 'Projets', forme: 'cercle' },
   { cle: 'dispositif', label: 'Dispositif', pluriel: 'Dispositifs', forme: 'hexagone' },
   { cle: 'structure', label: 'Structure', pluriel: 'Structures', forme: 'cercle' },
@@ -548,7 +549,9 @@ const KG_CLASSES = [
 ];
 const KG_RELATIONS = [
   { cle: 'porte', de: 'moi', vers: 'mission', label: 'porte' },
+  { cle: 'comprend', de: 'mission', vers: 'sousmission', label: 'comprend' },
   { cle: 'releveDe', de: 'projet', vers: 'mission', label: 'relève de' },
+  { cle: 'releveDeSM', de: 'projet', vers: 'sousmission', label: 'relève de' },
   { cle: 'dispositif', de: 'projet', vers: 'dispositif', label: 'prend la forme de' },
   { cle: 'associe', de: 'projet', vers: 'structure', label: 'associe' },
   { cle: 'mobilise', de: 'projet', vers: 'structure', label: 'mobilise (labo, équipe)' },
@@ -560,14 +563,19 @@ const KG_RELATIONS = [
   { cle: 'pour', de: 'action', vers: 'projet', label: 'fait avancer' },
   { cle: 'actionAvec', de: 'action', vers: 'structure', label: 'auprès de' },
   { cle: 'issueDe', de: 'action', vers: 'echange', label: 'découle de' },
-  { cle: 'actionMission', de: 'action', vers: 'mission', label: 'sert' }
+  { cle: 'actionMission', de: 'action', vers: 'mission', label: 'sert' },
+  { cle: 'actionSousMission', de: 'action', vers: 'sousmission', label: 'sert' },
+  { cle: 'echangeSousMission', de: 'echange', vers: 'sousmission', label: 'relève de' }
 ];
-const kgClasse = (id) => ({ m: 'mission', p: 'projet', d: 'dispositif', s: 'structure', c: 'contact', e: 'echange', a: 'action' })[String(id).split(':')[0]] || 'moi';
+const kgClasse = (id) => ({ m: 'mission', sm: 'sousmission', p: 'projet', d: 'dispositif', s: 'structure', c: 'contact', e: 'echange', a: 'action' })[String(id).split(':')[0]] || 'moi';
 
 // Construit le graphe à partir du modèle du widget. Les identifiants sont
-// préfixés par la classe (« p:12 », « s:3 », « a:act:7 »).
+// préfixés par la classe (« p:12 », « s:3 », « a:act:7 », « sm:4 »).
+// Une sous-mission (table Sous_missions : Nom, Mission) s'intercale entre
+// la mission et ce qui s'y rattache ; sans sous-mission, on se rattache à
+// la mission directement.
 function construireGrapheMetier(src) {
-  const o = Object.assign({ missions: [], projets: [], structures: [], contacts: [], echanges: [], actions: [], moi: 'Mon métier' }, src);
+  const o = Object.assign({ missions: [], sousMissions: [], projets: [], structures: [], contacts: [], echanges: [], actions: [], moi: 'Mon métier' }, src);
   const nodes = new Map();
   const adj = new Map();
   const triples = [];
@@ -581,6 +589,14 @@ function construireGrapheMetier(src) {
   const missions = o.missions.slice();
   const sans = (o.projets.some(p => !p.mission) || o.actions.some(a => !a.done && !a.mission)) ? [SANS_MISSION] : [];
   missions.concat(sans).forEach(m => { noeud('m:' + m, { label: m }); lier('moi', 'porte', 'm:' + m); });
+  o.sousMissions.forEach(s => {
+    if (!s.mission) return;
+    const m = 'm:' + s.mission;
+    if (!nodes.has(m)) { noeud(m, { label: s.mission }); lier('moi', 'porte', m); }
+    noeud('sm:' + s.id, { label: s.nom, mission: s.mission, ref: s });
+    lier(m, 'comprend', 'sm:' + s.id);
+  });
+  const sm = (id) => (id && nodes.has('sm:' + id) ? 'sm:' + id : null);
   o.structures.forEach(s => noeud('s:' + s.id, { label: s.name, ref: s }));
   o.contacts.forEach(c => { noeud('c:' + c.id, { label: c.name, ref: c }); (c.structureIds || []).forEach(sid => lier('c:' + c.id, 'membreDe', 's:' + sid)); });
   o.projets.forEach(p => {
@@ -588,7 +604,8 @@ function construireGrapheMetier(src) {
     noeud(id, { label: p.title, ref: p });
     const m = 'm:' + (p.mission || SANS_MISSION);
     if (!nodes.has(m)) { noeud(m, { label: p.mission }); lier('moi', 'porte', m); }
-    lier(id, 'releveDe', m);
+    if (sm(p.sousMissionId)) lier(id, 'releveDeSM', sm(p.sousMissionId));
+    else lier(id, 'releveDe', m);
     if (p.type) { noeud('d:' + p.type, { label: p.type }); lier(id, 'dispositif', 'd:' + p.type); }
     (p.partnerIds || []).forEach(sid => lier(id, 'associe', 's:' + sid));
     (p.teamIds || []).forEach(sid => lier(id, 'mobilise', 's:' + sid));
@@ -600,6 +617,7 @@ function construireGrapheMetier(src) {
     (e.projectIds || []).forEach(pid => lier(id, 'concerne', 'p:' + pid));
     (e.partnerIds || []).forEach(sid => lier(id, 'avec', 's:' + sid));
     (e.contactIds || []).forEach(cid => lier(id, 'participant', 'c:' + cid));
+    if (sm(e.sousMissionId)) lier(id, 'echangeSousMission', sm(e.sousMissionId));
   });
   o.actions.forEach(a => {
     const id = 'a:' + a.id;
@@ -608,7 +626,10 @@ function construireGrapheMetier(src) {
     projets.forEach(pid => lier(id, 'pour', 'p:' + pid));
     (a.partnerIds || []).forEach(sid => lier(id, 'actionAvec', 's:' + sid));
     (a.interactionIds || (a.interactionId ? [a.interactionId] : [])).forEach(eid => lier(id, 'issueDe', 'e:' + eid));
-    if (!projets.length && !a.done) lier(id, 'actionMission', 'm:' + (a.mission || SANS_MISSION));
+    if (!projets.length && !a.done) {
+      if (sm(a.sousMissionId)) lier(id, 'actionSousMission', sm(a.sousMissionId));
+      else lier(id, 'actionMission', 'm:' + (a.mission || SANS_MISSION));
+    }
   });
   return { nodes, adj, triples };
 }
@@ -620,31 +641,45 @@ function construireGrapheMetier(src) {
 // `classes` : les classes montrées au-delà du premier cercle ; `garder(n)`
 // écarte des nœuds (projets clos, actions faites…).
 function arbreMetier(g, racine, opts) {
-  const o = Object.assign({ profondeur: racine === 'moi' ? 3 : 2, classes: null, garder: null, max: 140 }, opts || {});
+  const o = Object.assign({ profondeur: racine === 'moi' ? 4 : 2, classes: null, garder: null, max: 140 }, opts || {});
   if (!g.nodes.has(racine)) racine = 'moi';
-  const ordreDepuisMoi = [['mission'], ['projet', 'action'], null];
   const vus = new Set([racine]);
   const enfants = new Map([[racine, []]]);
   const profondeur = new Map([[racine, 0]]);
+  const parent = new Map();
+  const rattache = (c) => c === 'mission' || c === 'sousmission';
+  const aUnProjet = (n) => Array.from(g.adj.get(n.id)).some(x => kgClasse(x) === 'projet');
+  // Depuis « Mon métier » : missions, puis leurs sous-missions, puis ce qui
+  // s'y rattache (projets, actions et échanges sans projet), puis un seul
+  // cercle autour de ces derniers, selon les classes choisies.
+  const permisDepuisMoi = (pn, n) => {
+    if (pn.classe === 'moi') return n.classe === 'mission';
+    if (rattache(pn.classe)) {
+      if (n.classe === 'sousmission') return pn.classe === 'mission';
+      if (n.classe === 'projet') return true;
+      if (n.classe === 'action') return !aUnProjet(n);
+      if (n.classe === 'echange') return !!o.classes && o.classes.includes('echange') && !aUnProjet(n);
+      return false;
+    }
+    const gp = g.nodes.get(parent.get(pn.id));
+    if (!gp || !rattache(gp.classe) || rattache(n.classe)) return false;
+    return !o.classes || o.classes.includes(n.classe);
+  };
   let front = [racine], total = 1, masques = 0;
   for (let d = 1; d <= o.profondeur && front.length; d++) {
     const suivant = [];
     front.forEach(id => {
+      const pn = g.nodes.get(id);
       const voisins = Array.from(g.adj.get(id) || []).filter(v => !vus.has(v)).map(v => g.nodes.get(v)).filter(n => {
         if (o.garder && !o.garder(n)) return false;
-        if (racine === 'moi') {
-          const permis = ordreDepuisMoi[d - 1];
-          if (permis && !permis.includes(n.classe)) return false;
-          // Depuis une mission : les actions rattachées sans projet seulement.
-          if (d === 2 && n.classe === 'action' && Array.from(g.adj.get(n.id)).some(x => kgClasse(x) === 'projet')) return false;
-          if (d >= 3 && o.classes && !o.classes.includes(n.classe)) return false;
-          if (d >= 3 && n.classe === 'mission') return false;
-        } else if (d >= 2 && o.classes && !o.classes.includes(n.classe)) return false;
+        if (racine === 'moi') return permisDepuisMoi(pn, n);
+        if (d >= 2 && o.classes && !o.classes.includes(n.classe)) return false;
         return true;
-      }).sort((x, y) => KG_CLASSES.findIndex(c => c.cle === x.classe) - KG_CLASSES.findIndex(c => c.cle === y.classe) || String(x.label).localeCompare(String(y.label), 'fr'));
+      }).sort((x, y) => KG_CLASSES.findIndex(c => c.cle === x.classe) - KG_CLASSES.findIndex(c => c.cle === y.classe) ||
+        (x.classe === 'sousmission' ? 0 : String(x.label).localeCompare(String(y.label), 'fr')));
       voisins.forEach(n => {
         if (total >= o.max) { masques++; return; }
-        vus.add(n.id); total++;
+        vus.add(n.id); total++; parent.set(n.id, id);
         enfants.get(id).push(n.id); enfants.set(n.id, []); profondeur.set(n.id, d);
         suivant.push(n.id);
       });
@@ -666,7 +701,8 @@ function dispositionRadiale(arbre, cx, cy, rayon) {
     const d = arbre.profondeur.get(id);
     const a = (a0 + a1) / 2;
     // Le premier cercle reste près du centre : ses libellés ont la place de s'écrire.
-    const r = d === 0 ? 0 : prof >= 3 ? rayon * [0, 0.4, 0.72, 1][Math.min(d, 3)] : rayon * (d / prof);
+    const r = d === 0 ? 0 : prof >= 4 ? rayon * [0, 0.3, 0.52, 0.76, 1][Math.min(d, 4)]
+      : prof >= 3 ? rayon * [0, 0.4, 0.72, 1][Math.min(d, 3)] : rayon * (d / prof);
     pos[id] = { x: +(cx + r * Math.cos(a)).toFixed(1), y: +(cy + r * Math.sin(a)).toFixed(1), angle: a, depth: d, a0, a1 };
     let debut = a0;
     (arbre.enfants.get(id) || []).forEach(k => { const part = (a1 - a0) * feuilles.get(k) / feuilles.get(id); placer(k, debut, debut + part); debut += part; });
