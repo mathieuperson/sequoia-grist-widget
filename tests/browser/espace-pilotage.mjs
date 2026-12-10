@@ -469,12 +469,27 @@ async function testCarteMissions(browser) {
   await page.waitForTimeout(150);
   ok(await page.locator('.cm-fiche h3').count() === 1, 'un projet ouvre sa fiche');
   ok(await page.locator('.cm-fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
+  const pid = Number((await page.locator('[data-cm-point]').getAttribute('data-cm-point')));
+  await page.fill('[data-cm-point]', 'Convention reçue');
+  await page.press('[data-cm-point]', 'Enter');
+  await page.waitForTimeout(300);
+  const pe = await dernier(page, 'AddRecord', 'Interactions');
+  ok(pe && pe[3].Objet === 'Convention reçue' && JSON.stringify(pe[3].Opportunite_s_ || pe[3].Opportunites || '').includes(String(pid)) && pe[3].Sous_mission === 601,
+    'un point d’étape devient un échange relié au projet et à sa sous-mission (' + JSON.stringify(pe && pe[3]) + ')');
+  await page.locator('.cm-item[data-kg^="p:"] rect').first().click({ force: true });
+  await page.waitForTimeout(150);
   await page.locator('.cm-fiche .cm-barre button').nth(1).click();
   await page.waitForTimeout(300);
   ok(!!(await dernier(page, 'UpdateRecord', 'Opportunites')), 'un clic sur une étape déplace le projet');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   ok(await page.locator('.cm-fiche').count() === 0, 'Échap ferme la fiche');
+  await page.locator('.cm-pastille[data-kg="sm:601"] rect').click({ force: true });
+  await page.waitForTimeout(150);
+  ok((await page.locator('.cm-fiche h3').innerText()) === 'CIFRE', 'une sous-mission ouvre sa fiche');
+  ok(await page.locator('.cm-fiche [data-new="opportunites"][data-ctx="sm:601"]').count() === 1, 'la fiche de sous-mission propose « + Projet »');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   ok(await page.locator('svg.cm-svg.ensemble').count() === 1, 'Échap remonte à la vue d’ensemble');

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espace SequoIA — Cluster SequoIA</title>
-<link rel="stylesheet" href="./common.css?v=20261210c">
+<link rel="stylesheet" href="./common.css?v=20261210d">
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
-<script src="./common.js?v=20261210c"></script>
-<script src="./pilotage.js?v=20261210c"></script>
-<script src="./espace.js?v=20261210c"></script>
-<script src="./finance.js?v=20261210c"></script>
-<script src="./carte.js?v=20261210c"></script>
-<script src="./cifre.js?v=20261210c"></script>
+<script src="./common.js?v=20261210d"></script>
+<script src="./pilotage.js?v=20261210d"></script>
+<script src="./espace.js?v=20261210d"></script>
+<script src="./finance.js?v=20261210d"></script>
+<script src="./carte.js?v=20261210d"></script>
+<script src="./cifre.js?v=20261210d"></script>
 <!-- Leaflet (onglet Carte) n'est pas chargé ici : il l'est à la première
      ouverture de l'onglet, depuis vendor/, pour ne pas alourdir les autres vues. -->
 <script src="./vendor/read-excel-file-5.8.8.min.js"></script>
@@ -364,6 +364,10 @@ button { font: inherit; color: inherit; }
 .cm-aide { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
 .cm-fil { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; }
 .cm-fiche { gap: 12px; }
+.cm-boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-pt { width: 9px; height: 9px; border-radius: 50%; border: 2.5px solid; flex: none; margin: 0 6px 0 2px; }
+.cm-svg .cm-plus { font-size: 12px; font-weight: 600; cursor: pointer; }
+.cm-svg .cm-plus:hover { text-decoration: underline; }
 /* Sur la carte, la fiche se pose par-dessus (comme dans la maquette) : dans le
    cadre étroit de Grist, une colonne de droite passerait sous la carte, hors de vue. */
 .cm-pose { position: relative; }
@@ -2896,6 +2900,14 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const today = inputValueToGristDate(new Date().toISOString().slice(0, 10));
     const r = cle === 'structures' ? null : related[cle];
     const liste = (col, ids) => { if (col && ids && ids.length) d[col] = colValue(r, col, ids); };
+    // La sous-mission (et sa mission) suit le contexte : un projet la transmet
+    // à ses échanges et actions ; une colonne de la carte, à ce qu'on y crée.
+    const smCtx = contexte.sm ? (D.sousMissions || []).find(x => x.id === contexte.sm)
+      : contexte.projet ? (D.sousMissions || []).find(x => x.id === (D.pById.get(contexte.projet) || {}).sousMissionId) : null;
+    if (r && smCtx) {
+      if (r.cols.SousMission) d[r.cols.SousMission] = colValue(r, r.cols.SousMission, [smCtx.id]);
+      if (r.cols.Mission && cle !== 'interactions') d[r.cols.Mission] = smCtx.mission;
+    }
     if (cle === 'interactions') {
       if (r.cols.Date) d[r.cols.Date] = today;
       if (contexte.structure) liste(r.cols.Partenaires, [contexte.structure]);
@@ -4624,7 +4636,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const LC = 260, X0 = 40, YP = 118, Y0 = 180, PAS = 60;
     const nb = Math.max(m.branches.length, 1);
     const W = Math.max(1000, X0 + nb * LC + 20);
-    const Hh = Math.max(480, Y0 + Math.max(0, ...m.branches.map(b => b.feuilles.length)) * PAS + 40);
+    const Hh = Math.max(480, Y0 + Math.max(1, ...m.branches.map(b => b.feuilles.length)) * PAS + 40);
     const out = [];
     const mx = X0 + 14, my = 46;
     m.branches.forEach((b, j) => {
@@ -4634,6 +4646,11 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       out.push('<g class="cm-pastille" ' + attrB + '><rect x="' + px + '" y="' + (YP - 14) + '" width="' + pw.toFixed(0) + '" height="28" rx="14" stroke="' + H(col) + '"' + (b.id ? '' : ' stroke-dasharray="3 3"') + '/>' +
         '<text x="' + (px + pw / 2).toFixed(1) + '" y="' + (YP + 4) + '" text-anchor="middle" style="fill:' + H(col) + '">' + H(coupe(b.label, 28)) + '</text></g>');
       if (!b.feuilles.length) out.push('<text class="cm-t s" x="' + (px + 14) + '" y="' + (Y0 + 4) + '">Rien pour l’instant</text>');
+      // Ajouter au bout de la colonne : un projet ou un échange, déjà rangés dans la sous-mission.
+      const yPlus = Y0 + Math.max(b.feuilles.length, 1) * PAS - 10;
+      const ctxB = b.id ? ' data-ctx="sm:' + b.id.split(':')[1] + '"' : '';
+      out.push('<text class="cm-t cm-plus" x="' + (px + 6) + '" y="' + yPlus + '" data-new="opportunites"' + ctxB + ' style="fill:' + H(col) + '">+ Projet</text>' +
+        '<text class="cm-t cm-plus" x="' + (px + 74) + '" y="' + yPlus + '" data-new="interactions"' + ctxB + ' style="fill:' + H(col) + '">+ Échange</text>');
       b.feuilles.forEach((id, i) => {
         const n = g.nodes.get(id), y = Y0 + i * PAS, dx = px + 16;
         out.push('<path class="cm-lien" stroke="' + H(col) + '" stroke-width="1.2" d="M' + (px + 10) + ' ' + (YP + 14) + ' C' + (px + 10) + ' ' + (y - 8) + ' ' + (px + 10) + ' ' + y + ' ' + (dx - 6) + ' ' + y + '"/>');
@@ -4696,7 +4713,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     const barre = related.opportunites.cols.Statut ? '<div class="cm-barre">' + etapes.map((e, i) =>
       '<button type="button" class="' + (e === p.stage ? 'on' : '') + '" data-cm-etape-projet="' + H(e) + '" title="Passer à « ' + H(e) + ' »"><i style="' + (i <= rang ? 'background:' + H(stageColor(p.stage)) : '') + '"></i><span>' + H(e) + '</span></button>').join('') + '</div>' : badgeEtape(p.stage);
     const acts = Array.from(g.adj.get(n.id)).map(k => g.nodes.get(k)).filter(x => x.classe === 'action');
-    const vues = modelePilotage().actions.filter(a => (a.projectIds || []).includes(p.id) || acts.some(x => x.ref.id === a.id));
+    const vues = modelePilotage().actions.filter(a => a.projectId === p.id || acts.some(x => x.ref.id === a.id));
     const ordre = vues.slice().sort((a, b) => (a.done - b.done) || ((a.due || 9e12) - (b.due || 9e12)));
     const faites = vues.filter(a => a.done).length;
     const ligneAct = (a) => '<div class="cm-act' + (a.done ? ' fait' : '') + '"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '"' + (a.done ? ' checked' : '') + ' aria-label="Terminer : ' + H(a.label) + '"></label>' +
@@ -4711,16 +4728,60 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       '<div class="es-muted" style="font-size:13px">Échéance : <b>' + H(p.echeance ? jourCourt(p.echeance) : '—') + '</b>' + (p.echeance ? ' · ' + H(libelleEcheance(p.echeance, now)) : '') + (p.montant ? ' · ' + H(formatMontantCompact(p.montant)) : '') + '</div>' +
       '<h4><span>Actions</span><span>' + faites + ' / ' + vues.length + '</span></h4><div>' + (ordre.map(ligneAct).join('') || '<span class="es-muted">Aucune action.</span>') + '</div>' +
       '<input type="text" class="kg-ajout" data-kg-ajout placeholder="+ Ajouter une action, puis Entrée">' +
+      (related.interactions.tableId ? '<h4><span>Point d’étape</span></h4><input type="text" class="kg-ajout" data-cm-point="' + p.id + '" placeholder="Ce qui a bougé, puis Entrée (devient un échange daté du jour)">' : '') +
       (lies.length ? '<h4><span>Reliée à</span></h4><div class="cm-lies">' + lies.map(([l, c]) => '<span>' + H(l) + '</span><div>' + c + '</div>').join('') + '</div>' : '') +
       '<h4><span>Derniers échanges</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.map(e => '<span>' + H(jourCourt(e.date)) + '</span><button type="button" data-open="echange:' + e.id + '">' + H(coupe(e.objet || e.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange relié.</span>') +
-      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Ouvrir la fiche complète</button></aside>';
+      '<div class="cm-boutons"><button type="button" class="es-btn primary" data-new="interactions" data-ctx="projet:' + p.id + '">+ Échange</button>' +
+      '<button type="button" class="es-btn" data-new="actions" data-ctx="projet:' + p.id + '">+ Action détaillée</button>' +
+      '<button type="button" class="es-btn" data-edit="opportunites:' + p.id + '">✎ Modifier</button>' +
+      '<button type="button" class="es-btn" data-open="projet:' + p.id + '">Fiche complète</button></div></aside>';
+  }
+  // La fiche d'une sous-mission (ou d'une mission) : ses projets, ses actions
+  // ouvertes, ses derniers échanges, et de quoi y ajouter un projet, une
+  // action ou un échange.
+  function ficheGroupe(g, n) {
+    const now = new Date();
+    const sms = n.classe === 'mission' ? Array.from(g.adj.get(n.id)).filter(k => kgClasse(k) === 'sousmission') : [n.id];
+    const smIds = new Set(sms.map(k => Number(k.split(':')[1])));
+    const mission = n.classe === 'mission' ? n.label : n.mission;
+    const dans = (x) => (x.sousMissionId && smIds.has(x.sousMissionId)) || (n.classe === 'mission' && !x.sousMissionId && x.mission === mission);
+    const projets = D.projets.filter(p => dans(p) && (ui.metier.clos || actif(p))).sort((a, b) => stageRank(a.stage) - stageRank(b.stage));
+    const pIds = new Set(projets.map(p => p.id));
+    const actions = modelePilotage().actions.filter(a => !a.done && (() => {
+      if (a.projectId && pIds.has(a.projectId)) return true;
+      const node = g.nodes.get('a:' + a.id);
+      return !!node && Array.from(g.adj.get(node.id)).some(k => k === n.id || sms.includes(k));
+    })()).sort((a, b) => (a.due || 9e12) - (b.due || 9e12));
+    const ech = D.echanges.filter(e => dans(e) || (e.projectIds || []).some(id => pIds.has(id))).slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+    const ctx = n.classe === 'sousmission' ? ' data-ctx="sm:' + n.ref.id + '"' : '';
+    const ligneAct = (a) => '<div class="cm-act"><label class="pil-check-wrap"><input type="checkbox" class="pil-check" data-todo-fait="' + H(a.id) + '" aria-label="Terminer : ' + H(a.label) + '"></label>' +
+      '<span class="lib" data-todo="' + H(a.id) + '">' + H(a.label) + '</span><span class="due' + (urgenceOf(a.due, now) === 'retard' ? ' retard' : '') + '">' + H(a.due ? jourCourt(a.due) : '') + '</span></div>';
+    return '<aside class="kg-panneau cm-fiche"><div style="display:flex;justify-content:space-between;align-items:center"><span class="cm-sur"><i style="background:' + H(couleurMission(mission)) + '"></i>' + H(n.classe === 'mission' ? 'Mission' : mission) + '</span>' +
+      '<button type="button" class="es-btn icon" data-cm-fermer aria-label="Fermer">×</button></div><h3>' + H(n.label) + '</h3>' +
+      '<div class="cm-boutons"><button type="button" class="es-btn primary" data-new="opportunites"' + ctx + '>+ Projet</button><button type="button" class="es-btn" data-new="interactions"' + ctx + '>+ Échange</button><button type="button" class="es-btn" data-new="actions"' + ctx + '>+ Action détaillée</button></div>' +
+      '<h4><span>Projets</span><span>' + projets.length + '</span></h4><div>' + (projets.map(p => '<div class="cm-act"><i class="cm-pt" style="border-color:' + H(stageColor(p.stage)) + '"></i><span class="lib" data-kg="p:' + p.id + '"><b>' + H(libellePartenaires(p, 30) || p.title) + '</b>' + (libellePartenaires(p, 30) ? ' · ' + H(coupe(p.title, 40)) : '') + '</span><span class="due">' + H(p.stage || '') + '</span></div>').join('') || '<span class="es-muted">Aucun projet.</span>') + '</div>' +
+      '<h4><span>Actions ouvertes</span><span>' + actions.length + '</span></h4><div>' + (actions.slice(0, 12).map(ligneAct).join('') || '<span class="es-muted">Aucune action ouverte.</span>') + '</div>' +
+      '<input type="text" class="kg-ajout" data-kg-ajout placeholder="+ Ajouter une action, puis Entrée">' +
+      '<h4><span>Derniers échanges</span><span>' + ech.length + '</span></h4>' + (ech.length ? '<div class="cm-ech">' + ech.slice(0, 8).map(e => '<span>' + H(jourCourt(e.date)) + '</span><button type="button" data-open="echange:' + e.id + '">' + H(coupe(e.objet || e.type || 'Échange', 70)) + '</button>').join('') + '</div>' : '<span class="es-muted">Aucun échange.</span>') +
+      '</aside>';
+  }
+  // Un point d'étape noté sur la carte devient un échange daté du jour, relié
+  // au projet, à ses partenaires et à sa sous-mission.
+  async function noterPointEtape(pid, texte) {
+    const it = related.interactions;
+    if (!it.tableId) return;
+    const fl = defautsCreation('interactions', { projet: pid });
+    if (it.cols.Objet) fl[it.cols.Objet] = texte;
+    if (it.cols.Type) fl[it.cols.Type] = 'Autre';
+    try { await addRecord(it.tableId, fl); await apresEcriture('Point d’étape noté ✓'); }
+    catch (err) { console.error(err); toast('Ajout impossible', true); }
   }
   function corpsCarte(g) {
     const c = ui.metier.carte;
     if (c.mission && !g.nodes.has(c.mission)) c.mission = '';
     if (c.sel && !g.nodes.has(c.sel)) c.sel = '';
     const sel = c.sel && g.nodes.get(c.sel);
-    const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : panneauMetier(g);
+    const panneau = !sel ? '' : sel.classe === 'projet' ? ficheCarte(g, sel) : (sel.classe === 'sousmission' || sel.classe === 'mission') ? ficheGroupe(g, sel) : panneauMetier(g);
     const svg = c.mission ? svgCarteMission(g, c.mission) : svgCarteEnsemble(g);
     return '<div class="es-card kg-carte cm-pose' + (panneau ? ' ouvert' : '') + '">' + svg + filtreEtapes(g) +
       '<div class="cm-aide">' + (c.mission ? 'Clic : ouvrir · Échap : fermer, puis remonter · Glisser, molette : se déplacer' : 'Clic sur une mission : plonger · Glisser, molette : se déplacer') + '</div>' + panneau + '</div>';
@@ -5711,6 +5772,7 @@ table.es-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.nd[data-open]')) ouvrir(e.target.closest('.nd').dataset.open);
     if (e.key === 'Enter' && e.target.id === 'es-quick') { e.preventDefault(); ajouterRapide(); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-kg-ajout]') && e.target.value.trim()) { e.preventDefault(); ajouterTacheMetier(e.target.value.trim()); return; }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-cm-point]') && e.target.value.trim()) { e.preventDefault(); noterPointEtape(Number(e.target.dataset.cmPoint), e.target.value.trim()); return; }
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.kg-n[data-kg]')) { recentrer(e.target.closest('.kg-n').dataset.kg); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-td-sous-ajout]') && e.target.value.trim()) {
       e.preventDefault(); const texte = e.target.value.trim();
