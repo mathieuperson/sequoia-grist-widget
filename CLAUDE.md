@@ -51,19 +51,51 @@ Une validation en discussion ne vaut pas validation institutionnelle.
   explicite.** Tout push sur `main` redéploie le widget de production.
 - `dev` : branche permanente de développement de SequoIA Hub.
 - `claude/<lot-ou-sujet>` : branches temporaires créées depuis `dev`, PR vers `dev`, fusion après
-  validation de l'utilisateur. Ne jamais fusionner soi-même.
+  validation de l'utilisateur. Ne fusionner que sur demande explicite.
 - `dev` → `main` : uniquement après recette et validation explicite.
 - Ne supprimer aucune branche historique.
 
-Environnements : **DEV** (données fictives/anonymisées), **TEST** (copie autorisée, recette, migrations
-à blanc), **PROD** (document Grist réel). Ne jamais modifier le document Grist de production, son schéma
-ou ses données, ni la configuration GitHub Pages, sans validation explicite.
+### Environnements Grist
+
+| Document | Rôle | Qui y intervient |
+|---|---|---|
+| CRM historique | Outil en service ; source de la migration | L'utilisateur seul. **Ne jamais modifier** |
+| Hub **DEV** | Structure sans données réelles ; construction du schéma | Claude pour Chrome (interface Grist) |
+| Hub **TEST** | Recette : migrations à blanc, non-régression | Utilisateur, Claude pour Chrome sur demande |
+| Hub **PROD** | Futur document de production (copie du CRM, inactive jusqu'à la bascule) | Aucune écriture avant bascule validée |
+
+- Identifiants et liens des documents : **jamais dans le dépôt**.
+- Les widgets hérités dans DEV et TEST n'ont pas d'accès aux données ; un widget DEV ne pointe jamais vers
+  l'URL de production, et inversement.
+- Pas de connexion API Grist pour le moment : aucun jeton, aucun script ne se connecte aux documents.
+
+### Répartition des rôles
+
+- **Claude Code (web)** : code, tests, documentation et migrations versionnées sur GitHub (`dev`,
+  `claude/*`). N'agit pas dans Grist.
+- **Claude pour Chrome** : applique dans l'interface Grist de **DEV** les migrations publiées, étape par
+  étape ; TEST seulement sur demande ; jamais le CRM historique ni PROD sans validation explicite.
+- **Utilisateur** : valide chaque étape, promeut DEV → TEST → PROD.
+
+### Migrations de schéma
+
+- Toute modification de schéma est d'abord rédigée sous forme de dossier de migration numéroté
+  (étapes d'interface, formules, contrôles attendus, retour arrière), versionné **hors de ce dépôt
+  public** (espace privé autorisé) sauf autorisation explicite de publication.
+- Appliquée en DEV, rejouée à l'identique en TEST, en PROD seulement après recette validée.
+- Une migration appliquée n'est plus modifiée : on en écrit une nouvelle. Identifiants stables et
+  rejeu idempotent vérifiés à chaque fois.
 
 ## 5. Sécurité et confidentialité
 
 - Niveaux : Public / Interne / Restreint / Confidentiel. Une classification n'est pas une autorisation.
 - Moindre privilège, refus par défaut ; filtres et vues masquées ne sont pas des mécanismes de sécurité.
-- **Avant chaque commit et chaque push** : vérifier la confidentialité de tous les fichiers ajoutés ou
+- **Ce dépôt ne contient que les éléments explicitement autorisés à la publication.** Spécifications,
+  arbitrages internes, plans détaillés, dossiers de migration et résultats de recette restent dans
+  l'espace privé autorisé, sauf autorisation explicite.
+- **Claude (Code ou pour Chrome) ne manipule que des données fictives** : aucun export réel transmis,
+  aucune intervention sur des documents contenant des données réelles sans décision explicite.
+- **Avant chaque commit et chaque push** (code, documentation, migrations) : vérifier la confidentialité de tous les fichiers ajoutés ou
   modifiés, des messages de commit et des descriptions de PR (données personnelles, identifiants ou
   liens de documents, volumétrie et configuration de sécurité de la production, contenus internes).
   En cas de doute, ne pas publier et demander.
@@ -106,11 +138,14 @@ ou ses données, ni la configuration GitHub Pages, sans validation explicite.
 - Livrer par lot : code, migrations, tests et résultats, documentation technique et utilisateur, écarts,
   procédure de déploiement et de retour arrière ; validation de recette avant le lot suivant.
 
-## 8. Arbitrages pris (11/12/2026)
+## 8. Arbitrages pris
 
 - Dépôt **public** conservé pour le moment ; configuration GitHub Pages inchangée.
 - Documents de référence conservés dans un **espace privé autorisé**, hors dépôt.
-- `main` à protéger (règle GitHub) ; **validation explicite avant chaque mise en production**.
+- `main` protégée par une règle GitHub (PR obligatoire, ni force-push ni suppression) ;
+  **validation explicite avant chaque mise en production**.
+- Développement sans connexion API : Claude Code sur GitHub, Claude pour Chrome dans Grist DEV ;
+  promotion DEV → TEST → PROD après validation.
 - Lot 0 non clos tant que DEV et TEST n'existent pas et que la restauration n'est pas vérifiée.
 
 ## 9. Priorités techniques transverses
@@ -119,8 +154,8 @@ ou ses données, ni la configuration GitHub Pages, sans validation explicite.
 
 1. **Accès Grist centralisé** : une couche unique pour lire/écrire (tables, colonnes, UID, erreurs,
    rechargement) ; plus aucun appel `docApi`/`addRecord`/`updateRecord` dispersé dans l'interface.
-2. **Migrations séparées du widget** : schéma modifié uniquement par migrations versionnées (`schema/`,
-   scripts Python, dry-run) ; le widget n'exécute plus `AddTable`/`AddColumn`.
+2. **Migrations séparées du widget** : schéma modifié uniquement par migrations versionnées et
+   contrôlées ; le widget n'exécute plus `AddTable`/`AddColumn`.
 3. **Rendu Markdown sûr et dépendances figées** : versions épinglées et vendorisées (`marked`, DOMPurify),
    assainissement systématique, tests d'injection, CSP si possible.
 4. **Non-régression préservée** : `npm test` et `npm run test:browser` verts à chaque PR ; tout
@@ -134,12 +169,11 @@ ou ses données, ni la configuration GitHub Pages, sans validation explicite.
 Trajectoire : lot 0 Sécurisation → 1 Socle (schéma MVP 1, UID, migration) → 2 Widget → 3 Mon espace
 → 4 Wiki → 5 Reporting (MVP 2) → 6 Ouverture → 7 Extensions.
 
-**Lot en cours : 0 — Sécurisation et cadrage (ouvert).**
-- Fait : branche `dev` créée depuis `main` ; audit de l'existant (`docs/audit/lot0-audit.md`) ;
-  CLAUDE.md.
-- PR « Lots 1-2 » (`claude/lot1-fondations`, base `dev`) : **ouverte, non fusionnée** ; base fonctionnelle
-  pour le futur « Mon espace », à adapter au modèle cible (priorité 5).
-- Reste : protection de `main` ; documents Grist DEV et TEST (en préparation par l'utilisateur) ;
-  sauvegarde et restauration vérifiées ; inventaire validé ; arbitrages A01, A03, A06, A17.
+**Lot en cours : 0 — Sécurisation et cadrage, clôture proposée (en attente de validation).**
+- Fait : `dev` ; audit (`docs/audit/lot0-audit.md`) ; CLAUDE.md ; protection de `main` ; documents
+  Grist DEV (créé comme modèle), TEST (restauré depuis une sauvegarde, vérifié) et PROD (inutilisé
+  jusqu'à la bascule) ; droits de partage vérifiés.
+- Lot 1 : plan et arbitrages validés (documents privés) ; **aucune table construite**.
+- PR « Lots 1-2 » (`claude/lot1-fondations`) : ouverte, non fusionnée ; à reprendre au lot 3.
 
 Ne pas engager un lot sans accord explicite de l'utilisateur. **Lot 1 non démarré.**
