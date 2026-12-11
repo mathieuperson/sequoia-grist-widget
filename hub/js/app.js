@@ -5,28 +5,78 @@
   const Hub = (racine.Hub = racine.Hub || {});
   const { html, icone } = Hub.ui;
 
-  const ESPACES = ['monespace', 'ecosysteme', 'projets', 'interactions', 'taches', 'wiki', 'pilotage', 'assistant'];
+  const ESPACES = ['cluster', 'monespace', 'ecosysteme', 'formation', 'recherche', 'innovation', 'evenementiel', 'operations', 'wiki', 'assistant'];
+  const outils = Hub.domaines.pilotage.map(([id]) => id);
   const etats = {}; // état d'affichage par écran (filtres, recherche), en mémoire seulement
 
   function lireRoute() {
     const brute = (racine.location && racine.location.hash || '').replace(/^#\/?/, '');
     const morceaux = brute.split('/').filter(Boolean).map(decodeURIComponent);
-    const espace = ESPACES.includes(morceaux[0]) ? morceaux[0] : 'monespace';
-    return { espace, params: ESPACES.includes(morceaux[0]) ? morceaux.slice(1) : [] };
+    if (morceaux[0] === 'innovation' && morceaux[1] === 'pilotage') {
+      const outil = morceaux[2] === 'indicateurs' ? 'pilotage' : morceaux[2];
+      return { espace: outils.includes(outil) ? outil : 'projets', params: morceaux.slice(3) };
+    }
+    const espace = morceaux[0];
+    return ESPACES.includes(espace) || outils.includes(espace) ? {espace, params: morceaux.slice(1)} : {espace: 'cluster', params: []};
   }
-  const cleEtat = (r) => r.espace + '/' + (r.params[0] || '');
+  const cleEtat = (r) => {
+    const [vue, id] = r.params;
+    if (r.espace === 'ecosysteme' && ['structure', 'personne'].includes(vue)) return [r.espace, vue, id].join('/');
+    if (r.espace === 'ecosysteme' && vue === 'carte') return 'ecosysteme/';
+    return r.espace + '/' + (vue || '');
+  };
 
-  function navigation(route) {
+  function branche(ctx, domaine, route) {
+    const [vue, id, type, pid] = route.params;
+    const enPilotage = outils.includes(route.espace);
+    const item = (url, nom, courant, enfants = '') => html`<li><a href="#/${url}" ${courant ? html`aria-current="page"` : ''}>${nom}</a>${enfants}</li>`;
+    const liste = items => items.length ? html`<ul class="nav-branche">${items}</ul>` : '';
+    if (domaine === 'ecosysteme') {
+      const fiche = vue === 'structure' || vue === 'personne';
+      const onglet = fiche ? (vue === 'structure' ? 'structures' : 'personnes') : vue || 'carte';
+      return liste([['carte','Carte'],['structures','Structures'],['personnes','Contacts'],['organigramme','Organigramme']].map(([key, titre]) => {
+        const r = fiche && key === onglet && ctx.db.parId(key, Number(id));
+        return item('ecosysteme/' + key, titre, !fiche && key === onglet, r ? liste([item('ecosysteme/' + vue + '/' + id,
+          vue === 'structure' ? r.Nom : Hub.relations.nomPersonne(r), true)]) : '');
+      }));
+    }
+    if (!['innovation','formation','recherche','evenementiel','operations'].includes(domaine)) return '';
+    const {racines,sous} = Hub.domaines.missionsDomaine(ctx, domaine);
+    const prefixe = domaine + '/mission/';
+    const projet = type === 'projet' && ctx.db.parId('projets', Number(pid));
+    const selection = !enPilotage && vue === 'mission' ? Number(id) : null;
+    const entrees = [item(domaine, 'Vue d’ensemble', !selection && !enPilotage)];
+    for (const m of racines) {
+      const enfants = sous.filter(s => s.Parent === m.id);
+      const ouverte = selection === m.id || enfants.some(s => s.id === selection);
+      entrees.push(item(prefixe + m.id, m.Nom, selection === m.id && !projet, ouverte ? liste(enfants.map(s => {
+        const active = s.id === selection || (selection === m.id && projet?.Sous_mission === s.id);
+        const projets = active ? ctx.db.lignes('projets').filter(p => !p.Archive && p.Sous_mission === s.id) : [];
+        return item(prefixe + s.id, s.Nom, active && !projet, liste(projets.map(p =>
+          item(prefixe + s.id + '/projet/' + p.id, p.Titre, projet?.id === p.id))));
+      })) : ''));
+    }
+    if (domaine === 'innovation') entrees.push(item('innovation/pilotage/projets', 'Pilotage', false, enPilotage ? liste(
+      Hub.domaines.pilotage.map(([key, nom]) => item('innovation/pilotage/' + (key === 'pilotage' ? 'indicateurs' : key), nom, route.espace === key))) : ''));
+    return liste(entrees);
+  }
+
+  function navigation(ctx, route) {
+    const actif = outils.includes(route.espace) ? 'innovation' : route.espace;
     return html`<nav class="nav" aria-label="Espaces">
-      <div class="marque"><span class="logo" aria-hidden="true"></span><span><strong>SequoIA Hub</strong><small>Cluster SequoIA</small></span></div>
-      ${ESPACES.map((id) => { const v = Hub.vues[id]; return html`<a href="#/${id}" class="nav-entree ${route.espace === id ? 'actif' : ''} ${v.future ? 'futur' : ''}" ${route.espace === id ? html`aria-current="page"` : ''}>${icone(v.icone)}<span>${v.titre}</span>${v.future ? html`<small>bientôt</small>` : ''}</a>`; })}
-      <div class="nav-pied"><span class="badge-env" title="Version de développement">DEV</span></div>
+      <div class="marque"><span class="logo" role="img" aria-label="Cluster SequoIA"></span><strong>SequoIA Hub</strong></div>
+      ${ESPACES.map((id) => {
+        const v = Hub.vues[id];
+        const enfants = actif === id && ctx.db.etat.charge ? branche(ctx, id, route) : '';
+        return html`<div><a href="#/${id}" aria-label="${v.titre}" class="nav-entree ${actif === id ? 'actif' : ''} ${v.future ? 'futur' : ''}" ${actif === id && !enfants ? html`aria-current="page"` : ''}>${icone(v.icone)}<span>${v.titre}</span>${v.future ? html`<small>bientôt</small>` : ''}</a>${enfants}</div>`;
+      })}
     </nav>`;
   }
 
   function demarrer(options) {
     const o = Object.assign({ source: null, conteneur: null }, options || {});
     const conteneur = o.conteneur || document.getElementById('hub');
+    const demo = conteneur.hasAttribute('data-demo');
     const db = Hub.donnees.creerDonnees(o.source);
     const rel = Hub.relations.relier(db);
     const ctx = {
@@ -40,11 +90,13 @@
       <aside id="hub-nav"></aside>
       <div class="principal">
         <header class="barre-haut">
+          <button type="button" class="btn nav-mobile" aria-expanded="false" aria-controls="hub-nav">Menu</button>
           <div class="titre-ecran" id="hub-titre"></div>
           <div class="recherche-globale">${icone('recherche', 16)}<input type="search" id="hub-recherche" placeholder="Rechercher une structure, une personne, une opportunité…" autocomplete="off" aria-label="Recherche globale"><ul id="hub-resultats" class="propositions" hidden></ul></div>
           <button type="button" class="btn-icone" id="hub-actualiser" title="Actualiser les données" aria-label="Actualiser">${icone('actualiser')}</button>
           <span class="etat-donnees" id="hub-etat"></span>
         </header>
+        ${demo ? html`<p class="bandeau attention">Démonstration · Données fictives · Les modifications sont réinitialisées au rechargement de la page.</p>` : ''}
         <main id="hub-contenu" tabindex="-1"><p class="chargement">Chargement des données…</p></main>
       </div></div>`);
     const el = {
@@ -52,23 +104,47 @@
       etat: conteneur.querySelector('#hub-etat'), recherche: conteneur.querySelector('#hub-recherche'), resultats: conteneur.querySelector('#hub-resultats'),
     };
 
+    const menu = conteneur.querySelector('.nav-mobile');
+    const ouvrirMenu = ouvert => {
+      el.nav.classList.toggle('deplie', ouvert);
+      menu.setAttribute('aria-expanded', String(ouvert));
+    };
+    menu.addEventListener('click', () => ouvrirMenu(!el.nav.classList.contains('deplie')));
+    el.nav.addEventListener('click', e => { if (e.target.closest('a')) ouvrirMenu(false); });
+    conteneur.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && el.nav.classList.contains('deplie')) { ouvrirMenu(false); menu.focus(); }
+    });
     let derniereRoute = null;
+    let nettoyerVue;
+    conteneur.addEventListener('error', (e) => {
+      if (e.target.matches?.('img[data-logo-acteur]')) e.target.remove();
+    }, true);
     function rendre() {
       ctx.now = Hub.maintenant();
       const route = lireRoute();
+      if (db.etat.charge && route.espace === 'wiki' && route.params[0] === 'pool') {
+        const pools = Hub.domaines.missionsDomaine(ctx, 'innovation').sous.filter(s => Hub.relations.estPool(s.Nom));
+        if (pools.length === 1) { racine.location.replace('#/innovation/mission/' + pools[0].id); return; }
+      }
       const vue = Hub.vues[route.espace];
       const cle = cleEtat(route);
       const etat = (etats[cle] = etats[cle] || {});
-      el.nav.innerHTML = String(navigation(route));
+      const scrollNav = el.nav.firstElementChild?.scrollTop || 0;
+      el.nav.innerHTML = String(navigation(ctx, route));
+      el.nav.firstElementChild.scrollTop = scrollNav;
+      if (derniereRoute !== route.espace + '/' + route.params.join('/')) {
+        el.nav.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+      }
       el.titre.innerHTML = String(html`<h1>${vue.titre}</h1>${vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
       if (!db.etat.charge) return;
       const manquantes = db.manquantes();
       const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#hub-contenu') ? focusActuel() : null;
       let corps;
-      try { corps = String(vue.rendre(ctx, route.params, etat)); }
+      try { corps = String(outils.includes(route.espace) ? Hub.domaines.barrePilotage(ctx, route.espace) : '') + String(vue.rendre(ctx, route.params, etat)); }
       catch (e) { console.error(e); corps = String(html`<p class="bandeau erreur">Cet écran n'a pas pu s'afficher.</p>`); }
+      nettoyerVue?.();
       el.contenu.innerHTML = (manquantes.length ? String(html`<p class="bandeau attention">${icone('alerte', 16)} Tables du Hub introuvables ou non conformes : ${manquantes.join(', ')}. Vérifiez que le widget est installé dans un document SequoIA Hub.</p>`) : '') + corps;
-      if (vue.apres) vue.apres(el.contenu, ctx, route.params, etat);
+      nettoyerVue = vue.apres?.(el.contenu, ctx, route.params, etat);
       Hub.ui.activerSelecteurs(el.contenu);
       if (focus) restaurerFocus(focus);
       const nouvelle = route.espace + '/' + route.params.join('/');
@@ -93,15 +169,19 @@
     el.contenu.addEventListener('input', (e) => {
       const attr = [...e.target.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
       if (!attr || e.target.type === 'checkbox' || e.target.tagName === 'SELECT') return;
-      etatCourant()[attr.slice(10)] = e.target.value;
+      const etat = etatCourant();
+      etat[attr.slice(10)] = e.target.value;
+      if (e.target.closest('.crm-annuaire')) delete etat.periode;
       relancer();
     });
     el.contenu.addEventListener('change', (e) => {
       const attr = [...e.target.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
       if (!attr) return;
-      if (e.target.type === 'checkbox') etatCourant()[attr.slice(10)] = e.target.checked ? 'oui' : '';
-      else if (e.target.tagName === 'SELECT') etatCourant()[attr.slice(10)] = e.target.value;
+      const etat = etatCourant();
+      if (e.target.type === 'checkbox') etat[attr.slice(10)] = e.target.checked ? 'oui' : '';
+      else if (e.target.tagName === 'SELECT') etat[attr.slice(10)] = e.target.value;
       else return;
+      if (e.target.closest('.crm-annuaire')) delete etat.periode;
       rendre();
     });
     conteneur.addEventListener('click', (e) => {

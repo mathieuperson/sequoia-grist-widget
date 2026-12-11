@@ -26,6 +26,7 @@
     taches: { candidats: ['Taches'], signature: ['UID', 'Titre', 'Statut'] },
     documents: { candidats: ['Documents'], signature: ['UID', 'Titre', 'Type'] },
     versions: { candidats: ['Versions_documents'], signature: ['UID', 'Document', 'Version'] },
+    domaines: { candidats: ['Domaines'], signature: ['UID', 'Code', 'Nom'] },
     missions: { candidats: ['Missions'], signature: ['UID', 'Code', 'Niveau'] },
     thematiques: { candidats: ['Thematiques'], signature: ['UID', 'Code'] },
     dispositifs: { candidats: ['Dispositifs'], signature: ['UID', 'Code'] },

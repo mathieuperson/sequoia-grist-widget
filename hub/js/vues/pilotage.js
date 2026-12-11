@@ -19,7 +19,7 @@
   }
 
   Hub.vues.pilotage = {
-    id: 'pilotage', titre: 'Pilotage et indicateurs', icone: 'graphe',
+    id: 'pilotage', titre: 'Indicateurs', icone: 'graphe',
     rendre(ctx) {
       const ind = Hub.metier.indicateurs({ opportunites: ctx.db.lignes('opportunites'), interactions: ctx.db.lignes('interactions'), taches: ctx.db.lignes('taches'), projets: ctx.db.lignes('projets') }, ctx.now);
       const ordre = Hub.schema.ETAPES_OPPORTUNITE.map((e) => e.statut);

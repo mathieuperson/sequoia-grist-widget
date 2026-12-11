@@ -106,36 +106,33 @@
       </div>`;
   }
 
-  function ficheProjet(ctx, id) {
+  function ficheProjet(ctx, id, depuisMission) {
     const f = ctx.rel.ficheProjet(id);
     if (!f) return vide('Projet introuvable.');
     const p = f.projet;
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
-      <p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>
+      ${depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
         <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
-        <div class="fiche-actions"><button type="button" class="btn" data-action="tache" data-projet="${p.id}">${icone('plus', 16)} Tâche</button></div></header>
-      <div class="grille-2">
-        <div>
-          ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes), { nombre: ouvertes.length })}
-          ${section('Interactions', Hub.vues.outilsEcosysteme.listeInteractions(ctx, f.interactions), { nombre: f.interactions.length })}
-          ${p.Description || p.Objectifs ? section('Description', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Description, p.Objectifs].filter(Boolean).join('\n\n')))}</div>`) : ''}
-        </div>
-        <div>
-          ${blocPilotage(ctx, 'projets', p, e)}
+      </header>
+      ${p.Objectifs || p.Description ? section('Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
-          ${f.opportunites.length ? section('Opportunités d’origine', html`<ul class="liste-simple">${f.opportunites.map((o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre)}</li>`)}</ul>`) : ''}
-        </div>
-      </div>`;
+      ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}
+      <details class="bloc activite"><summary>Activité et pilotage</summary>
+        <div class="fiche-actions"><button type="button" class="btn" data-action="interaction" data-projet="${p.id}">+ Interaction</button><button type="button" class="btn" data-action="tache" data-projet="${p.id}">${icone('plus', 16)} Tâche</button></div>
+        ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes), { nombre: ouvertes.length })}
+        ${section('Interactions', Hub.vues.outilsEcosysteme.listeInteractions(ctx, f.interactions), { nombre: f.interactions.length })}
+        ${blocPilotage(ctx, 'projets', p, e)}
+      </details>`;
   }
 
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     rendre(ctx, params, etat) {
       if (params[0] === 'opportunite') return ficheOpportunite(ctx, Number(params[1]));
-      if (params[0] === 'projet') return ficheProjet(ctx, Number(params[1]));
+      if (params[0] === 'projet') return ficheProjet(ctx, Number(params[1]), etat.depuisMission);
       const onglet = params[0] === 'portefeuille' ? 'portefeuille' : 'entonnoir';
       return html`<nav class="onglets">${lien('projets', 'Opportunités', 'onglet ' + (onglet === 'entonnoir' ? 'actif' : ''))}${lien('projets/portefeuille', 'Projets', 'onglet ' + (onglet === 'portefeuille' ? 'actif' : ''))}</nav>
         ${onglet === 'portefeuille' ? portefeuille(ctx, etat) : entonnoir(ctx, etat)}`;

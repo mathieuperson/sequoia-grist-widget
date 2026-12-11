@@ -195,5 +195,19 @@
     return R;
   }
 
-  Hub.relations = { relier, nomPersonne, nomStructure, construireIndex };
+  function estPool(nom) {
+    return /^pool (?:d['’]ingenieurs|ingenieurs)(?: (?:r&d|sequoia))?$/.test(Hub.normaliser(nom));
+  }
+
+  function structurePool(db) {
+    const structures = db.lignes('structures').filter((s) => !s.Archive && estPool(s.Nom));
+    return structures.length === 1 ? structures[0] : null;
+  }
+
+  function rattachementsPool(db, structure, date) {
+    return db.lignes('rattachements').filter((r) => r.Structure === structure.id && !r.Archive
+      && (!r.Date_debut || r.Date_debut <= date) && (!r.Date_fin || r.Date_fin >= date));
+  }
+
+  Hub.relations = { relier, nomPersonne, nomStructure, construireIndex, estPool, structurePool, rattachementsPool };
 })(typeof window !== 'undefined' ? window : globalThis);
