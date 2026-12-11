@@ -4,8 +4,10 @@
 //   node tests/browser/hub.mjs            (HUB_CAPTURES=1 pour des captures)
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildMockScript } from './mock-grist.mjs';
 import { tablesFictives, NOW } from '../hub/donnees-fictives.mjs';
 
@@ -52,6 +54,34 @@ if (captures) fs.mkdirSync(captures, { recursive: true });
 const capturer = async (page, nom) => { if (captures) await page.screenshot({ path: path.join(captures, nom + '.png'), fullPage: false }); };
 
 try {
+  console.log('Aperçu autonome');
+  {
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-demo-'));
+    const fichier = path.join(dossier, 'demo.html');
+    const page = await browser.newPage();
+    try {
+      execFileSync(process.execPath, [path.join(REPO, 'tools/export-demo-hub.mjs'), fichier]);
+      const reseau = [];
+      const erreurs = [];
+      page.on('request', (req) => { if (/^https?:/.test(req.url())) reseau.push(req.url()); });
+      page.on('pageerror', (err) => erreurs.push(err.message));
+      page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
+      await page.goto(pathToFileURL(fichier).href);
+      await page.waitForSelector('.accueil');
+      ok(await page.getByText('Démonstration · Données fictives', { exact: false }).isVisible(), 'le mode de démonstration est explicite');
+      await page.fill('[data-saisie-rapide] input[name=titre]', 'Tâche de démonstration');
+      await page.press('[data-saisie-rapide] input[name=titre]', 'Enter');
+      await page.waitForSelector('.tache:has-text("Tâche de démonstration")');
+      await page.reload();
+      await page.waitForSelector('.accueil');
+      ok(await page.locator('.tache', { hasText: 'Tâche de démonstration' }).count() === 0, 'les écritures sont réinitialisées au rechargement');
+      ok(reseau.length === 0 && erreurs.length === 0, 'aucune requête distante ni erreur navigateur');
+    } finally {
+      await page.close();
+      fs.rmSync(dossier, { recursive: true, force: true });
+    }
+  }
+
   console.log('Mon espace');
   {
     const { page, context, erreurs } = await ouvrir(browser, '');
