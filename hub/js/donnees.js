@@ -10,7 +10,7 @@
   class ErreurDonnees extends Error {}
 
   // Tables dans lesquelles le widget a le droit d'écrire (refus par défaut).
-  const ECRITURE = ['interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes'];
+  const ECRITURE = ['interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
   // Colonnes que le widget n'écrit jamais : identité, traçabilité, calculs.
   const PROTEGEES = ['id', 'UID', 'Date_creation', 'Date_maj', 'Source', 'ID_externe', 'manualSort'];
 
@@ -134,7 +134,12 @@
     async function executer(operations) {
       const actions = operations.map((op) => {
         const t = physiquePourEcriture(op.table);
-        if (op.type === 'creer') return ['AddRecord', t, null, versGrist(op.champs)];
+        if (op.type === 'creer') {
+          if (op.idTemporaire != null && (!Number.isInteger(op.idTemporaire) || op.idTemporaire >= 0)) {
+            throw new ErreurDonnees('Identifiant temporaire invalide');
+          }
+          return ['AddRecord', t, op.idTemporaire ?? null, versGrist(op.champs)];
+        }
         if (op.type === 'modifier') {
           if (!parId(op.table, op.id)) throw new ErreurDonnees('Enregistrement introuvable');
           return ['UpdateRecord', t, op.id, versGrist(op.champs)];

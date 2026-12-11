@@ -31,13 +31,25 @@
     toast(champs.Statut === 'Réalisée' ? 'Tâche réalisée ✓' : 'Tâche rouverte');
   }
 
+  function contexteTravail(ctx, d) {
+    const projet = d.projet && ctx.db.parId('projets', nombre(d.projet));
+    const mission = ctx.db.parId('missions', nombre(d.mission || projet?.Sous_mission));
+    if (mission?.Niveau === 1) {
+      const sous = Hub.domaines.missionsDomaine(ctx, d.domaine).sous.filter(s => s.Parent === mission.id);
+      return html`<label>Sous-mission<select required name="Sous_mission"><option value="">Choisir une sous-mission</option>
+        ${sous.map(s => html`<option value="${s.id}">${s.Nom}</option>`)}</select></label>`;
+    }
+    return html`${projet ? html`<p>Projet · ${projet.Titre}</p>` : ''}
+      ${mission?.Niveau === 2 ? html`<p>Sous-mission · ${mission.Nom}</p><input type="hidden" name="Sous_mission" value="${mission.id}">` : ''}`;
+  }
+
   async function formulaireTache(ctx, d) {
     const t = d.id ? ctx.db.parId('taches', nombre(d.id)) : null;
     const [statuts, priorites] = await Promise.all([ctx.db.choix('taches', 'Statut'), ctx.db.choix('taches', 'Priorite')]);
     const v = t || { Statut: 'À faire', Priorite: 'Normale', Opportunite: nombre(d.opportunite), Interaction: nombre(d.interaction), Projet: nombre(d.projet),
       Structures_concernees: d.structure ? [nombre(d.structure)] : [], Personnes_concernees: d.personne ? [nombre(d.personne)] : [] };
     const corps = html`
-      <label>Titre<input name="Titre" required value="${v.Titre || ''}" maxlength="300"></label>
+      ${!t ? contexteTravail(ctx, d) : ''}<label>Titre<input name="Titre" required value="${v.Titre || ''}" maxlength="300"></label>
       <div class="ligne3">
         <label>Statut<select name="Statut">${options(statuts, v.Statut)}</select></label>
         <label>Priorité<select name="Priorite">${options(priorites, v.Priorite, '—')}</select></label>
@@ -59,6 +71,7 @@
           Structures_concernees: lireSelecteur(form, 'structures'), Personnes_concernees: lireSelecteur(form, 'personnes'),
         };
         if (!t) Object.assign(champs, { Type: 'Action', Interaction: v.Interaction || 0, Projet: v.Projet || 0 });
+        if (!t && f.get('Sous_mission')) champs.Sous_mission = nombre(f.get('Sous_mission'));
         if (champs.Statut === 'Réalisée' && !(t && t.Date_realisation)) champs.Date_realisation = Hub.aujourdhuiDate();
         const erreurs = Hub.metier.validerTache(champs);
         if (erreurs.length) return erreurs;
@@ -76,7 +89,7 @@
   async function formulaireInteraction(ctx, d) {
     const types = await ctx.db.choix('interactions', 'Type');
     const auj = dateVersChamp(Hub.aujourdhuiDate());
-    const corps = html`
+    const corps = html`${contexteTravail(ctx, d)}
       <div class="ligne3">
         <label>Date<input type="date" name="Date" required value="${auj}"></label>
         <label>Type<select name="Type">${options(types, 'Visio', '—')}</select></label>
@@ -105,6 +118,8 @@
           Prochaine_echeance: champVersDate(f.get('Prochaine_echeance')),
           Opportunites: lireSelecteur(form, 'opportunites'), Confidentialite: 'Restreint',
         };
+        if (f.get('Sous_mission')) champs.Sous_mission = nombre(f.get('Sous_mission'));
+        if (d.projet) champs.Projets = [nombre(d.projet)];
         const participants = [
           ...lireSelecteur(form, 'partenaires').map((id) => ({ Structure: id, Role: 'Partenaire', Cote: 'Partenaire' })),
           ...lireSelecteur(form, 'contacts').map((id) => ({ Personne: id, Role: 'Contact partenaire', Cote: 'Partenaire', Confidentialite: 'Restreint' })),
@@ -176,12 +191,74 @@
     });
   }
 
+  async function ajouterIngenieur(ctx) {
+    const pool = Hub.relations.structurePool(ctx.db);
+    if (!pool || !ctx.db.disponible('rattachements') || !ctx.db.disponible('personnes')) {
+      throw new Hub.ErreurDonnees('Le référentiel du pool n’est pas disponible.');
+    }
+
+    const personnes = itemsPersonnes(ctx);
+    const types = await ctx.db.choix('rattachements', 'Type_lien');
+    // Le libellé de repli est proposé seulement si Grist ne fournit aucun type.
+    const choixTypes = types.length ? types : ['Membre'];
+    const typesMembres = choixTypes.find((type) => Hub.normaliser(type) === 'membre');
+    const corps = html`
+      <label>Personne existante<select name="Personne"><option value="">Créer une nouvelle fiche</option>
+        ${personnes.map((p) => html`<option value="${p.id}">${p.label}${p.sous ? ' · ' + p.sous : ''}</option>`)}
+      </select></label>
+      <div class="ligne2" data-nouvelle-personne>
+        <label>Prénom<input name="Prenom" maxlength="120"></label>
+        <label>Nom<input name="Nom" maxlength="120"></label>
+      </div>
+      <label>Fonction dans le pool<input name="Fonction" value="Ingénieur R&D" maxlength="160"></label>
+      <label>Type de rattachement<select name="Type_lien">${options(choixTypes, typesMembres || (choixTypes.length === 1 ? choixTypes[0] : ''), 'Choisir…')}</select></label>
+      <label>Date d’arrivée<input type="date" name="Date_debut"></label>`;
+    const formulaire = modale({
+      titre: 'Ajouter une personne au pool',
+      corps,
+      async valider(form) {
+        const f = new FormData(form);
+        const id = nombre(f.get('Personne'));
+        const nom = String(f.get('Nom') || '').trim();
+        const prenom = String(f.get('Prenom') || '').trim();
+        const fonction = String(f.get('Fonction') || '').trim();
+        const type = String(f.get('Type_lien') || '');
+        const debut = champVersDate(f.get('Date_debut'));
+        if (!fonction || !choixTypes.includes(type)) return ['Renseignez la fonction et le type de rattachement.'];
+        if (!id && !nom) return ['Renseignez le nom ou choisissez une personne existante.'];
+        if (id && !ctx.db.parId('personnes', id)) return ['La personne sélectionnée est introuvable.'];
+        if (!id && ctx.db.lignes('personnes').some((p) => !p.Archive && Hub.normaliser(p.Nom) === Hub.normaliser(nom)
+          && Hub.normaliser(p.Prenom) === Hub.normaliser(prenom))) {
+          return ['Une fiche porte déjà ce prénom et ce nom. Sélectionnez-la ou vérifiez l’identité dans Écosystème.'];
+        }
+        if (id && ctx.db.lignes('rattachements').some((r) => !r.Archive && r.Personne === id && r.Structure === pool.id
+          && (!r.Date_fin || r.Date_fin >= (debut || Hub.aujourdhuiDate())))) {
+          return ['Cette personne a déjà un rattachement au pool sur cette période.'];
+        }
+
+        const ops = id ? [] : [{ type: 'creer', table: 'personnes', idTemporaire: -1,
+          champs: { Nom: nom, Prenom: prenom || null, Confidentialite: 'Restreint' } }];
+        ops.push({ type: 'creer', table: 'rattachements',
+          champs: { Personne: id || -1, Structure: pool.id, Type_lien: type, Fonction: fonction,
+            Date_debut: debut, Confidentialite: 'Restreint' } });
+        await ctx.db.executer(ops);
+        toast('Rattachement au pool enregistré');
+        return [];
+      },
+    });
+    const selection = formulaire.querySelector('select[name=Personne]');
+    selection.addEventListener('change', () => {
+      formulaire.querySelector('[data-nouvelle-personne]').hidden = Boolean(selection.value);
+    });
+  }
+
   const ACTIONS = {
     'basculer-tache': basculerTache,
     'tache': formulaireTache,
     'interaction': formulaireInteraction,
     'statut-opportunite': statutOpportunite,
     'pilotage': pilotage,
+    'ajouter-ingenieur': ajouterIngenieur,
   };
   async function executer(nom, ctx, dataset) {
     const fn = ACTIONS[nom];

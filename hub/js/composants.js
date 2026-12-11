@@ -27,6 +27,8 @@
     cible: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
     bulle: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
     coche: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+    institution: 'M3 9l9-5 9 5M4 10h16M6 11v7m4-7v7m4-7v7m4-7v7M4 19h16m-17 2h18',
+    personne: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
     livre: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM20 17v4H6.5A2.5 2.5 0 0 1 4 18.5',
     graphe: 'M3 3v18h18M7 15l4-4 3 3 5-6',
     etincelle: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
@@ -35,6 +37,7 @@
     plus: 'M12 5v14M5 12h14',
     fermer: 'M6 6l12 12M18 6L6 18',
     retour: 'M15 18l-6-6 6-6',
+    suivant: 'M9 18l6-6-6-6',
     lien: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     cadenas: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
     alerte: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
@@ -55,6 +58,15 @@
   const badgeConfidentialite = (c) => (c === 'Restreint' || c === 'Confidentiel' ? html`<span class="badge conf" title="Confidentialité ${c}">${icone('cadenas', 12)} ${c}</span>` : '');
   const etiquettes = (e) => (e && e.etiquettes && e.etiquettes.length ? html`<span class="etats">${e.etiquettes.map((x) => html`<span class="etat etat-${x.niveau}">${x.label}</span>`)}</span>` : '');
   const avatar = (nom, classe) => html`<span class="avatar ${classe || ''}">${Hub.initiales(nom)}</span>`;
+  function logoStructure(s, taille) {
+    const brut = String(s.Logo || s.url_logo || s.logo_url || s.URL_logo || '').trim();
+    // Les données embarquées ne servent qu'aux images PNG de démonstration.
+    const src = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(brut) ? brut : Hub.urlSure(brut);
+    return html`<span class="avatar logo-acteur ${taille || ''}" aria-hidden="true">${Hub.initiales(s.Sigle || s.Nom)}
+      ${src ? html`<img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer" data-logo-acteur>` : ''}
+    </span>`;
+  }
+
 
   function section(titre, contenu, opts) {
     const o = opts || {};
@@ -163,7 +175,7 @@
   const lireSelecteur = (form, nom) => [...form.querySelectorAll(`[data-selecteur="${nom}"] .pastille`)].map((p) => Number(p.dataset.id));
 
   Hub.ui = {
-    html, brut, icone, lien, vide, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar,
+    html, brut, icone, lien, vide, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
     section, kpi, toast, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
