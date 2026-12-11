@@ -65,6 +65,14 @@ Scripts classiques, sans framework ni étape de build ; chaque fichier enrichit 
 - Jeu de données : `tests/hub/donnees-fictives.mjs` — entièrement fictif.
 - CI : `.github/workflows/tests.yml` exécute `npm test` et `npm run test:browser` (aucun déploiement).
 
+## Aperçu autonome
+
+`npm run export:demo:hub` génère `sequoia-hub-demo.html`, à ouvrir directement dans Chromium ou à
+servir depuis un hébergement statique. Un chemin de sortie facultatif peut être fourni après `--` ;
+le fichier de destination doit être absent. La page intègre les données fictives des tests et fonctionne
+sans accès à Grist. Les modifications restent en mémoire et disparaissent au rechargement de la page.
+Pour installer le widget dans Grist, utiliser l'entrée `hub/index.html`.
+
 ## Hébergement de développement
 
 Indépendant du widget historique publié par GitHub Pages depuis `main` :

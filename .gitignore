@@ -38,3 +38,5 @@ secrets/
 credentials*.json
 *api-key*
 *apikey*
+
+/sequoia-hub-demo.html

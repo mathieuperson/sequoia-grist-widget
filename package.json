@@ -11,6 +11,7 @@
     "bump:assets": "node tools/bump-assets.mjs",
     "test:hub": "node tests/hub/hub.test.mjs && node tests/browser/hub.mjs",
     "preview:hub": "HUB_CAPTURES=1 node tests/browser/hub.mjs",
+    "export:demo:hub": "node tools/export-demo-hub.mjs",
     "serve:hub": "node tools/serve-hub.mjs"
   },
   "devDependencies": {

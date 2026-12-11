@@ -27,6 +27,7 @@
   function demarrer(options) {
     const o = Object.assign({ source: null, conteneur: null }, options || {});
     const conteneur = o.conteneur || document.getElementById('hub');
+    const demo = conteneur.hasAttribute('data-demo');
     const db = Hub.donnees.creerDonnees(o.source);
     const rel = Hub.relations.relier(db);
     const ctx = {
@@ -45,6 +46,7 @@
           <button type="button" class="btn-icone" id="hub-actualiser" title="Actualiser les données" aria-label="Actualiser">${icone('actualiser')}</button>
           <span class="etat-donnees" id="hub-etat"></span>
         </header>
+        ${demo ? html`<p class="bandeau attention">Démonstration · Données fictives · Les modifications sont réinitialisées au rechargement de la page.</p>` : ''}
         <main id="hub-contenu" tabindex="-1"><p class="chargement">Chargement des données…</p></main>
       </div></div>`);
     const el = {
