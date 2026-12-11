@@ -1,0 +1,26 @@
+# Tests automatiques (données fictives uniquement). Aucun déploiement :
+# ce flux ne publie rien et ne touche ni à GitHub Pages ni à Grist.
+name: Tests
+on:
+  push:
+    branches: [dev, 'claude/**']
+  pull_request:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Tests unitaires
+        run: npm test
+      - name: Tests navigateur (Grist simulé)
+        run: npm run test:browser

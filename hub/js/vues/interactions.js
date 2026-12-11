@@ -1,0 +1,89 @@
+// Espace « Interactions » : le journal des échanges (filtres, recherche
+// plein texte dans les comptes rendus) et la fiche d'une interaction, avec
+// son compte rendu en Markdown assaini, ses participants et ses suites.
+(function (racine) {
+  const Hub = (racine.Hub = racine.Hub || {});
+  const { html, icone, lien, vide, section, badge, badgeStatut, badgeConfidentialite } = Hub.ui;
+  Hub.vues = Hub.vues || {};
+
+  const PERIODES = [
+    { cle: '30', label: '30 jours', jours: 30 },
+    { cle: '90', label: '3 mois', jours: 90 },
+    { cle: '365', label: '12 mois', jours: 365 },
+    { cle: 'tout', label: 'Tout', jours: null },
+  ];
+
+  function participantsResume(ctx, iid) {
+    const ps = ctx.rel.index().participantsParInteraction.get(iid) || [];
+    return ps.filter((p) => p.Cote !== 'Cluster' && p.Structure).map((p) => ctx.rel.nomStructure(p.Structure));
+  }
+
+  function journal(ctx, etat) {
+    const periode = PERIODES.find((p) => p.cle === (etat.periode || '365')) || PERIODES[2];
+    const q = etat.q || '';
+    const type = etat.type || '';
+    const types = [...new Set(ctx.db.lignes('interactions').map((i) => i.Type).filter(Boolean))].sort(Hub.comparerFr);
+    let its = ctx.db.lignes('interactions').filter((i) => !i.Archive);
+    if (periode.jours) its = its.filter((i) => typeof i.Date === 'number' && ctx.now - i.Date <= periode.jours * Hub.J);
+    if (type) its = its.filter((i) => i.Type === type);
+    if (q) its = its.filter((i) => Hub.contient([i.Objet, i.Compte_rendu, i.Suites, ...participantsResume(ctx, i.id)].join(' '), q));
+    its.sort((a, b) => (b.Date || 0) - (a.Date || 0) || b.id - a.id);
+    // Regroupement par mois, du plus récent au plus ancien.
+    const mois = new Map();
+    its.forEach((i) => {
+      const cle = typeof i.Date === 'number' ? new Intl.DateTimeFormat('fr-FR', { timeZone: Hub.FUSEAU, month: 'long', year: 'numeric' }).format(new Date(i.Date * 1000)) : 'Sans date';
+      if (!mois.has(cle)) mois.set(cle, []);
+      mois.get(cle).push(i);
+    });
+    return html`<div class="barre-outils">
+        <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher dans les objets, comptes rendus et partenaires…" value="${q}">
+        <div class="segments">${PERIODES.map((p) => html`<button type="button" class="segment ${p.cle === periode.cle ? 'actif' : ''}" data-etat-periode="${p.cle}">${p.label}</button>`)}</div>
+        <select data-etat-type aria-label="Type"><option value="">Tous types</option>${types.map((t) => html`<option ${t === type ? 'selected' : ''}>${t}</option>`)}</select>
+        <button type="button" class="btn primaire" data-action="interaction">${icone('plus', 16)} Nouvelle interaction</button>
+      </div>
+      <p class="meta">${its.length} interaction${its.length > 1 ? 's' : ''}</p>
+      ${its.length ? [...mois.entries()].map(([m, liste]) => html`<h3 class="mois">${m}</h3><ul class="journal">${liste.map((i) => {
+        const part = participantsResume(ctx, i.id);
+        return html`<li data-route="interactions/${i.id}"><span class="evenement-date">${Hub.formatDate(i.Date, { utc: false })}</span>
+          <div class="journal-corps">${lien(`interactions/${i.id}`, i.Objet || 'Sans objet')} ${badge(i.Type, 'discret')}
+          ${part.length ? html`<p class="meta">${part.slice(0, 4).join(', ')}${part.length > 4 ? '…' : ''}</p>` : ''}</div>
+          ${i.Compte_rendu ? html`<span class="indice" title="Compte rendu">CR</span>` : ''}</li>`;
+      })}</ul>`) : vide('Aucune interaction sur cette période.')}`;
+  }
+
+  function fiche(ctx, id) {
+    const f = ctx.rel.ficheInteraction(id);
+    if (!f) return vide('Interaction introuvable.');
+    const i = f.interaction;
+    const parCote = { Partenaire: [], Cluster: [], Autre: [] };
+    f.participants.forEach((p) => (parCote[p.Cote] || parCote.Autre).push(p));
+    const listeParticipants = (ps) => html`<ul class="liste-simple">${ps.map((p) => html`<li>${p._acteur.type === 'inconnu' ? p._acteur.nom : lien(`ecosysteme/${p._acteur.type}/${p._acteur.id}`, p._acteur.nom)}<span class="meta">${p.Role || ''}</span></li>`)}</ul>`;
+    return html`
+      <p class="ariane">${lien('interactions', 'Journal')} ›</p>
+      <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
+        <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p></div>
+        <div class="fiche-actions"><button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
+      <div class="grille-2 large-gauche">
+        <div>
+          ${section('Compte rendu', i.Compte_rendu ? html`<div class="texte cr">${Hub.ui.brut(Hub.markdown.rendreMarkdown(i.Compte_rendu))}</div>` : vide('Pas de compte rendu.'))}
+          ${i.Suites || i.Prochaine_echeance ? section('Suites', html`${i.Suites ? html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(i.Suites))}</div>` : ''}${i.Prochaine_echeance ? html`<p class="meta">Prochaine échéance : ${Hub.formatDate(i.Prochaine_echeance)} (${Hub.formatJourRelatif(i.Prochaine_echeance, ctx.now)})</p>` : ''}`) : ''}
+          ${section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length })}
+        </div>
+        <div>
+          ${section('Partenaires', parCote.Partenaire.length ? listeParticipants(parCote.Partenaire) : vide('—'), { nombre: parCote.Partenaire.length })}
+          ${section('Cluster', parCote.Cluster.length ? listeParticipants(parCote.Cluster) : vide('—'), { nombre: parCote.Cluster.length })}
+          ${parCote.Autre.length ? section('Autres participants', listeParticipants(parCote.Autre)) : ''}
+          ${f.opportunites.length ? section('Opportunités', html`<ul class="liste-simple">${f.opportunites.map((o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre)} ${badgeStatut(o.Statut)}</li>`)}</ul>`) : ''}
+          ${i.Sous_mission ? section('Sous-mission', html`<p>${ctx.rel.libelle('missions', i.Sous_mission)}</p>`) : ''}
+        </div>
+      </div>`;
+  }
+
+  Hub.vues.interactions = {
+    id: 'interactions', titre: 'Interactions', icone: 'bulle',
+    rendre(ctx, params, etat) {
+      if (params[0] && /^\d+$/.test(params[0])) return fiche(ctx, Number(params[0]));
+      return journal(ctx, etat);
+    },
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
