@@ -1,2 +1,39 @@
 tests/browser/screenshots/
 node_modules/
+
+# --- Données, exports et sauvegardes : ne jamais versionner (dépôt public) ---
+*.grist
+*.grist.bak
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.backup
+*.dump
+backups/
+exports/
+export/
+data/
+private/
+# Exports tabulaires de données (les fixtures de test sont dans tests/)
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+# Documents de référence internes (voir docs/reference/README.md)
+docs/reference/*
+!docs/reference/README.md
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+*api-key*
+*apikey*
