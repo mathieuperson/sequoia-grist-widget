@@ -310,5 +310,20 @@ eq(e.ecrireSousTaches([{ fait: true, texte: 'A' }, { fait: false, texte: ' B ' }
   eq(L('m:Recherche partenariale').etapes, { 'Montage': 1, 'Idée': 1 }, 'analyse: répartition par étape cumulée');
 }
 
+// ---- États d'un projet ----
+{
+  const now = Date.UTC(2026, 11, 10) / 1000, J = 86400;
+  const p = { id: 1, debut: now - 200 * J, echeance: now - 2 * J };
+  const x = e.etatsProjet(p, { now, actions: [{ label: 'Relancer la signature', due: now + 3 * J }, { label: 'Signature ANTAI', statut: 'En attente' }, { label: 'Vieux', done: true }],
+    dernierEchange: now - 50 * J, etapeDepuis: now - 100 * J, revuLe: now - 2 * J });
+  eq([x.bloque, x.prochaine && x.prochaine.label, x.ouvertes], ['Signature ANTAI', 'Relancer la signature', 2], 'états: blocage = action en attente ; prochaine action = la plus proche hors attente');
+  eq(x.etiquettes.map(t => t.cle), ['bloque', 'retard', 'froid'], 'états: trois étiquettes au plus, les plus graves d’abord');
+  eq([x.flags.stagne, x.flags.aRevoir, x.joursEtape, x.joursSansEchange], [true, false, 100, 50], 'états: stagne, revu récemment, âges en jours');
+  const y = e.etatsProjet({ id: 2, debut: now - 10 * J }, { now, actions: [] });
+  eq([y.flags.sansAction, y.flags.froid, y.flags.aRevoir, y.urgence], [true, false, true, 4], 'états: sans action, pas encore froid (début récent), à revoir faute de revue');
+  const z = e.etatsProjet({ id: 3, debut: now - 400 * J }, { now, actions: [], actif: false });
+  eq(Object.values(z.flags).some(Boolean), false, 'états: un projet clos ne lève aucune alerte');
+}
+
 console.log(`\n${pass} passed, ${fail} failed (espace)`);
 if (fail) process.exit(1);

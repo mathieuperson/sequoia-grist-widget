@@ -709,6 +709,54 @@ function carteMetier(g, opts) {
   }).filter(m => m.branches.length || m.label !== SANS_MISSION);
 }
 
+// ---- États d'un projet ----
+// Ce que chaque écran de suivi montre d'un projet, calculé une seule fois et
+// de la même façon partout. Un blocage = une action ouverte du projet au
+// statut « En attente » (on attend quelqu'un) : pas de colonne à ajouter.
+// Dates en secondes (Grist).
+const ETATS_SEUILS = { froid: 45, stagne: 90, revue: 7 };
+const ETATS = [
+  { cle: 'bloque', label: 'Bloqué', niveau: 'critique' },
+  { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique' },
+  { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'alerte' },
+  { cle: 'froid', label: 'Froid', niveau: 'alerte' },
+  { cle: 'stagne', label: 'Stagne', niveau: 'info' },
+  { cle: 'aRevoir', label: 'À revoir', niveau: 'info' }
+];
+function etatsProjet(p, ctx) {
+  const o = Object.assign({ actions: [], dernierEchange: null, etapeDepuis: null, revuLe: null, now: Date.now() / 1000, seuils: ETATS_SEUILS, actif: true }, ctx || {});
+  const J = 86400, s = Object.assign({}, ETATS_SEUILS, o.seuils || {});
+  const ouvertes = o.actions.filter(a => !a.done);
+  const attente = ouvertes.filter(a => enAttente(a));
+  const aFaire = ouvertes.filter(a => !enAttente(a))
+    .sort((a, b) => (a.due || Infinity) - (b.due || Infinity) || String(a.label).localeCompare(String(b.label), 'fr'));
+  const depuis = (t) => (t ? Math.max(0, Math.floor((o.now - t) / J)) : null);
+  const joursSansEchange = depuis(o.dernierEchange || p.debut);
+  const joursEtape = depuis(o.etapeDepuis || p.debut);
+  const e = {
+    actif: !!o.actif,
+    bloque: attente.length ? attente[0].label : null,
+    blocageAction: attente.length ? attente[0] : null,
+    prochaine: aFaire[0] || null,
+    ouvertes: ouvertes.length,
+    joursSansEchange, joursEtape,
+    joursRevue: depuis(o.revuLe)
+  };
+  e.flags = {
+    bloque: e.actif && !!e.bloque,
+    retard: e.actif && !!p.echeance && p.echeance < o.now - J / 2,
+    sansAction: e.actif && !e.bloque && !e.prochaine,
+    froid: e.actif && joursSansEchange !== null && joursSansEchange > s.froid,
+    stagne: e.actif && joursEtape !== null && joursEtape > s.stagne,
+    aRevoir: e.actif && (e.joursRevue === null || e.joursRevue >= s.revue)
+  };
+  // Au plus trois étiquettes, les plus graves d'abord : trop d'alertes et on ne les lit plus.
+  e.etiquettes = ETATS.filter(x => e.flags[x.cle] && x.cle !== 'aRevoir').slice(0, 3);
+  // Score d'urgence, pour trier une file (revue, ce qui coince).
+  e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.stagne ? 1 : 0);
+  return e;
+}
+
 // L'analyse du métier : une ligne par mission, puis une par sous-mission
 // (et « Hors sous-mission » s'il en reste). Ce qu'on y lit : le portefeuille
 // actif, sa répartition par étape, la charge (actions ouvertes, retards),
@@ -873,7 +921,7 @@ function exporterJsonLd(g) {
 if (typeof window !== 'undefined') {
 
   window.espace = {
-    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, carteMetier, dispositionCarte, HORS_SOUS_MISSION, analyseMetier, exporterTriplets, exporterJsonLd,
+    KG_CLASSES, KG_RELATIONS, kgClasse, construireGrapheMetier, arbreMetier, dispositionRadiale, carteMetier, dispositionCarte, HORS_SOUS_MISSION, analyseMetier, ETATS, ETATS_SEUILS, etatsProjet, exporterTriplets, exporterJsonLd,
     TD_VUES, TD_HORIZON_JOURS, vueTodoContient, TD_TYPES, typeAction, TD_HORIZONS, horizonAction, matriceMissionHorizon, chargeJours, TD_5S, diagnostic5S, lireSousTaches, ecrireSousTaches, decouperSuites, extraireMission,
     missionAction, resumeMissions, SANS_MISSION,
     moisDe, serieMensuelle, avancementTemps, joursAvant, segmentAnnee,

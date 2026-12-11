@@ -42,18 +42,34 @@ const options = (page) => page.evaluate(() => window.__mockCalls.filter(c => c.f
 const dernier = async (page, verbe, table) => (await appels(page)).filter(a => a[0] === verbe && a[1] === table).pop();
 
 async function testTableauDeBord(browser) {
-  console.log('\n=== Tableau de bord : indicateurs et blocs du Pilotage ===');
-  const { page, context, erreurs } = await ouvrir(browser, espaceConfig(), null);
-  ok(await page.locator('.pil-kpi-es').count() === 7, 'les sept indicateurs du Pilotage');
-  const libelles = await page.locator('.pil-kpi-es .lbl').allInnerTexts();
-  ok(libelles.map(l => l.toLowerCase()).join('|').includes('cifre identifiées'), 'dont « CIFRE identifiées »');
-  ok(await page.locator('.pil-kpi-es .mt').count() >= 6, 'chaque indicateur a sa jauge et son total');
-  const titres = await page.locator('.es-card-head h3').allInnerTexts();
-  ok(['Partenaires à relancer', 'À faire cette semaine', 'Dispositifs structurants'].every(t => titres.includes(t)), 'relances, semaine et dispositifs structurants');
-  ok(await page.locator('.pil-row[data-open^="structure:"]').count() > 0, 'les partenaires à relancer ouvrent leur fiche');
-  await page.locator('.pil-row[data-todo^="act:"]').first().click();
+  console.log('\n=== Aujourd’hui : à faire, ce qui coince, relances ===');
+  const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig(), null);
+  ok((await page.locator('.es-tab.on').innerText()).includes('Aujourd'), 'l’onglet Aujourd’hui ouvre l’espace');
+  ok(await page.locator('.es-tab[data-vue="actions"]').count() === 0, 'plus d’onglet Actions séparé');
+  const titres = await page.locator('.aj-carte h2').allInnerTexts();
+  ok(['À faire', 'Ce qui coince', 'Relances'].every(t => titres.includes(t)), 'trois blocs : à faire, ce qui coince, relances (' + titres.join(', ') + ')');
+  ok((await page.locator('.aj-entete p').innerText()).length > 10, 'une phrase de bilan');
+  ok(await page.locator('.aj-act').count() > 0, 'des actions datées à faire');
+  await page.locator('.aj-act .lib').first().click();
   await page.waitForTimeout(200);
-  ok(await page.locator('#sheet.open [data-edit^="actions:"]').count() === 1, 'une action de la semaine ouvre sa fiche, avec « ✎ Modifier »');
+  ok(await page.locator('#sheet.open [data-edit^="actions:"]').count() === 1, 'une action ouvre sa fiche, avec « ✎ Modifier »');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  await page.locator('.aj-proj:not(:has(.aj-bloque))').first().click();
+  await page.waitForTimeout(200);
+  ok(await page.locator('#fiche:not([hidden]) h3').count() === 1, 'un projet qui coince ouvre la fiche projet unique');
+  ok(await page.locator('#fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
+  await page.fill('#fiche [data-fp-bloquer]', 'Signature du partenaire');
+  await page.press('#fiche [data-fp-bloquer]', 'Enter');
+  await page.waitForTimeout(300);
+  const bl = await dernier(page, 'AddRecord', 'Actions_MP');
+  ok(bl && bl[3].Statut === 'En attente' && bl[3].Opportunite, 'signaler un blocage crée une action « En attente » sur le projet (' + JSON.stringify(bl && bl[3]) + ')');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  ok(await page.locator('#fiche[hidden]').count() === 1, 'Échap ferme la fiche');
+  await page.click('[data-toggle="jour.prio"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('[data-toggle="jour.prio"].on').count() === 1, 'filtre « Prioritaires seulement »');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
 }
@@ -66,7 +82,7 @@ async function testListeActions(browser) {
   ac.colIds.push('Recurrence');
   ac.data.Recurrence = ac.data.id.map((_, i) => (i === 2 ? 'chaque lundi' : ''));
   const { page, context, erreurs } = await ouvrir(browser, cfg, 'actions');
-  ok(await page.locator('[data-set="actions.mode"][data-val="liste"].on').count() === 1, 'la liste est la vue par défaut');
+  ok(await page.locator('[data-aller="actions:liste"].on').count() === 1, 'la liste est la vue par défaut');
   ok((await page.locator('.td-nav-item.on').innerText()).includes('Aujourd’hui'), 'la to-do s’ouvre sur « Aujourd’hui »');
   ok(await page.locator('.td-nav-item[data-td-vue="reception"]').count() === 1 && await page.locator('.td-nav-item[data-td-vue="attente"]').count() === 1, 'le menu latéral propose les vues');
   const groupes = await page.locator('.pil-group-title').allInnerTexts();
@@ -132,7 +148,7 @@ async function testListeActions(browser) {
   ok(await page.locator('[data-suggest]').count() === nbSugg - 1, 'la liste des suggestions se réduit');
 
   // Clavier : j sélectionne, x coche.
-  await page.click('h1');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.keyboard.press('j');
   const curseur = await page.locator('.pil-action.cursor').getAttribute('data-todo');
   ok(!!curseur, 'j place le curseur sur une ligne');
@@ -195,7 +211,7 @@ async function testTodoPro(browser) {
   const sous = await dernier(page, 'UpdateRecord', 'Actions_MP');
   ok(sous && sous[3].Sous_taches === '[ ] Lire le dossier', 'une sous-tâche s’ajoute (' + JSON.stringify(sous && sous[3]) + ')');
   ok(await page.locator('.td-row[data-todo="' + cle + '"] .pil-tag:has-text("0/1")').count() === 1, 'la ligne affiche l’avancement des sous-tâches');
-  await page.click('h1');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   ok(await page.locator('.td-detail').count() === 0, 'Échap ferme le détail');
@@ -289,22 +305,15 @@ async function testMetier(browser) {
 }
 
 async function testMatriceEtKanban(browser) {
-  console.log('\n=== Actions : matrice et regroupements du kanban ===');
+  console.log('\n=== Actions : Jour, toutes les actions, calendrier ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceConfig(), 'actions');
-  await page.click('[data-set="actions.mode"][data-val="matrice"]');
-  ok(await page.locator('.pil-eis').count() === 4, 'quatre cases');
-  const carte = page.locator('.pil-eis.limiter .pil-kc:has([data-todo-quadrant])').first();
-  const cle = await carte.getAttribute('data-todo');
-  await carte.locator('[data-todo-quadrant]').selectOption('faire');
-  await page.waitForTimeout(300);
-  const maj = await dernier(page, 'UpdateRecord', 'Actions_MP');
-  ok(maj && Number(maj[2]) === Number(cle.split(':')[1]) && maj[3].Important === true && maj[3].Echeance, 'déplacer vers « Faire maintenant » la marque importante et datée d’aujourd’hui');
-  await page.click('[data-set="actions.mode"][data-val="kanban"]');
-  await page.click('[data-set="actions.groupe"][data-val="partenaire"]');
-  const cols = await page.locator('.es-col-head').allInnerTexts();
-  ok(cols.some(c => c.startsWith('Kerlink')), 'le kanban se groupe par partenaire');
-  await page.click('[data-set="actions.groupe"][data-val="echeance"]');
-  ok((await page.locator('.es-col-head').allInnerTexts()).some(c => c.startsWith('En retard')), 'et par urgence');
+  ok(await page.locator('.es-toolbar [data-aller]').count() === 3, 'trois vues : Jour, Toutes les actions, Calendrier');
+  await page.click('[data-aller="actions:calendrier"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('[data-aller="actions:calendrier"].on').count() === 1, 'le calendrier s’ouvre');
+  await page.click('[data-aller="dashboard"]');
+  await page.waitForTimeout(150);
+  ok(await page.locator('.aj-entete').count() === 1, 'retour à la vue Jour');
   ok(erreurs.length === 0, 'aucune erreur console (' + erreurs.join(' | ') + ')');
   await context.close();
 }
@@ -388,18 +397,9 @@ async function testContactsFiltresParStructure(browser) {
 }
 
 async function testMissions(browser) {
-  console.log('\n=== Missions : tuiles, filtres et pastilles ===');
+  console.log('\n=== Missions : pastilles et filtre des projets ===');
   const { page, context, erreurs } = await ouvrir(browser, espaceMissionsConfig());
-  const tuiles = await page.locator('.es-mission-tuile').allInnerTexts();
-  ok(tuiles.length >= 4 && tuiles[0].toUpperCase().startsWith('RECHERCHE PARTENARIALE'), 'le tableau de bord a une tuile par mission, dans l’ordre de la colonne (' + tuiles.length + ')');
-  ok(tuiles.some(x => x.toUpperCase().startsWith('SANS MISSION')), 'une tuile « Sans mission » pour ce qui n’est pas classé');
-  await page.click('.es-mission-tuile[data-mission="Animation de l\'écosystème"]');
-  await page.waitForTimeout(200);
-  ok(await page.locator('.es-tab.on[data-vue="actions"], .es-tab[data-vue="actions"].on').count() + (await page.locator('.pil-chip:has-text("Animation")').count()) >= 1, 'un clic sur une tuile ouvre les actions filtrées sur la mission');
-  const titres = await page.locator('.pil-action:not(.done) .pil-action-title').allInnerTexts();
-  ok(titres.some(x => x.includes('Appeler la Région')) && titres.every(x => !x.includes('Envoyer la note de cadrage')), 'seules les actions de la mission restent (' + titres.join(' | ') + ')');
-  ok(await page.locator('.pil-action .es-mission').count() >= 1, 'les lignes portent leur pastille de mission');
-  ok((await page.locator('.td-nav-item.on').innerText()).includes('Animation'), 'la vue de la mission est sélectionnée dans le menu');
+  ok(await page.locator('.aj-act .aj-past').count() >= 1, 'les actions du jour portent leur projet ou leur mission');
   await page.click('.es-tab[data-vue="projets"]');
   await page.waitForTimeout(200);
   ok(await page.locator('#pf-missions').count() === 1, 'les Projets ont un filtre Mission');
@@ -417,10 +417,10 @@ async function testSousMissions(browser) {
   const { page, context, erreurs } = await ouvrir(browser, espaceSousMissionsConfig(), 'metier');
   await page.click('.cm-svg.ensemble g[data-kg="sm:606"] circle');
   await page.waitForTimeout(150);
-  ok((await page.locator('.cm-fiche h3').innerText()) === 'Prospection', 'la fiche décrit la sous-mission');
-  ok((await page.locator('.cm-fiche').innerText()).includes('Appeler la Région'), 'l’action sans projet est rangée sous sa sous-mission');
-  await page.fill('.cm-fiche [data-kg-ajout]', 'Contacter la CCI');
-  await page.press('.cm-fiche [data-kg-ajout]', 'Enter');
+  ok((await page.locator('.cm-pose .cm-fiche h3').innerText()) === 'Prospection', 'la fiche décrit la sous-mission');
+  ok((await page.locator('.cm-pose .cm-fiche').innerText()).includes('Appeler la Région'), 'l’action sans projet est rangée sous sa sous-mission');
+  await page.fill('.cm-pose .cm-fiche [data-kg-ajout]', 'Contacter la CCI');
+  await page.press('.cm-pose .cm-fiche [data-kg-ajout]', 'Enter');
   await page.waitForTimeout(300);
   const ajout = await dernier(page, 'AddRecord', 'Actions_MP');
   ok(ajout && ajout[3].Sous_mission === 606 && ajout[3].Mission === "Animation de l'écosystème",
@@ -444,8 +444,8 @@ async function testCarteMissions(browser) {
   ok((await page.locator('.cm-fil').innerText()).includes('Recherche partenariale'), 'le fil d’Ariane suit la plongée');
   await page.locator('.cm-svg .cm-item[data-kg^="p:"] text').first().click();
   await page.waitForTimeout(150);
-  ok(await page.locator('.cm-fiche h3').count() === 1, 'un projet ouvre sa fiche');
-  ok(await page.locator('.cm-fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
+  ok(await page.locator('#fiche h3').count() === 1, 'un projet ouvre sa fiche');
+  ok(await page.locator('#fiche .cm-barre button').count() > 2, 'la fiche montre la barre des étapes');
   const pid = Number((await page.locator('[data-cm-point]').getAttribute('data-cm-point')));
   await page.fill('[data-cm-point]', 'Convention reçue');
   await page.press('[data-cm-point]', 'Enter');
@@ -455,16 +455,16 @@ async function testCarteMissions(browser) {
     'un point d’étape devient un échange relié au projet et à sa sous-mission (' + JSON.stringify(pe && pe[3]) + ')');
   await page.locator('.cm-item[data-kg^="p:"] rect').first().click({ force: true });
   await page.waitForTimeout(150);
-  await page.locator('.cm-fiche .cm-barre button').nth(1).click();
+  await page.locator('#fiche .cm-barre button').nth(1).click();
   await page.waitForTimeout(300);
   ok(!!(await dernier(page, 'UpdateRecord', 'Opportunites')), 'un clic sur une étape déplace le projet');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
-  ok(await page.locator('.cm-fiche').count() === 0, 'Échap ferme la fiche');
+  ok(await page.locator('#fiche[hidden]').count() === 1, 'Échap ferme la fiche');
   await page.locator('.cm-pastille[data-kg="sm:601"] rect').click({ force: true });
   await page.waitForTimeout(150);
-  ok((await page.locator('.cm-fiche h3').innerText()) === 'CIFRE', 'une sous-mission ouvre sa fiche');
-  ok(await page.locator('.cm-fiche [data-new="opportunites"][data-ctx="sm:601"]').count() === 1, 'la fiche de sous-mission propose « + Projet »');
+  ok((await page.locator('.cm-pose .cm-fiche h3').innerText()) === 'CIFRE', 'une sous-mission ouvre sa fiche');
+  ok(await page.locator('.cm-pose .cm-fiche [data-new="opportunites"][data-ctx="sm:601"]').count() === 1, 'la fiche de sous-mission propose « + Projet »');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await page.keyboard.press('Escape');
