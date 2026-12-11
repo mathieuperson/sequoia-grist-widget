@@ -8,6 +8,11 @@ page à onglets pour tout le document.
 | Widget | URL | Table | Accès requis |
 |---|---|---|---|
 | **Espace SequoIA** | `/espace.html` | Structures | Complet (lit tout, thèses comprises ; écrit Structures, Contacts, Interactions, Opportunités, Actions et les tables Finance) |
+| **SequoIA Hub** (en développement, branche `dev`) | `/hub/` | Toute table du Hub (ex. `Taches`) | Complet (lit les tables du modèle V1 ; écrit interactions, participants, tâches, opportunités et leurs historiques) |
+
+**SequoIA Hub** est la nouvelle interface (lot 2), développée à côté de l'Espace sans le modifier :
+architecture, sécurité, tests et hébergement de développement dans [`docs/hub/README.md`](docs/hub/README.md).
+Aperçu local : `npm run serve:hub` → `http://localhost:8787/hub/` (documents Grist DEV ou TEST uniquement).
 
 URL de base : `https://mathieuperson.github.io/sequoia-grist-widget/`
 

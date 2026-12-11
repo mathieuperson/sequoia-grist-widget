@@ -1,4 +1,5 @@
 tests/browser/screenshots/
+tests/browser/captures-hub/
 node_modules/
 
 # --- Données, exports et sauvegardes : ne jamais versionner (dépôt public) ---

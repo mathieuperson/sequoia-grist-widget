@@ -141,6 +141,8 @@ export function buildMockScript(cfg) {
     getTable(tableId) { return tableApi(tableId || CFG.widgetTableId); },
     docApi: {
       getAccessToken: () => Promise.resolve({ token: 'mocktoken', baseUrl: CFG.baseUrl }),
+      // Liste des tables du document (SequoIA Hub résout ainsi les noms physiques).
+      listTables: () => Promise.resolve(Object.keys(CFG.tables)),
       fetchTable: (tableId) => {
         const t = CFG.tables[tableId];
         if (!t) return Promise.reject(new Error('mock: no such table ' + tableId));

@@ -110,7 +110,8 @@ Une validation en discussion ne vaut pas validation institutionnelle.
 
 - HTML/CSS/JS sans framework ni étape de build ; API native des widgets Grist.
 - Logique pure dans des modules testables (`common.js`, `pilotage.js`, `espace.js`, `finance.js`,
-  `cifre.js`, `carte.js`) ; interface dans `espace.html`.
+  `cifre.js`, `carte.js`) ; interface dans `espace.html`. SequoIA Hub : `hub/` (voir `docs/hub/`),
+  tout accès à Grist par `hub/js/donnees.js`, tout HTML par le gabarit `html` de `hub/js/composants.js`.
 - Colonnes résolues par rôle/alias (`RELATED`, `resolveColumns`) : un renommage de colonne doit rester
   toléré ; documenter toute nouvelle dépendance de table/colonne dans `docs/audit/`.
 - Après modification d'un asset : `npm run bump:assets` (cache-busting `?v=`).
@@ -169,11 +170,16 @@ Une validation en discussion ne vaut pas validation institutionnelle.
 Trajectoire : lot 0 Sécurisation → 1 Socle (schéma MVP 1, UID, migration) → 2 Widget → 3 Mon espace
 → 4 Wiki → 5 Reporting (MVP 2) → 6 Ouverture → 7 Extensions.
 
-**Lot en cours : 0 — Sécurisation et cadrage, clôture proposée (en attente de validation).**
-- Fait : `dev` ; audit (`docs/audit/lot0-audit.md`) ; CLAUDE.md ; protection de `main` ; documents
-  Grist DEV (créé comme modèle), TEST (restauré depuis une sauvegarde, vérifié) et PROD (inutilisé
-  jusqu'à la bascule) ; droits de partage vérifiés.
-- Lot 1 : plan et arbitrages validés (documents privés) ; **aucune table construite**.
-- PR « Lots 1-2 » (`claude/lot1-fondations`) : ouverte, non fusionnée ; à reprendre au lot 3.
+**Lot en cours : 2 — Widget SequoIA Hub (`hub/`), première version sur `claude/lot2-interface` → `dev`.**
+- Lot 0 : `dev`, audit (`docs/audit/lot0-audit.md`), CLAUDE.md, protection de `main`, documents Grist
+  DEV / TEST / PROD, droits de partage vérifiés.
+- Lot 1 : schéma MVP 1 et reprise appliqués par migrations versionnées **hors dépôt** (espace privé) ;
+  tables temporaires `Hub_Structures`, `Hub_Opportunites`, `Hub_Interactions` jusqu'à la bascule.
+- Lot 2 : architecture modulaire, couche d'accès unique (`hub/js/donnees.js`), navigation et identité,
+  CRM (écosystème, fiches structure et personne), Markdown assaini et dépendances vendorisées, tests sur
+  données fictives, hébergement de développement indépendant (`docs/hub/README.md`). Le widget
+  historique `espace.html` reste inchangé.
+- PR « Lots 1-2 » (`claude/lot1-fondations`) : états de projet repris dans `hub/js/metier.js` ; le reste
+  (fiche projet, onglet Aujourd'hui) est réinterprété dans « Mon espace ».
 
-Ne pas engager un lot sans accord explicite de l'utilisateur. **Lot 1 non démarré.**
+Ne pas engager un lot sans accord explicite de l'utilisateur.
