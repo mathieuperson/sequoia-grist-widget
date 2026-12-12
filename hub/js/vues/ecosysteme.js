@@ -63,7 +63,8 @@
     const nature = etat.nature || '';
     const actives = new Set();
     ctx.db.lignes('opportunites').filter(Hub.metier.opportuniteActive).forEach((o) => (I.acteursParOpportunite.get(o.id) || []).forEach((a) => a.Structure && actives.add(a.Structure)));
-    let lignes = ctx.db.lignes('structures').filter((s) => !s.Archive);
+    const {visible}=Hub.perimetre(ctx);
+    let lignes = ctx.db.lignes('structures').filter((s) => !s.Archive && visible('structures',s.id));
     if (nature) lignes = lignes.filter((s) => s.Nature === nature);
     if (etat.actives === 'oui') lignes = lignes.filter((s) => actives.has(s.id));
     if (q) lignes = lignes.filter((s) => Hub.contient([s.Nom, s.Sigle, ...(s.Alias || []), s.Nature, ...(s.Categories || [])].join(' '), q));
@@ -76,7 +77,8 @@
     const page = pagination(enrichies.length, etat.periode);
     return html`${annuaire('Structures', pluriel(enrichies.length, 'structure'), 'Nom, sigle, alias…', html`
         <select data-etat-nature aria-label="Nature"><option value="">Toutes natures</option>${natures.map((n) => html`<option ${n === nature ? 'selected' : ''}>${n}</option>`)}</select>
-        <select data-etat-tri aria-label="Tri"><option value="nom" ${tri === 'nom' ? 'selected' : ''}>Tri : nom</option><option value="recent" ${tri === 'recent' ? 'selected' : ''}>Tri : dernier échange</option></select>
+        ${Hub.filtreProspects(ctx)}
+      <select data-etat-tri aria-label="Tri"><option value="nom" ${tri === 'nom' ? 'selected' : ''}>Tri : nom</option><option value="recent" ${tri === 'recent' ? 'selected' : ''}>Tri : dernier échange</option></select>
         <label class="bascule"><input type="checkbox" data-etat-actives ${etat.actives === 'oui' ? 'checked' : ''}> Opportunités actives</label>
       `, enrichies.length ? html`<table class="tableau crm-table"><thead><tr><th>Structure</th><th>Nature et catégories</th><th class="num">Contacts</th><th class="num">Échanges</th><th>Dernier échange</th></tr></thead><tbody>
         ${enrichies.slice(page.start, page.end).map((x) => html`<tr data-route="ecosysteme/structure/${x.s.id}">
@@ -90,8 +92,9 @@
   function listePersonnes(ctx, etat) {
     const I = ctx.rel.index();
     const q = etat.q || '';
-    let lignes = ctx.db.lignes('personnes').filter((p) => !p.Archive).map((p) => {
-      const st = (I.rattachementsParPersonne.get(p.id) || []).map((r) => ({ id: r.Structure, nom: ctx.rel.nomStructure(r.Structure), fonction: r.Fonction }));
+    const {visible}=Hub.perimetre(ctx);
+    let lignes = ctx.db.lignes('personnes').filter((p) => !p.Archive && visible('personnes',p.id)).map((p) => {
+      const st = (I.rattachementsParPersonne.get(p.id) || []).filter(r=>visible('structures',r.Structure)).map((r) => ({ id: r.Structure, nom: ctx.rel.nomStructure(r.Structure), fonction: r.Fonction }));
       const its = ctx.rel.interactionsPersonne(p.id);
       return { p, nom: Hub.relations.nomPersonne(p), st, nbInteractions: its.length, dernier: its.length ? its[0].Date : null };
     });
@@ -99,6 +102,7 @@
     lignes.sort(etat.tri === 'recent' ? (a, b) => (b.dernier || 0) - (a.dernier || 0) : (a, b) => Hub.comparerFr(a.p.Nom, b.p.Nom) || Hub.comparerFr(a.p.Prenom, b.p.Prenom));
     const page = pagination(lignes.length, etat.periode);
     return html`${annuaire('Contacts', pluriel(lignes.length, 'contact'), 'Nom, structure, fonction…', html`
+      ${Hub.filtreProspects(ctx)}
       <select data-etat-tri aria-label="Tri"><option value="nom">Tri : nom</option><option value="recent" ${etat.tri === 'recent' ? 'selected' : ''}>Tri : dernier échange</option></select>
     `, lignes.length ? html`<table class="tableau crm-table"><thead><tr><th>Contact et fonction</th><th>Structures</th><th class="num">Échanges</th><th>Dernier échange</th></tr></thead><tbody>
       ${lignes.slice(page.start, page.end).map((x) => html`<tr data-route="ecosysteme/personne/${x.p.id}">
@@ -223,7 +227,7 @@
         ['carte', 'Carte', 'cible', 'ecosysteme'],
         ['structures', 'Structures', 'institution', 'ecosysteme/structures'],
         ['personnes', 'Contacts', 'personne', 'ecosysteme/personnes'],
-        ['organigramme', 'Organigramme', 'reseau', 'ecosysteme/organigramme'],
+        ['organigramme', 'Plan des acteurs', 'reseau', 'ecosysteme/organigramme'],
       ];
       return html`<nav class="onglets crm-navigation" aria-label="Vues de l’écosystème">
         ${vues.map(([id, titre, symbole, route]) => html`<a href="#/${route}" class="onglet ${id === onglet ? 'actif' : ''}"

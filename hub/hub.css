@@ -591,3 +591,97 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   main {padding:14px 12px 28px}.barre-haut {padding:10px 12px}.ligne3,.ligne2 {grid-template-columns:1fr}
   .ds-arbre {padding-left:22px;margin-left:4px}
 }
+
+/* Atlas des implantations : schéma régional, carte GPS et liste liée. */
+.atlas {container-type:inline-size}
+.atlas-outils {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.atlas-outils input,.atlas-outils select {font:inherit;font-size:13px;border:1px solid var(--bord);border-radius:7px;background:white;color:var(--texte);padding:9px 10px;height:40px;min-width:0}
+.atlas-outils input {flex:2 1 190px}
+.atlas-outils select {flex:1 1 132px;max-width:205px}
+.atlas-outils .ds-filtres {margin-left:auto}
+.atlas-outils .ds-filtres [aria-pressed=true] {background:var(--nuit);color:white}
+.atlas-outils button:disabled {opacity:.55;cursor:default}
+.atlas-corps {display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,26%,342px);gap:16px;--haut:clamp(440px,47cqw,710px)}
+.atlas-region,.atlas .ecosy-carte,.atlas-detail {min-width:0;margin:0;height:var(--haut);border:1px solid var(--bord);border-radius:12px;overflow:hidden}
+.atlas-region {display:flex;flex-direction:column;background:#daedf6;container-type:inline-size}
+.atlas-schema {position:relative;flex:1;min-height:0}
+.atlas-schema svg {position:absolute;width:100%;height:100%;left:0;top:0}
+.atlas-pole {position:absolute;transform:translate(-50%,-50%);background:transparent;padding:0;border:0;border-radius:50%;font:inherit;cursor:pointer;color:var(--nuit)}
+.atlas-disque {display:grid;place-items:stretch;width:calc(var(--diam)*1px);aspect-ratio:1;border-radius:50%;padding:5px;box-shadow:0 0 0 3px white,0 3px 9px #1f2d5724;box-sizing:border-box}
+.atlas-pole .atlas-disque {width:clamp(27px,calc(var(--diam)*.114cqw),94px);padding:clamp(3px,.64cqw,6px)}
+.atlas-disque b {background:white;color:var(--nuit);display:grid;place-items:center;font:700 14px var(--police);border-radius:50%}
+.atlas-pole b {font-size:clamp(12px,calc(var(--diam)*.031cqw),22px)}
+.atlas-pole[aria-pressed=true] .atlas-disque,.atlas-pole:hover .atlas-disque {box-shadow:0 0 0 3px white,0 0 0 6px var(--nuit),0 0 0 10px #1f2d5712}
+.atlas-nom {position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 6px);white-space:nowrap;font-size:clamp(12px,1.8cqw,17px);font-weight:650;text-shadow:0 0 4px white,0 0 4px white}
+.atlas-pole[aria-pressed=true] .atlas-nom {top:calc(100% + 10px)}
+.atlas-pole[data-pole="Brest"] .atlas-nom,.atlas-pole[data-pole="Lannion"] .atlas-nom,.atlas-pole[data-pole="Saint-Malo"] .atlas-nom {top:auto;bottom:calc(100% + 10px)}
+.atlas-legende {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:12px;background:white;padding:13px 10px;border-top:1px solid var(--bord)}
+.atlas-legende span {display:flex;gap:6px;align-items:center}
+.atlas-legende i {width:9px;height:9px;border-radius:50%}
+.atlas-detail {display:flex;flex-direction:column;gap:9px;background:white;padding:21px}
+.atlas-detail>small {color:#27729f;font-size:11px;font-weight:650;letter-spacing:.08em}
+.atlas-detail h3,.atlas-ville span {display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+.atlas-detail h3 {font-size:22px}
+.atlas-detail .meta {margin:0}
+.atlas-detail .btn {justify-content:center;min-height:40px}
+.atlas-detail .btn.primaire {background:var(--nuit)}
+.atlas-scroll {overflow:auto;flex:1;min-height:0;scrollbar-width:thin;padding-right:4px}
+.atlas-ville {display:block;text-align:left;background:none;border:0;width:100%;padding:10px 0;color:var(--nuit);font:inherit;font-size:13px;cursor:pointer}
+.atlas-ville i {display:block;height:5px;margin-top:7px;border-radius:4px;background:linear-gradient(to right,#459ed4 var(--part),#ecf1f7 var(--part))}
+.atlas-ville:hover,.atlas-site:hover {background:#f2f7fc}
+.atlas-site {display:flex;align-items:center;gap:10px;color:var(--nuit);font-size:13px;font-weight:600;text-decoration:none;padding:11px 0;border-bottom:1px solid var(--sep);overflow-wrap:anywhere}
+.atlas-site small {display:block;margin-top:3px}
+.atlas .leaflet-tile-pane {filter:saturate(.38) brightness(1.02)}
+.atlas .leaflet-control-zoom a {font-size:19px;color:var(--nuit)}
+.atlas .leaflet-control-attribution {font-size:10px}
+.atlas button:focus-visible {outline:3px solid #3c72bd;outline-offset:-2px}
+@container(max-width:850px) {
+  .atlas-corps {grid-template-columns:minmax(0,1fr);--haut:clamp(335px,68cqw,520px)}
+  .atlas-detail {height:auto;max-height:375px;padding:15px}
+  .atlas-scroll {flex:0 1 auto}
+  .atlas-outils .ds-filtres {margin-left:0}
+}
+@container(max-width:480px) {
+  .atlas-outils input {flex-basis:100%}
+  .atlas-nom {font-size:10px}
+  .atlas-pole[data-pole="Lamballe"] .atlas-nom {left:20%}
+  .atlas-legende {gap:5px 9px;font-size:10px;padding:8px}
+  .atlas-schema svg text {display:none}
+}
+
+/* Plan des acteurs. Les libellés restent horizontaux dans l'arborescence. */
+.filtre-prospects {display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:500 13px var(--police);color:var(--texte-2);white-space:nowrap}
+.filtre-prospects input[type=checkbox] {width:15px;height:15px;flex:none;margin:0;padding:0;accent-color:var(--nuit)}
+.mt-entete,.mt-selection header {display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.mt-entete small {font-size:13px}
+.mt-or,.mt-boucle {cursor:pointer;font:600 13px var(--police);color:#785600;border:1px solid #d6a400;border-radius:20px;background:#fff8df;padding:6px 12px}
+.mt-or[aria-pressed=true],.mt-boucle[aria-pressed=true] {background:#ffe27c}
+.mt-scroll {overflow:auto;border:1px solid var(--bord);border-radius:12px;background:white}
+.mt-plan {position:relative;min-width:925px;max-width:1450px;margin:auto;container-type:inline-size}
+.mt-plan>svg {position:absolute;width:100%;height:100%;left:0;top:0;pointer-events:none}
+.mt-ligne {position:absolute;width:100%;left:0;height:0}
+.mt-rail {position:absolute;left:19%;right:9%;height:.55cqw;border-radius:8px;top:-.275cqw;background:var(--rail);pointer-events:none}
+.mt-rail:before,.mt-rail:after {content:"";position:absolute;top:50%;transform:translateY(-50%);width:1.15cqw;height:1.15cqw;background:white;border:.4cqw solid var(--rail);border-radius:50%}
+.mt-rail:after {right:0}
+.mt-titre {position:absolute;top:0;transform:translateY(-50%);left:1.2%;width:17%;border:0;background:white;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:.45cqw;color:var(--nuit);font:650 1.35cqw/1.17 var(--police);border-left:.42cqw solid var(--rail);padding:.7cqw}
+.mt-titre b {font-size:1.13cqw;background:#edf2f8;padding:.35cqw .48cqw;border-radius:5px}
+.mt-station {display:grid;place-items:center;position:absolute;top:0;transform:translate(-50%,-50%);width:2.4cqw;height:2.4cqw;background:none;border:0;padding:0;cursor:pointer;font:550 1.25cqw var(--police);color:#1b3050;text-decoration:none}
+.mt-station i {display:block;border:.28cqw solid var(--rail);background:white;width:1.3cqw;height:1.3cqw;border-radius:50%}
+.mt-membre i {background:#ffdf72;border-color:#805f00;box-shadow:0 0 0 2px white}
+.mt-station span {position:absolute;left:50%;top:0;transform-origin:left center;transform:translateY(-50%) rotate(-43deg);max-width:13cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 3px white,0 0 5px white;background:#ffffffed;border-radius:3px;padding:0 3px}
+.mt-station b {font-size:1.12cqw;color:#546589}
+.mt-station:hover,.mt-station:focus-visible {z-index:4}
+.mt-station:is(:hover,:focus-visible,[aria-pressed=true]) span,.mt-titre:is(:hover,:focus-visible,[aria-pressed=true]) {background:color-mix(in srgb,var(--rail) 15%,white);color:#142746}
+.mt-station:is(:hover,:focus-visible,[aria-pressed=true]) i {box-shadow:0 0 0 .4cqw color-mix(in srgb,var(--rail) 25%,transparent)}
+.mt-centre {position:absolute;left:50%;top:var(--milieu);transform:translate(-50%,-50%);background:white;width:16%;padding:1cqw;border-radius:9px}
+.mt-centre img {display:block;width:100%;height:auto}
+.mt-boucle {position:absolute;left:33.5%;transform:translate(-50%,-50%);font-size:1.1cqw;padding:.3cqw .6cqw}
+.mt-selection {padding:0 14px 12px;border:1px solid var(--bord);background:white;border-radius:10px;margin-bottom:12px}
+.mt-selection header {justify-content:space-between}
+.mt-selection>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));column-gap:14px;max-height:230px;overflow:auto}
+.mt {padding:0 16px 12px}
+.mt-titre:hover,.mt-station:hover {cursor:pointer}
+.mt-selection .atlas-site {overflow-wrap:anywhere;min-width:0}
+.mt-selection .atlas-site span {min-width:0}
+.mt-plan .mt-station:focus-visible {outline:3px solid #214d9c;border-radius:50%}
+@media(max-width:700px){.mt{padding:0 8px 8px}}

@@ -126,8 +126,9 @@
     const parent = piliers.find(p=>enfants(liste,p).includes(t));
     const sous = enfants(liste,t);
     const ids = new Set([t.id,...sous.map(x=>x.id)]);
+    const {visible}=H.perimetre(ctx);
     const resultats = groupes.map(([table,label,url,titre])=>{
-      const lignes = actifs(ctx,table).filter(x=>Array.isArray(x.Thematiques) && x.Thematiques.some(k=>ids.has(k)))
+      const lignes = actifs(ctx,table).filter(x=>visible(table,x.id) && Array.isArray(x.Thematiques) && x.Thematiques.some(k=>ids.has(k)))
         .map(x=>[url+x.id,titre(x)||'Sans titre']).sort((a,b)=>a[1].localeCompare(b[1],'fr'));
       return {table,label,lignes};
     }).filter(g=>g.lignes.length);
@@ -136,12 +137,12 @@
     return html`${lien("cluster/thematiques/"+t.id,"Explorer les relations","btn")} ${fil(lien('sciences','Sciences'),...(parent?[lien(route(parent),nom(parent))]:[]),t.Code)}
       <h2>${nom(t)}</h2><p>${t.Origine} ${t.Description}</p>
       ${sous.length ? liensThemes(sous) : ''}
-      <h3>Fiches associées</h3>
+      <div class="barre-outils"><h3>Fiches associées</h3>${H.filtreProspects(ctx)}</div>
       ${sous.length ? html`<p>Les résultats incluent les sous-thématiques, sans compter deux fois une même fiche.</p>` : ''}
       ${groupe ? html`<div class="ex-liens">${resultats.map(g=>html`<button type="button" class="btn" aria-pressed="${String(g===groupe)}" data-etat-filtre="${g.table}">${g.label} · ${g.lignes.length}</button>`)}</div>
         <input class="recherche-locale" type="search" data-etat-q value="${etat.q||''}" placeholder="Filtrer par nom ou titre…" aria-label="Filtrer les fiches">
         ${trouves.length ? html`<ul class="ex-resultats">${trouves.map(([url,label])=>html`<li>${lien(url,label)}</li>`)}</ul>` : vide('Aucun résultat pour ce filtre.')}`
-        : vide('Aucune fiche reliée dans Grist. Les axes CRM sont consultables séparément dans Sciences.')}
+        : vide('Aucune fiche reliée pour ce périmètre.')}
       ${pilier(t) ? lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier') : ''}
     `;
   }};
