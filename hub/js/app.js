@@ -199,7 +199,10 @@
       if (!attr || e.target.type === 'checkbox' || e.target.tagName === 'SELECT') return;
       const etat = etatCourant();
       etat[attr.slice(10)] = e.target.value;
-      if (e.target.closest('.crm-annuaire')) delete etat.periode;
+      if (e.target.closest('.crm-annuaire')?.querySelector('[data-etat-periode="plan"]')) {
+        delete etat.filtre;
+        delete etat.pageCarte;
+      } else if (e.target.closest('.crm-annuaire')) delete etat.periode;
       relancer();
     });
     el.contenu.addEventListener('change', (e) => {
@@ -218,7 +221,10 @@
       if (e.target.type === 'checkbox') etat[attr.slice(10)] = e.target.checked ? 'oui' : '';
       else if (e.target.tagName === 'SELECT') etat[attr.slice(10)] = e.target.value;
       else return;
-      if (e.target.closest('.crm-annuaire')) delete etat.periode;
+      if (e.target.closest('.crm-annuaire')?.querySelector('[data-etat-periode="plan"]')) {
+        delete etat.filtre;
+        delete etat.pageCarte;
+      } else if (e.target.closest('.crm-annuaire')) delete etat.periode;
       rendre();
     });
     conteneur.addEventListener('click', (e) => {

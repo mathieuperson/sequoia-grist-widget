@@ -237,6 +237,7 @@
           : onglet === 'personnes' ? listePersonnes(ctx, etat) : listeStructures(ctx, etat)}`;
     },
     apres(contenu, ctx, params, etat) {
+      if (params[0] === 'organigramme') return Hub.organigramme.monter(contenu,ctx,etat);
       if (!params[0] || params[0] === 'carte') return Hub.carteEcosysteme.monter(contenu, ctx, etat);
     },
   };
