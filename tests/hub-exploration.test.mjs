@@ -214,3 +214,10 @@ recherche.rel=H.relations.relier(base);
 const rendu=afficher('projet',82);
 assert.match(rendu,/Avant le lancement/);
 assert.equal(rendu.match(/Double rattachement/g)?.length,1);
+
+tables.relationsStructures=[{Type_relation:'Relation avec SequoIA',Statut:'Prospect',Structure_source:1}];
+assert.doesNotMatch(page(1),/Double lien/);
+assert.doesNotMatch(reseau(['thematiques','1'],'structures'),/cluster\/structures\/1/);
+ctx.inclureProspects=true;
+assert.match(page(1),/Double lien/);
+assert.match(reseau(['thematiques','1'],'structures'),/cluster\/structures\/1/);

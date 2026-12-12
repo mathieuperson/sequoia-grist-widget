@@ -44,8 +44,9 @@
       opportunites:f.opportunites?.map(o=>o.opportunite||o), projets:f.projets||parIds('projets',x.Projets),taches:f.taches};
   }
   function groupes(ctx,k,x) {
+    const perimetre=H.perimetre(ctx);
     return Object.entries(voisinage(ctx,k,x)).filter(([,rows])=>rows).map(([key,rows])=>{
-      const uniques = new Map(rows.filter(r=>visible(r) && !(k===key && r.id===x.id)).map(r=>[r.id,r]));
+      const uniques = new Map(rows.filter(r=>visible(r) && perimetre.visible(key,r.id) && !(k===key && r.id===x.id)).map(r=>[r.id,r]));
       const liste = [...uniques.values()];
       if (key==='interactions') liste.sort((a,b)=>(b.Date||0)-(a.Date||0));
       else if (!['domaines','thematiques'].includes(key)) liste.sort((a,b)=>H.comparerFr(titre(key,a),titre(key,b)));
@@ -95,7 +96,7 @@
       [titre(cle,r),r.Code,r.Sigle,r.Nom_EN,r.Synonymes].join(' '),etat.q||''));
     return html`<div class="rx">
       <header class="rx-top"><div><div class="rx-chemin">${k ? html`${lien('cluster','SequoIA')}${precedents} / ${cat}` : 'VUE D’ENSEMBLE'}</div>
-        <h2>${k ? label : 'Explorer le Cluster'}</h2></div>${actions(k,x)}</header>
+        <h2>${k ? label : 'Explorer le Cluster'}</h2></div>${H.filtreProspects(ctx)}${actions(k,x)}</header>
       <div class="rx-corps">
         <section class="rx-plan" aria-label="Relations de ${label}">
           <div class="rx-toile">

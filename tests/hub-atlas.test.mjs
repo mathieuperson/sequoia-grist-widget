@@ -48,3 +48,27 @@ choisir({ville:'Brest'});
 assert.equal(modele(ctx,etat).mode,'detail');
 choisir({reset:true});
 assert.equal(modele(ctx,etat).mode,'region');
+
+await import('../hub/js/vues/organigramme.js');
+tables.relationsStructures=[
+  {Type_relation:'Relation avec SequoIA',Structure_source:1,Statut:'Consortium'},
+  {Type_relation:'Relation avec SequoIA',Structure_source:2,Statut:'Prospect'},
+  {Type_relation:'Relation avec SequoIA',Structure_source:3,Statut:'Prospect',Date_fin:1},
+];
+tables.rattachements=[{Personne:11,Structure:2},{Personne:12,Structure:2},{Personne:12,Structure:1}];
+tables.structures[1].Secteurs=[8];
+tables.structures[1].Nom='Prospect exemple';
+const plan=(etat={})=>String(Hub.organigramme.rendre(ctx,etat));
+assert.equal(modele(ctx,{}).points.length,2);
+assert.equal(Hub.perimetre(ctx).visible('personnes',11),false);
+assert.equal(Hub.perimetre(ctx).visible('personnes',12),true);
+assert.equal(Hub.perimetre(ctx).visible('structures',3),true);
+assert.doesNotMatch(plan(),/Prospect exemple/);
+assert.match(plan(),/Consortium · 1/);
+assert.match(plan({filtre:'consortium'}),/ecosysteme\/structure\/1/);
+assert.doesNotMatch(plan({periode:'arbre'}),/Prospect exemple/);
+ctx.inclureProspects=true;
+assert.equal(modele(ctx,{}).points.length,4);
+assert.match(plan(),/data-etat-filtre="entreprises\/Industrie"/);
+assert.match(plan({filtre:'entreprises/Industrie'}),/Prospect exemple/);
+assert.match(plan({periode:'arbre'}),/Prospect exemple/);

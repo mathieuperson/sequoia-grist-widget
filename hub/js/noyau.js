@@ -95,7 +95,35 @@
     return /^https?:\/\//i.test(avecSchema) ? avecSchema : null;
   }
 
+  // Périmètre partagé des seules vues d'exploration. Les sélecteurs de
+  // saisie, les dossiers métier et les historiques restent exhaustifs.
+  function perimetre(ctx) {
+    const jour = Hub.aujourdhuiDate();
+    const actif = r => !r.Archive && (!r.Date_debut || r.Date_debut<=jour) && (!r.Date_fin || r.Date_fin>=jour);
+    const prospects=new Set(), membres=new Set(), confirmes=new Set();
+    for(const r of ctx.db.lignes('relationsStructures')) {
+      if(!actif(r) || normaliser(r.Type_relation)!=='relation avec sequoia') continue;
+      const statut=normaliser(r.Statut);
+      if(statut==='prospect') prospects.add(r.Structure_source);
+      if(statut==='consortium') membres.add(r.Structure_source);
+      if(statut==='partenaire' || statut==='consortium') confirmes.add(r.Structure_source);
+    }
+    confirmes.forEach(id=>prospects.delete(id));
+    const exclus=new Set(), autres=new Set();
+    for(const r of ctx.db.lignes('rattachements')) {
+      if(!actif(r) || !r.Structure) continue;
+      (prospects.has(r.Structure)?exclus:autres).add(r.Personne);
+    }
+    autres.forEach(id=>exclus.delete(id));
+    const visible=(table,id)=>ctx.inclureProspects || !(table==='structures'?prospects.has(id):table==='personnes' && exclus.has(id));
+    return {visible,prospects,membres};
+  }
+  function filtreProspects(ctx) {
+    return Hub.ui.html`<label class="filtre-prospects"><input type="checkbox" data-prospects ${ctx.inclureProspects?'checked':''}> Inclure les prospects</label>`;
+  }
+
   Object.assign(Hub, {
+    perimetre, filtreProspects,
     J, FUSEAU, echapper, normaliser, contient, comparerFr,
     jourCle, jourDate, joursJusqua, aujourdhuiDate, maintenant, minuitParis,
     formatDate, formatJourRelatif, formatMontant, initiales, urlSure,

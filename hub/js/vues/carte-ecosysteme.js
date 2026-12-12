@@ -15,7 +15,8 @@
   function donnees(ctx, etat) {
     const theme = Number(etat.theme);
     const sujets = new Set([theme,...(theme ? ctx.db.lignes('thematiques').filter(t=>!t.Archive && t.Parent===theme).map(t=>t.id) : [])]);
-    const structures = ctx.db.lignes('structures').filter((s) => !s.Archive)
+    const {visible}=Hub.perimetre(ctx);
+    const structures = ctx.db.lignes('structures').filter((s) => !s.Archive && visible('structures',s.id))
       .filter(s=>!etat.secteur || s.Secteurs?.includes(Number(etat.secteur)))
       .filter(s=>!theme || s.Thematiques?.some(id=>sujets.has(id)))
       .filter((s) => !etat.nature || s.Nature === etat.nature);
@@ -142,6 +143,7 @@
           ${natures.map(n=>html`<option value="${n}" ${n===etat.nature?'selected':''}>${n==='Economique'?'Économique':n}</option>`)}</select>
         <select data-etat-secteur aria-label="Secteur"><option value="">Tous les secteurs</option>${options('secteurs',etat.secteur)}</select>
         <select data-etat-theme aria-label="Thématique"><option value="">Tous les thèmes</option>${options('thematiques',etat.theme)}</select>
+        ${Hub.filtreProspects(ctx)}
         <div class="ds-filtres"><button data-etat-periode="region" aria-pressed="${String(v.mode!=='tous')}" ${!v.region?'disabled':''}>Bretagne · ${v.region}</button>
         <button data-etat-periode="tous" aria-pressed="${String(v.mode==='tous')}">Tous les sites · ${v.points.length}</button></div>
         ${etat.q||etat.nature||etat.secteur||etat.theme?html`<button class="btn" data-atlas-reset>Effacer les filtres</button>`:''}

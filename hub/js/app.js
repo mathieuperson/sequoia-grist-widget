@@ -54,7 +54,7 @@
     if (domaine === 'ecosysteme') {
       const fiche = vue === 'structure' || vue === 'personne';
       const onglet = fiche ? (vue === 'structure' ? 'structures' : 'personnes') : vue || 'carte';
-      return liste([['carte','Carte'],['structures','Structures'],['personnes','Contacts'],['organigramme','Organigramme']].map(([key, titre]) => {
+      return liste([['carte','Carte'],['structures','Structures'],['personnes','Contacts'],['organigramme','Plan des acteurs']].map(([key, titre]) => {
         const r = fiche && key === onglet && ctx.db.parId(key, Number(id));
         return item('ecosysteme/' + key, titre, !fiche && key === onglet, r ? liste([item('ecosysteme/' + vue + '/' + id,
           vue === 'structure' ? r.Nom : Hub.relations.nomPersonne(r), true)]) : '');
@@ -203,6 +203,15 @@
       relancer();
     });
     el.contenu.addEventListener('change', (e) => {
+      if (e.target.matches('[data-prospects]')) {
+        ctx.inclureProspects = e.target.checked;
+        for (const key of ['ecosysteme/structures','ecosysteme/personnes']) if(etats[key]) delete etats[key].periode;
+        el.resultats.hidden = true;
+        el.resultats.innerHTML = '';
+        rendre();
+        el.contenu.querySelector('[data-prospects]')?.focus({preventScroll:true});
+        return;
+      }
       const attr = [...e.target.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
       if (!attr) return;
       const etat = etatCourant();
@@ -219,6 +228,11 @@
         if (bouton.matches('.rx-noeud')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();
+        if (bouton.closest('.mt')) {
+          const cible = el.contenu.querySelector('.mt-selection button') || el.contenu.querySelector('.mt-scroll');
+          cible?.focus({preventScroll:true});
+          cible?.scrollIntoView({block:'nearest'});
+        }
         if (bouton.matches('.ds-ligne,.ds-filtres button')) {
           const cible = [...el.contenu.querySelectorAll('.ds-ligne,.ds-filtres button')].find(b=>b.textContent===bouton.textContent);
           cible?.focus({preventScroll:true});
@@ -246,8 +260,9 @@
       const ajouter = (lignes, type, route, label, sous) => lignes.forEach((x) => { if (x.Archive) return; const l = label(x); if (Hub.contient(l + ' ' + (sous(x) || ''), q)) r.push({ type, route: route(x), label: l, sous: sous(x) }); });
       ajouter(Hub.exploration.themes(ctx), 'Thématique', t => Hub.reseau.ref('thematiques',t.id), Hub.exploration.nom,
         t => [t.Code,t.Nom_EN,t.Synonymes].filter(Boolean).join(' '));
-      ajouter(db.lignes('structures'), 'Structure', (s) => `cluster/structures/${s.id}`, (s) => s.Nom || '', (s) => [s.Sigle, ...(s.Alias || [])].filter(Boolean).join(' '));
-      ajouter(db.lignes('personnes'), 'Personne', (p) => `cluster/personnes/${p.id}`, Hub.relations.nomPersonne, () => '');
+      const {visible}=Hub.perimetre(ctx);
+      ajouter(db.lignes('structures').filter(s=>visible('structures',s.id)), 'Structure', (s) => `cluster/structures/${s.id}`, (s) => s.Nom || '', (s) => [s.Sigle, ...(s.Alias || [])].filter(Boolean).join(' '));
+      ajouter(db.lignes('personnes').filter(p=>visible('personnes',p.id)), 'Personne', (p) => `cluster/personnes/${p.id}`, Hub.relations.nomPersonne, () => '');
       ajouter(db.lignes('opportunites'), 'Opportunité', (o) => `cluster/opportunites/${o.id}`, (o) => o.Titre || '', (o) => o.Statut || '');
       ajouter(db.lignes('projets'), 'Projet', (p) => `cluster/projets/${p.id}`, (p) => p.Titre || '', (p) => p.Acronyme || '');
       ajouter(db.lignes('interactions'), 'Interaction', i => Hub.reseau.ref('interactions',i.id), i=>i.Objet||'', i=>i.Type);
