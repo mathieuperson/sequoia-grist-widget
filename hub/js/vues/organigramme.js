@@ -72,6 +72,7 @@
     const {membres,prospects}=Hub.perimetre(ctx);
     const centre=structures.find(s=>Hub.normaliser(s.Nom)==='cluster sequoia');
     const acteurs=structures.filter(s=>s!==centre);
+    if(etat.periode!=='lignes') return carte(ctx,etat,acteurs,secteurs);
     const famillesPlan=lignes.map(([cle,label,couleur,y])=>{
       const liste=acteurs.filter(s=>ligneDe(s)===cle);
       return {cle,label,couleur,y,liste,arrets:stations(cle,liste,secteurs)};
@@ -131,6 +132,128 @@
       </div>
       <p class="meta">Les stations dorées signalent les membres du consortium. Une entreprise peut figurer dans plusieurs secteurs. Le total compte chaque acteur une seule fois.</p>
     </div>`;
+  }
+
+  // Chaque niveau est reconstruit à partir du périmètre Grist déjà filtré.
+  function carte(ctx,etat,acteurs,secteurs) {
+    const {membres,prospects}=Hub.perimetre(ctx);
+    const {icone}=Hub.ui;
+    const symboles=['institution','livre','etincelle','recherche','maison','reseau'];
+    const groupes=lignes.map(([id,nom,c],i)=>({id,nom,c,icone:symboles[i],
+      items:acteurs.filter(s=>ligneDe(s)===id)})).filter(g=>g.items.length);
+    const consortium=acteurs.filter(s=>membres.has(s.id));
+    const or={id:'consortium',nom:'Consortium',c:'#ac7900',items:consortium};
+    const cle=etat.filtre||'';
+    const famille=[...groupes,or].find(g=>g.items.length && (cle===g.id||cle.startsWith(g.id+'/')));
+    const branches=famille && ['entreprises','recherche'].includes(famille.id)
+      ? stations(famille.id,famille.items,secteurs).map(([nom,items])=>({...famille,id:famille.id+'/'+nom,nom,items})) : [];
+    const groupe=branches.find(g=>g.id===cle);
+    const actif=groupe||famille;
+    const racine=!actif&&!etat.q;
+    const noeuds=racine?groupes:!groupe&&branches.length?branches:
+      (actif?.items||acteurs).map(s=>({s,nom:s.Sigle||s.Nom||'Sans nom',c:actif?.c||groupes.find(g=>g.id===ligneDe(s)).c}));
+    const pages=Math.ceil(noeuds.length/10);
+    const page=Math.min(pages-1,etat.pageCarte||0);
+    const visibles=noeuds.slice(page*10,page*10+10);
+    const chemins=[],cartes=[];
+    const retour=groupe?famille.id:'';
+    visibles.forEach(({id,nom,c,items,s,icone:symbole},i)=>{
+      const droite=i%2===1, rang=Math.floor(i/2), n=Math.ceil((visibles.length-i%2)/2);
+      const y=250+(rang-(n-1)/2)*Math.min(140,400/Math.max(1,n-1));
+      const x=droite?825:175, bord=droite?680:320;
+      chemins.push(html`<path d="M500 250 C${droite?670:330} 250 ${droite?580:420} ${y} ${bord} ${y}" stroke="${c}"/>
+        <circle cx="${bord}" cy="${y}" r="6" fill="${c}"/>`);
+      const style='left:'+x/10+'%;top:'+y/5+'%;--teinte:'+c;
+      cartes.push(s?html`<a class="ca-point" style="${style}" href="#/ecosysteme/structure/${s.id}" title="${s.Nom}">
+        ${logoStructure(s,'petit')}<span>${nom}<small>${membres.has(s.id)?'Consortium · ':prospects.has(s.id)?'Prospect · ':''}${s.Nature}</small></span></a>`:
+        html`<button class="ca-point" style="${style}" data-etat-filtre="${id}">
+          <i>${icone(symbole,21)}</i><span>${nom}</span><b>${items.length}</b>${icone('suivant',15)}</button>`);
+    });
+    return html`<div class="ca">
+      <div class="ca-outils">
+        <button data-etat-filtre="">SequoIA</button>
+        ${groupe?html`› <button data-etat-filtre="${famille.id}">${famille.nom}</button>`:''}
+        ${!racine?html`› <strong>${actif?.nom||'Résultats'}</strong>`:''}
+        ${consortium.length?html`<button class="mt-or" data-etat-filtre="consortium">Consortium · ${consortium.length}</button>`:''}
+        <div><button data-zoom="-" aria-label="Dézoomer">−</button>
+          <button data-zoom="0" title="Recentrer la carte">Recentrer</button>
+          <button data-zoom="+" aria-label="Zoomer">+</button></div>
+      </div>
+      <div class="ca-fenetre" tabindex="0" aria-label="Carte des acteurs, déplaçable par glissement">
+        <div class="ca-plan">
+          <svg viewBox="0 0 1000 500" aria-hidden="true" fill="none" stroke-width="4">${chemins}</svg>
+          <div class="ca-coeur" style="--teinte:${actif?.c||'#243564'}">
+            ${racine?html`<img src="./assets/cluster-sequoia.png" alt="Cluster SequoIA">`:html`<b>${actif?.nom||'Résultats'}</b>`}
+            <strong>${actif?.items.length??acteurs.length} acteurs</strong>
+            ${actif?html`<button data-etat-filtre="${retour}">← Retour</button>`:''}
+          </div>${cartes}
+        </div>
+      </div>
+      <div class="ca-outils"><small>Glisser pour déplacer · Double-clic pour zoomer · ${racine||(!groupe&&branches.length)?'Choisir une branche':'Sélectionner un acteur pour ouvrir sa fiche'}</small>
+        ${pages>1?html`<div><button data-page-ca="-1" data-page="${page}" ${page===0?'disabled':''}>Précédent</button>
+          ${page+1} / ${pages}<button data-page-ca="1" data-page="${page}" ${page===pages-1?'disabled':''}>Suivant</button></div>`:''}
+      </div></div>`;
+  }
+
+  function monter(contenu,ctx,etat) {
+    const root=contenu.querySelector('.ca');
+    if(!root) return;
+    const cadre=root.querySelector('.ca-fenetre'), surface=root.querySelector('.ca-plan');
+    let zoom=1,x=0,y=0,depart,glisse=false;
+    function afficher() {
+      const limite=(v,taille)=>Math.max(-taille,Math.min(taille,v));
+      const w=surface.offsetWidth*zoom,h=surface.offsetHeight*zoom;
+      x=limite(x,Math.max(0,(w-cadre.clientWidth)/2)+w*.12);
+      y=limite(y,Math.max(0,(h-cadre.clientHeight)/2)+h*.12);
+      surface.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+zoom+')';
+    }
+    function agrandir(facteur,e) {
+      const r=cadre.getBoundingClientRect();
+      const suivant=Math.max(.65,Math.min(4,zoom*facteur));
+      const px=e?e.clientX-r.left-r.width/2:0,py=e?e.clientY-r.top-r.height/2:0;
+      x=px+(x-px)*suivant/zoom;
+      y=py+(y-py)*suivant/zoom;
+      zoom=suivant;
+      afficher();
+    }
+    cadre.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0) return;
+      glisse=false;
+      depart={id:e.pointerId,x:e.clientX,y:e.clientY,a:x,b:y};
+    });
+    cadre.addEventListener('dragstart',e=>e.preventDefault());
+    cadre.addEventListener('pointermove',e=>{
+      if(!depart||depart.id!==e.pointerId||!e.buttons) return;
+      const dx=e.clientX-depart.x,dy=e.clientY-depart.y;
+      if(!glisse&&Math.hypot(dx,dy)<5) return;
+      glisse=true;
+      cadre.setPointerCapture(e.pointerId);
+      x=depart.a+dx;y=depart.b+dy;afficher();
+    });
+    for(const ev of ['pointerup','pointercancel','lostpointercapture']) cadre.addEventListener(ev,()=>{depart=null;});
+    cadre.addEventListener('click',e=>{
+      if(glisse&&e.detail){e.preventDefault();e.stopPropagation();glisse=false;}
+    },true);
+    cadre.addEventListener('dblclick',e=>{if(!e.target.closest('button,a')) agrandir(1.4,e);});
+    cadre.addEventListener('wheel',e=>{
+      if(!e.ctrlKey&&!e.metaKey) return;
+      e.preventDefault();agrandir(Math.exp(-e.deltaY*.004),e);
+    },{passive:false});
+    cadre.addEventListener('keydown',e=>{
+      const delta={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];
+      if(delta){e.preventDefault();x+=delta[0];y+=delta[1];afficher();}
+    });
+    root.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b) return;
+      if(b.hasAttribute('data-etat-filtre')) etat.pageCarte=0;
+      if(b.dataset.pageCa){etat.pageCarte=Number(b.dataset.page)+Number(b.dataset.pageCa);ctx.rafraichir();}
+      if(b.dataset.zoom==='0'){x=y=0;zoom=1;afficher();}
+      else if(b.dataset.zoom) agrandir(b.dataset.zoom==='+'?1.25:.8);
+    });
+    const resize=new ResizeObserver(afficher);
+    resize.observe(cadre);
+    return ()=>resize.disconnect();
   }
 
   function rendre(ctx, etat) {
@@ -223,7 +346,8 @@
         <select data-etat-pilier aria-label="Pilier scientifique"><option value="">Tous les piliers</option>
           ${Object.entries(piliers).map(([code, nom]) => html`<option value="${code}" ${pilier === code ? 'selected' : ''}>${nom}</option>`)}</select>
         ${Hub.filtreProspects(ctx)}
-        <div class="ds-filtres"><button data-etat-periode="plan" aria-pressed="${String(!arbre)}">Plan</button>
+        <div class="ds-filtres"><button data-etat-periode="plan" aria-pressed="${String(!arbre&&etat.periode!=='lignes')}">Carte interactive</button>
+          <button data-etat-periode="lignes" aria-pressed="${String(etat.periode==='lignes')}">Lignes</button>
           <button data-etat-periode="arbre" aria-pressed="${String(arbre)}">Arborescence</button></div>
       </div>
       ${!arbre ? (nombre ? plan(ctx,etat,structures.filter(s=>resultats.has(s.id)),secteurs) : vide('Aucune structure pour ces filtres.')) : html`
@@ -236,5 +360,5 @@
             </details>`)}</details>`)}</div>` : vide('Aucune structure ne correspond aux filtres sélectionnés.')}
       </div>`}</section>`;
   }
-  Hub.organigramme = { rendre };
+  Hub.organigramme = { rendre, monter };
 })(typeof window !== 'undefined' ? window : globalThis);
