@@ -21,6 +21,7 @@
   }
   const cleEtat = (r) => {
     const [vue, id] = r.params;
+    if (vue === 'mission') return [r.espace,vue,id].join('/');
     if (r.espace === 'cluster') return ['cluster',vue,id].join('/');
     if (r.espace === 'ecosysteme' && ['structure', 'personne'].includes(vue)) return [r.espace, vue, id].join('/');
     if (r.espace === 'ecosysteme' && vue === 'carte') return 'ecosysteme/';
@@ -71,7 +72,7 @@
       const ouverte = selection === m.id || enfants.some(s => s.id === selection);
       entrees.push(item(prefixe + m.id, m.Nom, selection === m.id && !projet, ouverte ? liste(enfants.map(s => {
         const active = s.id === selection || (selection === m.id && projet?.Sous_mission === s.id);
-        const projets = active ? ctx.db.lignes('projets').filter(p => !p.Archive && p.Sous_mission === s.id) : [];
+        const projets = active && projet ? [projet] : [];
         return item(prefixe + s.id, s.Nom, active && !projet, liste(projets.map(p =>
           item(prefixe + s.id + '/projet/' + p.id, p.Titre, projet?.id === p.id))));
       })) : ''));
@@ -84,7 +85,8 @@
   function navigation(ctx, route) {
     const actif = outils.includes(route.espace) ? 'innovation' : route.espace;
     return html`<nav class="nav" aria-label="Espaces">
-      <div class="marque"><span class="logo" role="img" aria-label="Cluster SequoIA"></span><strong>SequoIA Hub</strong></div>
+      <a class="ds-marque" href="#/cluster" aria-label="SequoIA Hub — Accueil">
+        <img src="./assets/cluster-sequoia.png" alt="Cluster SequoIA"><span>Hub</span></a>
       ${ESPACES.map((id) => {
         const v = Hub.vues[id];
         const enfants = actif === id && ctx.db.etat.charge ? branche(ctx, id, route) : '';
@@ -217,6 +219,11 @@
         if (bouton.matches('.rx-noeud')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();
+        if (bouton.matches('.ds-ligne,.ds-filtres button')) {
+          const cible = [...el.contenu.querySelectorAll('.ds-ligne,.ds-filtres button')].find(b=>b.textContent===bouton.textContent);
+          cible?.focus({preventScroll:true});
+          cible?.scrollIntoView({block:'nearest'});
+        }
         if (bouton.matches('.rx-noeud')) {
           const actif = el.contenu.querySelector('.rx-noeud[aria-pressed=true]');
           actif?.focus({preventScroll:true});

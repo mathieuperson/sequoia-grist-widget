@@ -94,7 +94,7 @@
     const corps = html`${contexteTravail(ctx, d)}
       <div class="ligne3">
         <label>Date<input type="date" name="Date" required value="${auj}"></label>
-        <label>Type<select name="Type">${options(types, 'Visio', '—')}</select></label>
+        <label>Type<select name="Type">${options(types, d.reunion && types.includes('Réunion') ? 'Réunion' : 'Visio', '—')}</select></label>
         <label>Prochaine échéance<input type="date" name="Prochaine_echeance"></label>
       </div>
       <label>Objet<input name="Objet" required maxlength="300"></label>
@@ -133,8 +133,10 @@
         ];
         const erreurs = Hub.metier.validerInteraction(champs, participants);
         if (erreurs.length) return erreurs;
-        const id = await ctx.db.creer('interactions', champs);
-        if (participants.length) await ctx.db.executer(participants.map((p) => ({ type: 'creer', table: 'participants', champs: Object.assign({ Interaction: id }, p) })));
+        const [id] = await ctx.db.executer([
+          {type:'creer',table:'interactions',idTemporaire:-1,champs},
+          ...participants.map(p=>({type:'creer',table:'participants',champs:{Interaction:-1,...p}})),
+        ]);
         toast('Interaction créée ✓');
         if (!d.reseau) ctx.naviguer(`interactions/${id}`);
         return [];
@@ -151,12 +153,16 @@
     return 'Établissement Cluster';
   }
 
-  // Changement de statut : l'opportunité et son historique, dans le même lot.
+  // Changement de statut : le dossier et son historique, dans le même lot.
   // La date de transition est celle du changement, observée maintenant.
-  async function statutOpportunite(ctx, d) {
-    const o = ctx.db.parId('opportunites', nombre(d.id));
-    if (!o) return;
-    const statuts = await ctx.db.choix('opportunites', 'Statut');
+  async function changerStatut(ctx, d) {
+    const projet = d.action==='statut-projet';
+    const table = projet ? 'projets' : 'opportunites';
+    const historique = projet ? 'historiqueProjets' : 'historiqueOpportunites';
+    const o = ctx.db.parId(table,nombre(d.id));
+    if (!o || o.Archive) return;
+    if (!ctx.db.disponible(historique)) throw new Hub.ErreurDonnees('Historique des statuts indisponible.');
+    const statuts = await ctx.db.choix(table, 'Statut');
     const corps = html`<p class="aide">Statut actuel : <strong>${o.Statut || 'à fixer'}</strong></p>
       <label>Nouveau statut<select name="Statut" required>${options(statuts.filter((s) => s !== o.Statut), d.statut || '', '—')}</select></label>
       <label>Motif <small>(facultatif)</small><input name="Motif" maxlength="300"></label>`;
@@ -166,12 +172,15 @@
       async valider(form) {
         const f = new FormData(form);
         const statut = f.get('Statut');
-        if (!statut) return ['Choisissez un statut.'];
-        const ops = [{ type: 'modifier', table: 'opportunites', id: o.id, champs: { Statut: statut } }];
-        if (ctx.db.disponible('historiqueOpportunites')) {
-          ops.push({ type: 'creer', table: 'historiqueOpportunites', champs: { Opportunite: o.id, Ancien_statut: o.Statut || null, Nouveau_statut: statut, Date_transition: Hub.maintenant(), Motif: String(f.get('Motif') || '') } });
-        }
-        await ctx.db.executer(ops);
+        if (!statuts.includes(statut) || statut===o.Statut) return ['Choisissez un nouveau statut.'];
+        if (ctx.db.parId(table,o.id)?.Statut!==o.Statut) return ['Le statut a changé. Rouvrez ce formulaire.'];
+        await ctx.db.executer([
+          {type:'modifier',table,id:o.id,champs:{Statut:statut}},
+          {type:'creer',table:historique,champs:{
+            [projet?'Projet':'Opportunite']:o.id, Ancien_statut:o.Statut||null,Nouveau_statut:statut,
+            Date_transition:Hub.maintenant(),Motif:String(f.get('Motif')||''),Confidentialite:o.Confidentialite||'Restreint',
+          }},
+        ]);
         toast('Statut mis à jour ✓');
         return [];
       },
@@ -261,7 +270,8 @@
     'basculer-tache': basculerTache,
     'tache': formulaireTache,
     'interaction': formulaireInteraction,
-    'statut-opportunite': statutOpportunite,
+    'statut-opportunite': changerStatut,
+    'statut-projet': changerStatut,
     'pilotage': pilotage,
     'ajouter-ingenieur': ajouterIngenieur,
   };

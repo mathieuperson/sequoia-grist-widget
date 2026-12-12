@@ -26,7 +26,7 @@
       ${lien('sciences','Explorer les piliers scientifiques')}`;
   }
   for (const [cle, [titre, symbole]] of Object.entries(definitions)) {
-    H.vues[cle] = {titre, icone: symbole, rendre(ctx, params) {
+    H.vues[cle] = {titre, icone: symbole, rendre(ctx, params, etat = {}) {
       const {racines, sous} = missionsDomaine(ctx, cle);
       if (!params.length) return html`${section('Missions', racines.length
         ? cartes(racines.map(m => [cle + '/mission/' + m.id, m.Nom, 'cible', m.Description || sous.filter(s => s.Parent === m.id).map(s => s.Nom).join(' · ')])) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
@@ -42,9 +42,9 @@
         <p class="ariane">${lien(cle, titre)} ${parent ? html` › ${lien(cle + '/mission/' + parent.id, parent.Nom)}` : ''}</p>
         <header class="fiche-tete"><div><h2>${m.Nom}</h2>${m.Description ? html`<p>${m.Description}</p>` : ''}</div>
         </header>
-        ${enfants.length ? section('Sous-missions', cartes(enfants.map(s => [cle + '/mission/' + s.id, s.Nom, 'cible']))) : ''}
+        ${enfants.length ? H.dossiers.branches(ctx,cle,enfants) : ''}
         ${H.relations.estPool(m.Nom) ? H.vues.wiki.equipePool(ctx) : ''}
-        ${section(H.relations.estPool(m.Nom) ? 'Projets accompagnés' : 'Projets', lies('projets').length ? cartes(lies('projets').map(p => [cle + '/mission/' + m.id + '/projet/' + p.id, p.Titre, 'coche'])) : vide('Aucun projet rattaché.'))}
+        ${m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
         ${documents.length ? section('Documentation', cartes(documents.map(d => ['wiki/' + d.id, d.Titre, 'livre']))) : ''}
         <details class="bloc activite"><summary>Activité · ${lies('taches').length} tâche(s) · ${lies('interactions').length} interaction(s)</summary>
         ${ids.size ? html`<div class="fiche-actions">${['tache','interaction'].map((a,i) => html`<button class="btn" data-action="${a}" data-mission="${m.id}" data-domaine="${cle}">+ ${i ? 'Interaction' : 'Tâche'}</button>`)}</div>` : ''}
@@ -56,11 +56,11 @@
       if (H.chaires && ['recherche','innovation'].includes(cle)) {
         const {mission:chaire} = H.chaires.contexte(ctx);
         if ((cle==='recherche' && params[0]==='chaires') ||
-            (params[0]==='mission' && chaire && Number(params[1])===chaire.id && !params[2]))
+            (cle==='recherche' && params[0]==='mission' && chaire && Number(params[1])===chaire.id && !params[2]))
           return H.chaires.catalogue(ctx,etat);
         if (cle==='recherche' && !params.length) return html`${section('Chaires',lien('recherche/chaires','Consulter le catalogue et créer une chaire →'),{nombre:H.chaires.chaires(ctx).length})}${mission(ctx,params)}`;
       }
-      if (params[2] !== 'projet') return mission(ctx, params);
+      if (params[2] !== 'projet') return mission(ctx, params, etat);
       const {racines, sous} = missionsDomaine(ctx, cle);
       const p = ctx.db.parId('projets', Number(params[3]));
       const s = sous.find(s => s.id === p?.Sous_mission);

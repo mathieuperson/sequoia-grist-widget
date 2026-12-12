@@ -55,6 +55,7 @@
   function actions(k,x) {
     const attr = !k ? '' : html`data-${champs[k]}="${x.id}"`;
     return html`<div class="rx-actions">
+      ${['projets','opportunites'].includes(k) ? html`<button class="btn" data-action="${k==='projets'?'statut-projet':'statut-opportunite'}" data-id="${x.id}">${x.Statut||'Statut'} ▾</button>` : ''}
       ${k==='interactions' ? '' : html`<button class="btn primaire" data-action="interaction" data-reseau="oui" ${attr}>+ Interaction</button>`}
       ${k==='thematiques' ? '' : html`<button class="btn" data-action="tache" ${attr}>+ Tâche</button>`}
     </div>`;
