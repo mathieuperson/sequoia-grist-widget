@@ -591,3 +591,60 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   main {padding:14px 12px 28px}.barre-haut {padding:10px 12px}.ligne3,.ligne2 {grid-template-columns:1fr}
   .ds-arbre {padding-left:22px;margin-left:4px}
 }
+
+/* Atlas des implantations : schéma régional, carte GPS et liste liée. */
+.atlas {container-type:inline-size}
+.atlas-outils {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.atlas-outils input,.atlas-outils select {font:inherit;font-size:13px;border:1px solid var(--bord);border-radius:7px;background:white;color:var(--texte);padding:9px 10px;height:40px;min-width:0}
+.atlas-outils input {flex:2 1 190px}
+.atlas-outils select {flex:1 1 132px;max-width:205px}
+.atlas-outils .ds-filtres {margin-left:auto}
+.atlas-outils .ds-filtres [aria-pressed=true] {background:var(--nuit);color:white}
+.atlas-outils button:disabled {opacity:.55;cursor:default}
+.atlas-corps {display:grid;grid-template-columns:minmax(0,1fr) clamp(254px,26%,342px);gap:16px;--haut:clamp(440px,47cqw,710px)}
+.atlas-region,.atlas .ecosy-carte,.atlas-detail {min-width:0;margin:0;height:var(--haut);border:1px solid var(--bord);border-radius:12px;overflow:hidden}
+.atlas-region {display:flex;flex-direction:column;background:#daedf6;container-type:inline-size}
+.atlas-schema {position:relative;flex:1;min-height:0}
+.atlas-schema svg {position:absolute;width:100%;height:100%;left:0;top:0}
+.atlas-pole {position:absolute;transform:translate(-50%,-50%);background:transparent;padding:0;border:0;border-radius:50%;font:inherit;cursor:pointer;color:var(--nuit)}
+.atlas-disque {display:grid;place-items:stretch;width:calc(var(--diam)*1px);aspect-ratio:1;border-radius:50%;padding:5px;box-shadow:0 0 0 3px white,0 3px 9px #1f2d5724;box-sizing:border-box}
+.atlas-pole .atlas-disque {width:clamp(27px,calc(var(--diam)*.114cqw),94px);padding:clamp(3px,.64cqw,6px)}
+.atlas-disque b {background:white;color:var(--nuit);display:grid;place-items:center;font:700 14px var(--police);border-radius:50%}
+.atlas-pole b {font-size:clamp(12px,calc(var(--diam)*.031cqw),22px)}
+.atlas-pole[aria-pressed=true] .atlas-disque,.atlas-pole:hover .atlas-disque {box-shadow:0 0 0 3px white,0 0 0 6px var(--nuit),0 0 0 10px #1f2d5712}
+.atlas-nom {position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 6px);white-space:nowrap;font-size:clamp(12px,1.8cqw,17px);font-weight:650;text-shadow:0 0 4px white,0 0 4px white}
+.atlas-pole[aria-pressed=true] .atlas-nom {top:calc(100% + 10px)}
+.atlas-pole[data-pole="Brest"] .atlas-nom,.atlas-pole[data-pole="Lannion"] .atlas-nom,.atlas-pole[data-pole="Saint-Malo"] .atlas-nom {top:auto;bottom:calc(100% + 10px)}
+.atlas-legende {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:12px;background:white;padding:13px 10px;border-top:1px solid var(--bord)}
+.atlas-legende span {display:flex;gap:6px;align-items:center}
+.atlas-legende i {width:9px;height:9px;border-radius:50%}
+.atlas-detail {display:flex;flex-direction:column;gap:9px;background:white;padding:21px}
+.atlas-detail>small {color:#27729f;font-size:11px;font-weight:650;letter-spacing:.08em}
+.atlas-detail h3,.atlas-ville span {display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+.atlas-detail h3 {font-size:22px}
+.atlas-detail .meta {margin:0}
+.atlas-detail .btn {justify-content:center;min-height:40px}
+.atlas-detail .btn.primaire {background:var(--nuit)}
+.atlas-scroll {overflow:auto;flex:1;min-height:0;scrollbar-width:thin;padding-right:4px}
+.atlas-ville {display:block;text-align:left;background:none;border:0;width:100%;padding:10px 0;color:var(--nuit);font:inherit;font-size:13px;cursor:pointer}
+.atlas-ville i {display:block;height:5px;margin-top:7px;border-radius:4px;background:linear-gradient(to right,#459ed4 var(--part),#ecf1f7 var(--part))}
+.atlas-ville:hover,.atlas-site:hover {background:#f2f7fc}
+.atlas-site {display:flex;align-items:center;gap:10px;color:var(--nuit);font-size:13px;font-weight:600;text-decoration:none;padding:11px 0;border-bottom:1px solid var(--sep);overflow-wrap:anywhere}
+.atlas-site small {display:block;margin-top:3px}
+.atlas .leaflet-tile-pane {filter:saturate(.38) brightness(1.02)}
+.atlas .leaflet-control-zoom a {font-size:19px;color:var(--nuit)}
+.atlas .leaflet-control-attribution {font-size:10px}
+.atlas button:focus-visible {outline:3px solid #3c72bd;outline-offset:-2px}
+@container(max-width:850px) {
+  .atlas-corps {grid-template-columns:minmax(0,1fr);--haut:clamp(335px,68cqw,520px)}
+  .atlas-detail {height:auto;max-height:375px;padding:15px}
+  .atlas-scroll {flex:0 1 auto}
+  .atlas-outils .ds-filtres {margin-left:0}
+}
+@container(max-width:480px) {
+  .atlas-outils input {flex-basis:100%}
+  .atlas-nom {font-size:10px}
+  .atlas-pole[data-pole="Lamballe"] .atlas-nom {left:20%}
+  .atlas-legende {gap:5px 9px;font-size:10px;padding:8px}
+  .atlas-schema svg text {display:none}
+}
