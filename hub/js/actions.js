@@ -88,6 +88,8 @@
   // le Cluster n'est jamais renseigné comme partenaire.
   async function formulaireInteraction(ctx, d) {
     const types = await ctx.db.choix('interactions', 'Type');
+    const sujets = ctx.db.lignes('thematiques').filter(t=>!t.Archive && t.Actif!==false)
+      .map(t=>({id:t.id,label:t.Nom_FR||t.Code,sous:t.Code}));
     const auj = dateVersChamp(Hub.aujourdhuiDate());
     const corps = html`${contexteTravail(ctx, d)}
       <div class="ligne3">
@@ -101,6 +103,7 @@
       <label>Établissement, laboratoire ou équipe du Cluster${selecteur('cluster', itemsStructures(ctx), [], 'Ajouter une entité du Cluster…')}</label>
       <label>Contacts du Cluster${selecteur('contactsCluster', itemsPersonnes(ctx), [], 'Ajouter un contact du Cluster…')}</label>
       <label>Opportunités liées${selecteur('opportunites', itemsOpportunites(ctx), d.opportunite ? [nombre(d.opportunite)] : [], 'Lier une opportunité…')}</label>
+      ${sujets.length ? html`<label>Thématiques scientifiques${selecteur('themes', sujets, d.thematique ? [nombre(d.thematique)] : [], 'Associer une thématique…')}</label>` : ''}
       <label>Compte rendu <small>(Markdown)</small><textarea name="Compte_rendu" rows="7"></textarea></label>
       <label>Suites<textarea name="Suites" rows="2"></textarea></label>`;
     const m = modale({
@@ -119,6 +122,8 @@
           Opportunites: lireSelecteur(form, 'opportunites'), Confidentialite: 'Restreint',
         };
         if (f.get('Sous_mission')) champs.Sous_mission = nombre(f.get('Sous_mission'));
+        const themes = sujets.length ? lireSelecteur(form, 'themes') : [];
+        if (themes.length) champs.Thematiques = themes;
         if (d.projet) champs.Projets = [nombre(d.projet)];
         const participants = [
           ...lireSelecteur(form, 'partenaires').map((id) => ({ Structure: id, Role: 'Partenaire', Cote: 'Partenaire' })),
@@ -131,7 +136,7 @@
         const id = await ctx.db.creer('interactions', champs);
         if (participants.length) await ctx.db.executer(participants.map((p) => ({ type: 'creer', table: 'participants', champs: Object.assign({ Interaction: id }, p) })));
         toast('Interaction créée ✓');
-        ctx.naviguer(`interactions/${id}`);
+        if (!d.reseau) ctx.naviguer(`interactions/${id}`);
         return [];
       },
     });

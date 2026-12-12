@@ -20,11 +20,11 @@
   }
   const cartes = items => html`<div class="wiki-tuiles">${items.map(([route, nom, symbole, detail]) =>
     lien(route, html`<span class="wiki-tuile-icone">${icone(symbole, 21)}</span><span class="wiki-tuile-texte"><strong>${nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'wiki-tuile'))}</div>`;
-  H.vues.cluster = {titre:'Le Cluster', icone:'institution', rendre() {
+  function presentationCluster() {
     return html`<header class="wiki-entete"><div><h2>Cluster SequoIA</h2><p>Porté par l’Université de Rennes, le cluster réunit les acteurs bretons de la recherche, de la formation et de l’innovation en intelligence artificielle.</p></div></header>
       ${section('Explorer le cluster', cartes(Object.entries(definitions).map(([cle,[nom,icone]]) => [cle,nom,icone]).concat([['ecosysteme','Écosystème','reseau','Carte, structures et personnes']])))}
-      ${section('Piliers scientifiques', cartes([['wiki/thematiques/P1','IA fondamentale','etincelle'],['wiki/thematiques/P2','IA, cybersécurité et défense','cadenas'],['wiki/thematiques/P3','IA, environnement et océan','graphe']]))}`;
-  }};
+      ${lien('sciences','Explorer les piliers scientifiques')}`;
+  }
   for (const [cle, [titre, symbole]] of Object.entries(definitions)) {
     H.vues[cle] = {titre, icone: symbole, rendre(ctx, params) {
       const {racines, sous} = missionsDomaine(ctx, cle);
@@ -63,4 +63,80 @@
     };
   }
   H.domaines = { missionsDomaine, barrePilotage, pilotage };
+
+  // Exploration en lecture seule. Les axes CRM restent indépendants des piliers.
+  const actifs = (ctx, table) => ctx.db.lignes(table).filter(x => !x.Archive && x.Actif !== false);
+  const themes = ctx => actifs(ctx, 'thematiques');
+  const nom = t => t.Nom_FR || t.Nom_EN || t.Code;
+  const route = t => 'sciences/' + t.id;
+  const pilier = t => /^P[123]$/.test(t.Code);
+  const enfants = (liste, t) => liste.filter(x => x.Parent === t.id || (!x.Parent && pilier(t) && String(x.Code).startsWith(t.Code + '.')));
+  const raccourcis = items => html`<div class="ex-liens">${items.map(([url,label]) => lien(url,label))}</div>`;
+  const fil = (...items) => html`<p class="ariane">${lien('cluster','Accueil')}${items.map(x=>html` › ${x}`)}</p>`;
+  const carte = (url, titre, symbole, detail, note, ton) => lien(url, html`
+    <span class="ex-icone">${icone(symbole,23)}</span><span class="ex-texte"><strong>${titre}</strong>
+    <span>${detail}</span>${note ? html`<small>${note}</small>` : ''}</span><b aria-hidden="true">→</b>`, 'ex-carte ' + ton);
+  H.presentationCluster = presentationCluster;
+  H.vues.activites = {titre:'Activités',icone:'graphe',rendre(ctx,[page]) {
+    if (page === 'international') {
+      const selection = table => actifs(ctx,table).filter(x=>x.International === true || x.International === 1);
+      const outils = H.vues.outilsEcosysteme;
+      return html`${fil(lien('activites','Activités'),'International')}<h2>International</h2>
+        <p>Seules les fiches marquées « International » dans Grist sont affichées.</p>
+        ${H.ui.section('Opportunités', outils.listeOpportunites(ctx,selection('opportunites').map(opportunite=>({opportunite,roles:[]}))))}
+        ${H.ui.section('Interactions', outils.listeInteractions(ctx,selection('interactions'),Infinity))}
+        ${H.ui.section('Tâches', H.vues.outilsTaches.listeTaches(ctx,selection('taches')))}`;
+    }
+    const items = [['projets/portefeuille','Projets','cible','projets'],['projets/entonnoir','Opportunités','lien','opportunites'],
+      ['interactions','Interactions','bulle','interactions'],['taches','Tâches','coche','taches']];
+    return html`${fil('Activités')}<h2>Activités du Cluster</h2><div class="ex-grille">${items.map(([url,label,i,k])=>
+      carte(url,label,i,actifs(ctx,k).length+' au total','','bleu'))}</div>
+      ${raccourcis([['activites/international','International'],['pilotage','Indicateurs'],['evenementiel','Événementiel']])}`;
+  }};
+  const groupes = [
+    ['structures','Structures','ecosysteme/structure/',x=>x.Nom],
+    ['personnes','Personnes','ecosysteme/personne/',H.relations.nomPersonne],
+    ['projets','Projets','projets/projet/',x=>x.Titre],
+    ['opportunites','Opportunités','projets/opportunite/',x=>x.Titre],
+    ['interactions','Interactions','interactions/',x=>x.Objet],
+  ];
+  const liensThemes = liste => raccourcis(liste.map(t=>[route(t),t.Code+' · '+nom(t)]));
+  H.vues.sciences = {titre:'Sciences',icone:'etincelle',rendre(ctx,[id] = [],etat = {}){
+    const liste = themes(ctx);
+    const piliers = liste.filter(pilier);
+    if (!id) {
+      const autres = liste.filter(t=>!pilier(t) && !piliers.some(p=>enfants(liste,p).includes(t)));
+      return html`${fil('Sciences')}<h2>Piliers scientifiques</h2>
+        <p>Ouvrez un pilier pour voir les fiches associées à ses thématiques.</p>
+        <div class="ex-piliers">${piliers.map(p=>carte(route(p),nom(p),'etincelle',p.Code+' · '+enfants(liste,p).length+' thématiques','',
+          ({P1:'violet',P2:'bleu',P3:'vert'})[p.Code]))}</div>
+        ${!liste.length ? vide('Aucune thématique disponible dans Grist.') : ''}
+        ${autres.length ? html`<h3>Axes CRM et autres thématiques</h3><p>Ces fiches conservent leur classement d’origine.</p>${liensThemes(autres)}` : ''}
+        <p>${lien('wiki/thematiques','Consulter la feuille de route')}</p>`;
+    }
+    const t = liste.find(x=>x.id===Number(id));
+    if (!t) return html`${fil(lien('sciences','Sciences'))}${vide('Thématique indisponible.')}`;
+    const parent = piliers.find(p=>enfants(liste,p).includes(t));
+    const sous = enfants(liste,t);
+    const ids = new Set([t.id,...sous.map(x=>x.id)]);
+    const resultats = groupes.map(([table,label,url,titre])=>{
+      const lignes = actifs(ctx,table).filter(x=>Array.isArray(x.Thematiques) && x.Thematiques.some(k=>ids.has(k)))
+        .map(x=>[url+x.id,titre(x)||'Sans titre']).sort((a,b)=>a[1].localeCompare(b[1],'fr'));
+      return {table,label,lignes};
+    }).filter(g=>g.lignes.length);
+    const groupe = resultats.find(g=>g.table===etat.filtre) || resultats[0];
+    const trouves = groupe?.lignes.filter(([,label])=>H.contient(label,etat.q||''));
+    return html`${lien("cluster/thematiques/"+t.id,"Explorer les relations","btn")} ${fil(lien('sciences','Sciences'),...(parent?[lien(route(parent),nom(parent))]:[]),t.Code)}
+      <h2>${nom(t)}</h2><p>${t.Origine} ${t.Description}</p>
+      ${sous.length ? liensThemes(sous) : ''}
+      <h3>Fiches associées</h3>
+      ${sous.length ? html`<p>Les résultats incluent les sous-thématiques, sans compter deux fois une même fiche.</p>` : ''}
+      ${groupe ? html`<div class="ex-liens">${resultats.map(g=>html`<button type="button" class="btn" aria-pressed="${String(g===groupe)}" data-etat-filtre="${g.table}">${g.label} · ${g.lignes.length}</button>`)}</div>
+        <input class="recherche-locale" type="search" data-etat-q value="${etat.q||''}" placeholder="Filtrer par nom ou titre…" aria-label="Filtrer les fiches">
+        ${trouves.length ? html`<ul class="ex-resultats">${trouves.map(([url,label])=>html`<li>${lien(url,label)}</li>`)}</ul>` : vide('Aucun résultat pour ce filtre.')}`
+        : vide('Aucune fiche reliée dans Grist. Les axes CRM sont consultables séparément dans Sciences.')}
+      ${pilier(t) ? lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier') : ''}
+    `;
+  }};
+  H.exploration = {themes, nom, route, pilier, enfants};
 })(typeof window !== 'undefined' ? window : globalThis);
