@@ -67,6 +67,9 @@
     const f = ctx.rel.ficheOpportunite(id);
     if (!f) return vide('Opportunité introuvable.');
     const o = f.opportunite;
+    const conversion = Hub.conversion.sansProjet(o);
+    const lies = f.projets.filter(p=>!p.Archive);
+    const inaccessible = Hub.conversion.estConcretisee(o) && !o.Archive && !conversion && !lies.length;
     const e = Hub.metier.etatsOpportunite(f, ctx.now);
     const { listeInteractions, thematiques } = Hub.vues.outilsEcosysteme;
     const parRole = {};
@@ -79,12 +82,14 @@
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p>
           ${thematiques(ctx, o.Thematiques)}</div>
         <div class="fiche-actions">
-          <button type="button" class="btn primaire" data-action="statut-opportunite" data-id="${o.id}">Changer le statut</button>
+          ${conversion ? html`<button type="button" class="btn primaire" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
+          ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn primaire'))}
+          <button type="button" class="btn ${conversion || lies.length ? '' : 'primaire'}" data-action="statut-opportunite" data-id="${o.id}">Changer le statut</button>
           <button type="button" class="btn" data-action="interaction" data-opportunite="${o.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
-      ${Hub.conversion.attente([o])}
+      ${inaccessible ? html`<p class="bandeau attention">Un projet est déjà référencé mais sa fiche est archivée ou inaccessible. Vérifiez le lien dans Grist avant toute nouvelle création.</p>` : ''}
       ${!o.Statut ? html`<p class="bandeau attention">${icone('alerte', 16)} Statut historique non converti au modèle V1 : à qualifier. Un projet ne sera créé que si la concrétisation est établie.</p>` : ''}
       <div class="kpis compacts">
         ${kpi(typeof o.Montant_estime === 'number' ? Hub.formatMontant(o.Montant_estime, o.Devise) : '—', 'montant estimé')}
@@ -111,6 +116,12 @@
     const f = ctx.rel.ficheProjet(id);
     if (!f) return vide('Projet introuvable.');
     const p = f.projet;
+    // L'historique reste sur les opportunités. La fiche projet le lit sans le recopier.
+    const sources = new Set(f.opportunites.filter(o=>!o.Archive).map(o=>o.id));
+    const directes = new Set(f.interactions.map(i=>i.id));
+    const montage = sources.size ? ctx.db.lignes('interactions').filter(i=>!i.Archive && !directes.has(i.id) &&
+      Array.isArray(i.Opportunites) && i.Opportunites.some(id=>sources.has(id)))
+      .sort((a,b)=>(b.Date||0)-(a.Date||0)) : [];
     const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission);
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
@@ -125,6 +136,8 @@
       ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
       ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}
+      ${montage.length ? html`<details class="bloc activite"><summary>Échanges des opportunités d’origine · ${montage.length}</summary>
+        ${Hub.vues.outilsEcosysteme.listeInteractions(ctx,montage,Infinity)}</details>` : ''}
       <details class="bloc activite"><summary>Activité et pilotage</summary>
         <div class="fiche-actions"><button type="button" class="btn" data-action="interaction" data-projet="${p.id}">+ Interaction</button><button type="button" class="btn" data-action="tache" data-projet="${p.id}">${icone('plus', 16)} Tâche</button></div>
         ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes), { nombre: ouvertes.length })}

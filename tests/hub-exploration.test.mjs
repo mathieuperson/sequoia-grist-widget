@@ -195,3 +195,22 @@ try {
   assert.equal(lot[0].table,'projets');
   assert.deepEqual(lot.find(op=>op.table==='opportunites').champs.Projets,[lot[0].idTemporaire]);
 } finally {globalThis.FormData=original;}
+
+await import('../hub/js/vues/projets.js');
+const afficher = (type,id)=>String(H.vues.projets.rendre(recherche,[type,String(id)],{}));
+source.Statut=' Concrétisée ';
+source.Projets=[];
+assert.match(afficher('opportunite',1),/data-action="lier-projet"/);
+source.Projets=[999];
+assert.match(afficher('opportunite',1),/archivée ou inaccessible/);
+assert.doesNotMatch(afficher('opportunite',1),/data-action="lier-projet"/);
+source.Projets=[82];
+assert.match(afficher('opportunite',1),/Ouvrir le projet/);
+donnees.interactions=[
+  {id:71,Opportunites:[1],Objet:'Avant le lancement'},
+  {id:72,Opportunites:[1],Projets:[82],Objet:'Double rattachement'},
+];
+recherche.rel=H.relations.relier(base);
+const rendu=afficher('projet',82);
+assert.match(rendu,/Avant le lancement/);
+assert.equal(rendu.match(/Double rattachement/g)?.length,1);

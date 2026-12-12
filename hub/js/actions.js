@@ -155,7 +155,9 @@
 
   // Conversion explicite à l'écriture. La lecture du widget ne modifie jamais Grist.
   const concretisee = 'Concrétisée';
-  const sansProjet = o => !o.Archive && o.Statut===concretisee && !o.Projets?.length;
+  const estConcretisee = o => Hub.normaliser(o.Statut)===Hub.normaliser(concretisee);
+  const aUnLien = o => Array.isArray(o.Projets) ? o.Projets.some(id=>Number(id)>0) : !!o.Projets;
+  const sansProjet = o => !o.Archive && estConcretisee(o) && !aUnLien(o);
   function attente(lignes) {
     const liste = lignes.filter(sansProjet);
     if (!liste.length) return '';
@@ -202,7 +204,7 @@
   }
   function lierProjet(ctx,d) {
     const o=ctx.db.parId('opportunites',nombre(d.id));
-    if(!o || !sansProjet(o)) return;
+    if(!o || !sansProjet(o)) throw new Hub.ErreurDonnees('Vérifiez le statut et les projets liés à cette opportunité.');
     const projets=ctx.db.lignes('projets').filter(p=>!p.Archive).sort((a,b)=>Hub.comparerFr(a.Titre,b.Titre));
     const doublon=homonyme(ctx,o.Titre);
     modale({titre:'Associer un projet',libelleValider:'Confirmer',corps:html`
@@ -223,12 +225,15 @@
         if(!nouveau && (!existant || existant.Archive)) return ['Choisissez un projet disponible.'];
         const ops=nouveau?conversion(ctx,actuel,titre):[];
         ops.push({type:'modifier',table:'opportunites',id:o.id,champs:{Projets:[nouveau?-2:existant.id]}});
-        await ctx.db.executer(ops);
+        const [cree]=await ctx.db.executer(ops);
+        const cible=nouveau ? cree : existant.id;
+        const apres=ctx.db.parId('opportunites',o.id);
+        if(cible>0 && apres?.Projets?.includes(cible)) ctx.naviguer('projets/projet/'+cible);
         toast(nouveau?'Projet créé et associé':'Projet associé');
         return [];
       }});
   }
-  Hub.conversion={attente,preparerProjet,homonyme,concretisee};
+  Hub.conversion={sansProjet,estConcretisee,attente,preparerProjet,homonyme,concretisee};
 
   // Changement de statut : le dossier et son historique, dans le même lot.
   // La date de transition est celle du changement, observée maintenant.
@@ -242,7 +247,7 @@
     const statuts = await ctx.db.choix(table, 'Statut');
     const corps = html`<p class="aide">Statut actuel : <strong>${o.Statut || 'à fixer'}</strong></p>
       <label>Nouveau statut<select name="Statut" required>${options(statuts.filter((s) => s !== o.Statut), d.statut || '', '—')}</select></label>
-      ${!projet && !o.Projets?.length ? html`<p class="meta">Le statut « Concrétisée » crée un projet en cours. Si un projet porte déjà ce titre, vous pourrez le rattacher depuis Projets.</p>` : ''}
+      ${!projet && !aUnLien(o) ? html`<p class="meta">Le statut « Concrétisée » crée un projet en cours. Si un projet porte déjà ce titre, vous pourrez le rattacher depuis Projets.</p>` : ''}
       <label>Motif <small>(facultatif)</small><input name="Motif" maxlength="300"></label>`;
     modale({
       titre: 'Changer le statut',
@@ -254,7 +259,7 @@
         const concretiser=!projet && statut===concretisee;
         const actuel=concretiser ? await relire(ctx,o.id) : ctx.db.parId(table,o.id);
         if (!actuel || actuel.Archive || actuel.Statut!==o.Statut) return ['Le statut a changé. Rouvrez ce formulaire.'];
-        const besoin=concretiser && !actuel.Projets?.length;
+        const besoin=concretiser && !aUnLien(actuel);
         const creer=besoin && actuel.Titre?.trim() && !homonyme(ctx,actuel.Titre);
         await ctx.db.executer([
           ...(creer ? conversion(ctx,actuel,actuel.Titre) : []),
