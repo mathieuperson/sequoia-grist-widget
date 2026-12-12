@@ -84,6 +84,7 @@
           <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
+      ${Hub.conversion.attente([o])}
       ${!o.Statut ? html`<p class="bandeau attention">${icone('alerte', 16)} Statut historique non converti au modèle V1 : à qualifier. Un projet ne sera créé que si la concrétisation est établie.</p>` : ''}
       <div class="kpis compacts">
         ${kpi(typeof o.Montant_estime === 'number' ? Hub.formatMontant(o.Montant_estime, o.Devise) : '—', 'montant estimé')}
@@ -139,6 +140,7 @@
       if (params[0] === 'projet') return ficheProjet(ctx, Number(params[1]), etat.depuisMission);
       const onglet = params[0] === 'portefeuille' ? 'portefeuille' : 'entonnoir';
       return html`<nav class="onglets">${lien('projets', 'Opportunités', 'onglet ' + (onglet === 'entonnoir' ? 'actif' : ''))}${lien('projets/portefeuille', 'Projets', 'onglet ' + (onglet === 'portefeuille' ? 'actif' : ''))}</nav>
+        ${Hub.conversion.attente(ctx.db.lignes('opportunites'))}
         ${onglet === 'portefeuille' ? portefeuille(ctx, etat) : entonnoir(ctx, etat)}`;
     },
   };
