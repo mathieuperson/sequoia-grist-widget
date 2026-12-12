@@ -148,3 +148,50 @@ try {
   assert.equal(lot[0].champs.Compte_rendu,'CR test');
   assert.equal(lot[1].champs.Interaction,-1);
 } finally {globalThis.FormData=original;}
+
+// Conversion d'une opportunité : une seule écriture groupée, historique conservé.
+base.choix=async()=>['Montage','Concrétisée'];
+base.charger=async()=>{};
+const source=donnees.opportunites[0];
+Object.assign(source,{Thematiques:[2],Secteurs:[3],Confidentialite:'Restreint'});
+donnees.acteursOpportunites=[{Opportunite:1,Personne:22,Role:'Contact partenaire'},{Opportunite:1,Structure:1,Role:'Partenaire'}];
+try {
+  globalThis.FormData=class {constructor(f){this.f=f;}get(k){return this.f[k];}};
+  const convertir=async()=>{
+    await H.actions.ACTIONS['statut-opportunite'](recherche,{id:1,action:'statut-opportunite'});
+    assert.deepEqual(await formulaire.valider({Statut:'Concrétisée'}),[]);
+  };
+  await convertir();
+  assert.equal(lot.filter(op=>op.table==='projets').length,1);
+  const p=lot[0];
+  assert.equal(p.champs.Statut,'En cours');
+  assert.equal(p.champs.Sous_mission,9);
+  assert.deepEqual(p.champs.Thematiques,[2]);
+  assert.deepEqual(p.champs.Dispositifs,[12]);
+  assert.equal(lot.filter(op=>op.table==='partiesPrenantes').length,2);
+  assert.deepEqual(lot.find(op=>op.table==='opportunites').champs,{Statut:'Concrétisée',Projets:[p.idTemporaire]});
+  assert.equal(lot.at(-1).champs.Ancien_statut,'Montage');
+  assert.equal(lot.at(-1).champs.Nouveau_statut,'Concrétisée');
+  source.Projets=[81];
+  await convertir();
+  assert.equal(lot.length,2);
+  assert.equal(lot[0].champs.Projets,undefined);
+  source.Projets=[];
+  donnees.projets.push({id:82,Titre:source.Titre});
+  await convertir();
+  assert.equal(lot.length,2);
+  source.Statut='Concrétisée';
+  assert.match(portefeuille({}),/Créer ou rattacher un projet/);
+  await H.actions.ACTIONS['lier-projet'](recherche,{id:1});
+  assert.ok((await formulaire.valider({Projet:'nouveau',Titre:source.Titre})).length);
+  assert.deepEqual(await formulaire.valider({Projet:'82'}),[]);
+  assert.equal(lot.length,1);
+  assert.deepEqual(lot[0].champs,{Projets:[82]});
+  source.Projets=[82];
+  assert.doesNotMatch(portefeuille({}),/Créer ou rattacher un projet/);
+  assert.ok((await formulaire.valider({Projet:'82'})).length);
+  await H.actions.ACTIONS['nouveau-dossier'](recherche,{mission:'9',domaine:'innovation',table:'opportunites'});
+  assert.deepEqual(await formulaire.valider({Titre:'Création directe',Statut:'Concrétisée',structures:[1]}),[]);
+  assert.equal(lot[0].table,'projets');
+  assert.deepEqual(lot.find(op=>op.table==='opportunites').champs.Projets,[lot[0].idTemporaire]);
+} finally {globalThis.FormData=original;}

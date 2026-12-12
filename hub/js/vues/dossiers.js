@@ -41,6 +41,7 @@
     const mode = etat.periode==='inconnus' && !inconnus ? 'actifs' : etat.periode || 'actifs';
     const filtres = [['actifs','En activité'],['montage','Montage · '+montage],...(inconnus?[['inconnus','Sans statut · '+inconnus]]:[]),['tous','Tous']];
     return html`<div class="ds-portefeuille">
+      ${H.conversion.attente(tous[1][1])}
       <div class="ds-outils"><div class="ds-filtres">${filtres.map(([key,label])=>html`<button data-etat-periode="${key}" aria-pressed="${String(mode===key)}">${label}</button>`)}</div>
       <input type="search" class="recherche-locale" data-etat-q aria-label="Filtrer les dossiers" placeholder="Dossier ou partenaire…" value="${etat.q||''}"></div>
       <div class="ds-colonnes">${tous.map(([k,rows])=>{
@@ -102,9 +103,16 @@
       for(const Structure of lireSelecteur(form,'structures')) ajouter(table,{Structure,Role:'Partenaire'});
       for(const Personne of lireSelecteur(form,'contacts')) ajouter(table,{Personne,Role:'Contact partenaire'});
       ajouter(projet?'historiqueProjets':'historiqueOpportunites',{Nouveau_statut:Statut,Date_transition:H.maintenant()});
+      const concretiser=!projet && Statut===H.conversion.concretisee;
+      if(concretiser && H.conversion.homonyme(ctx,Titre)) return ['Un projet de même titre existe déjà. Créez l’opportunité en montage puis rattachez le projet à la concrétisation.'];
+      if(concretiser) {
+        const acteurs=ops.filter(op=>op.table==='acteursOpportunites').map(op=>op.champs);
+        ops.unshift(...H.conversion.preparerProjet(ctx,champs,acteurs,Titre));
+        champs.Projets=[-2];
+      }
       const [id]=await ctx.db.executer(ops);
       H.ui.toast(projet?'Projet créé':'Opportunité créée');
-      if(id>0) ctx.naviguer('projets/'+(projet?'projet':'opportunite')+'/'+id);
+      if(id>0) ctx.naviguer('projets/'+(projet||concretiser?'projet':'opportunite')+'/'+id);
       return [];
     }});
     H.ui.activerSelecteurs(zone);

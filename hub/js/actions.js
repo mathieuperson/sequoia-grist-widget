@@ -153,6 +153,83 @@
     return 'Établissement Cluster';
   }
 
+  // Conversion explicite à l'écriture. La lecture du widget ne modifie jamais Grist.
+  const concretisee = 'Concrétisée';
+  const sansProjet = o => !o.Archive && o.Statut===concretisee && !o.Projets?.length;
+  function attente(lignes) {
+    const liste = lignes.filter(sansProjet);
+    if (!liste.length) return '';
+    return html`<section class="bloc"><header class="bloc-tete"><h3>Opportunités concrétisées sans projet · ${liste.length}</h3></header>
+      <div class="bloc-corps"><ul class="liste-simple">${liste.map(o=>html`<li>
+        ${Hub.ui.lien('projets/opportunite/'+o.id,o.Titre||'Sans titre')}
+        <button class="btn" data-action="lier-projet" data-id="${o.id}">Créer ou rattacher un projet</button></li>`)}</ul></div></section>`;
+  }
+  const homonyme = (ctx,titre)=>ctx.db.lignes('projets').some(p=>Hub.normaliser(p.Titre)===Hub.normaliser(titre));
+  function preparerProjet(ctx,o,acteurs,titre) {
+    const mission=ctx.db.parId('missions',o.Sous_mission);
+    const parent=mission && ctx.db.parId('missions',mission.Parent);
+    const domaines=mission?.Domaines?.length ? mission.Domaines : parent?.Domaines || [];
+    const Confidentialite=o.Confidentialite||'Restreint';
+    const champs={Titre:titre,Type:mission?.Nom || 'Projet',Statut:'En cours',Confidentialite,
+      Description:o.Description||'',Objectifs:o.Besoin_qualifie||'',Sous_mission:o.Sous_mission||0,Domaines:domaines,
+      Dispositifs:o.Dispositifs||[],Thematiques:o.Thematiques||[],Secteurs:o.Secteurs||[],
+      Responsable_suivi:o.Responsable||0,Priorite:o.Priorite||null,Date_debut_reelle:o.Date_debut_collaboration||null};
+    const ops=[{type:'creer',table:'projets',idTemporaire:-2,champs},
+      {type:'creer',table:'historiqueProjets',champs:{Projet:-2,Nouveau_statut:champs.Statut,Date_transition:Hub.maintenant(),
+        Motif:'Concrétisation de l’opportunité',Confidentialite}}];
+    const vus=new Set();
+    for(const a of acteurs) {
+      if(a.Archive || (!a.Personne && !a.Structure)) continue;
+      const cle=[a.Personne,a.Structure,a.Role,a.Structure_representee,a.Date_debut].join('/');
+      if(vus.has(cle)) continue;
+      vus.add(cle);
+      const niveau=['Public','Interne','Restreint','Confidentiel'];
+      ops.push({type:'creer',table:'partiesPrenantes',champs:{Projet:-2,Personne:a.Personne||0,Structure:a.Structure||0,
+        Role:a.Role||'Partenaire',Structure_representee:a.Structure_representee||0,Date_debut:a.Date_debut||null,Date_fin:a.Date_fin||null,
+        Confidentialite:niveau.indexOf(a.Confidentialite)>niveau.indexOf(Confidentialite)?a.Confidentialite:Confidentialite}});
+    }
+    return ops;
+  }
+  async function relire(ctx,id) {
+    const tables=['opportunites','acteursOpportunites','projets'];
+    await ctx.db.charger(tables);
+    if(!tables.every(k=>ctx.db.disponible(k))) throw new Hub.ErreurDonnees('Impossible de vérifier les dossiers. Actualisez le Hub.');
+    return ctx.db.parId('opportunites',id);
+  }
+  function conversion(ctx,o,titre) {
+    const acteurs=ctx.db.lignes('acteursOpportunites').filter(a=>a.Opportunite===o.id);
+    return preparerProjet(ctx,o,acteurs,titre);
+  }
+  function lierProjet(ctx,d) {
+    const o=ctx.db.parId('opportunites',nombre(d.id));
+    if(!o || !sansProjet(o)) return;
+    const projets=ctx.db.lignes('projets').filter(p=>!p.Archive).sort((a,b)=>Hub.comparerFr(a.Titre,b.Titre));
+    const doublon=homonyme(ctx,o.Titre);
+    modale({titre:'Associer un projet',libelleValider:'Confirmer',corps:html`
+      <p>${o.Titre}</p>
+      ${doublon ? html`<p class="aide">Un projet porte déjà ce titre. Vérifiez le dossier avant de le rattacher.</p>` : ''}
+      <label>Projet<select name="Projet">${doublon ? html`<option value="">Choisir…</option>` : ''}
+        <option value="nouveau">Créer un projet en cours</option>
+        ${projets.map(p=>html`<option value="${p.id}">${p.Titre} · ${p.Statut} · #${p.id}</option>`)}</select></label>
+      <label>Titre en cas de création<input name="Titre" value="${o.Titre}" maxlength="300"></label>
+      <p class="meta">La création reprend les partenaires et les thématiques. Le rattachement conserve le projet existant en l’état.</p>`,
+      async valider(form){
+        const f=new FormData(form), choix=f.get('Projet'), titre=String(f.get('Titre')||'').trim();
+        const actuel=await relire(ctx,o.id);
+        if(!actuel || !sansProjet(actuel)) return ['Cette opportunité a changé ou possède déjà un projet.'];
+        const nouveau=choix==='nouveau';
+        if(nouveau && (!titre || homonyme(ctx,titre))) return ['Renseignez un titre distinct ou choisissez un projet existant.'];
+        const existant=ctx.db.parId('projets',Number(choix));
+        if(!nouveau && (!existant || existant.Archive)) return ['Choisissez un projet disponible.'];
+        const ops=nouveau?conversion(ctx,actuel,titre):[];
+        ops.push({type:'modifier',table:'opportunites',id:o.id,champs:{Projets:[nouveau?-2:existant.id]}});
+        await ctx.db.executer(ops);
+        toast(nouveau?'Projet créé et associé':'Projet associé');
+        return [];
+      }});
+  }
+  Hub.conversion={attente,preparerProjet,homonyme,concretisee};
+
   // Changement de statut : le dossier et son historique, dans le même lot.
   // La date de transition est celle du changement, observée maintenant.
   async function changerStatut(ctx, d) {
@@ -165,6 +242,7 @@
     const statuts = await ctx.db.choix(table, 'Statut');
     const corps = html`<p class="aide">Statut actuel : <strong>${o.Statut || 'à fixer'}</strong></p>
       <label>Nouveau statut<select name="Statut" required>${options(statuts.filter((s) => s !== o.Statut), d.statut || '', '—')}</select></label>
+      ${!projet && !o.Projets?.length ? html`<p class="meta">Le statut « Concrétisée » crée un projet en cours. Si un projet porte déjà ce titre, vous pourrez le rattacher depuis Projets.</p>` : ''}
       <label>Motif <small>(facultatif)</small><input name="Motif" maxlength="300"></label>`;
     modale({
       titre: 'Changer le statut',
@@ -173,15 +251,20 @@
         const f = new FormData(form);
         const statut = f.get('Statut');
         if (!statuts.includes(statut) || statut===o.Statut) return ['Choisissez un nouveau statut.'];
-        if (ctx.db.parId(table,o.id)?.Statut!==o.Statut) return ['Le statut a changé. Rouvrez ce formulaire.'];
+        const concretiser=!projet && statut===concretisee;
+        const actuel=concretiser ? await relire(ctx,o.id) : ctx.db.parId(table,o.id);
+        if (!actuel || actuel.Archive || actuel.Statut!==o.Statut) return ['Le statut a changé. Rouvrez ce formulaire.'];
+        const besoin=concretiser && !actuel.Projets?.length;
+        const creer=besoin && actuel.Titre?.trim() && !homonyme(ctx,actuel.Titre);
         await ctx.db.executer([
-          {type:'modifier',table,id:o.id,champs:{Statut:statut}},
+          ...(creer ? conversion(ctx,actuel,actuel.Titre) : []),
+          {type:'modifier',table,id:o.id,champs:creer ? {Statut:statut,Projets:[-2]} : {Statut:statut}},
           {type:'creer',table:historique,champs:{
             [projet?'Projet':'Opportunite']:o.id, Ancien_statut:o.Statut||null,Nouveau_statut:statut,
             Date_transition:Hub.maintenant(),Motif:String(f.get('Motif')||''),Confidentialite:o.Confidentialite||'Restreint',
           }},
         ]);
-        toast('Statut mis à jour ✓');
+        toast(creer ? 'Opportunité concrétisée · Projet créé' : besoin ? 'Statut enregistré · Projet à rattacher dans Projets' : 'Statut mis à jour ✓');
         return [];
       },
     });
@@ -272,6 +355,7 @@
     'interaction': formulaireInteraction,
     'statut-opportunite': changerStatut,
     'statut-projet': changerStatut,
+    'lier-projet': lierProjet,
     'pilotage': pilotage,
     'ajouter-ingenieur': ajouterIngenieur,
   };
