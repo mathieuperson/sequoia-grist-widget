@@ -48,6 +48,28 @@
     }
     const lignes = projets.map((p) => ({ p, e: Hub.metier.etatsProjet(ctx.rel.ficheProjet(p.id), ctx.now) }))
       .sort((a, b) => Number(Hub.metier.projetActif(b.p)) - Number(Hub.metier.projetActif(a.p)) || b.e.urgence - a.e.urgence || Hub.comparerFr(a.p.Titre, b.p.Titre));
+    const groupes=new Map();
+    for(const ligne of lignes) {
+      const [domaine,type]=Hub.domaines.classement(ctx,ligne.p);
+      if(!groupes.has(domaine)) groupes.set(domaine,new Map());
+      const types=groupes.get(domaine);
+      if(!types.has(type)) types.set(type,[]);
+      types.get(type).push(ligne);
+    }
+    const ordre=['Recherche','Innovation','Formation','Événementiel','Opérations'];
+    const rang=nom=>ordre.includes(nom)?ordre.indexOf(nom):ordre.length;
+    return html`<div class="pf-liste"><div class="pf-entete"><strong>${projets.length} projet${projets.length>1?'s':''}</strong>
+      <button class="btn petit" data-pf="ouvrir">Tout déplier</button><button class="btn petit" data-pf="fermer">Tout replier</button></div>
+      ${[...groupes].sort(([a],[b])=>rang(a)-rang(b)||Hub.comparerFr(a,b)).map(([nom,types])=>html`
+        <details class="pf-domaine" open><summary>${icone(Object.values(Hub.vues).find(v=>v.titre===nom)?.icone||'cible',19)}
+          ${nom}<span class="compte">${[...types.values()].reduce((n,t)=>n+t.length,0)}</span></summary>
+          ${[...types].sort(([a],[b])=>Hub.comparerFr(a,b)).map(([type,items])=>html`
+            <details class="pf-type" ${projets.length<=10?'open':''}><summary>${type}<span class="compte">${items.length}</span></summary>
+              <div class="pf-table">${tableau(items)}</div></details>`)}
+        </details>`)}</div>`;
+  }
+
+  function tableau(lignes) {
     return html`<table class="tableau"><thead><tr><th>Projet</th><th>Statut</th><th>Priorité</th><th>États</th><th>Fin prévue</th><th>Revue</th></tr></thead><tbody>
       ${lignes.map(({ p, e }) => html`<tr data-route="projets/projet/${p.id}"><td>${lien(`projets/projet/${p.id}`, p.Titre || 'Sans titre')}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</td>
         <td>${badgeStatut(p.Statut)}</td><td>${badgePriorite(p.Priorite)}</td><td>${etiquettes(e)}</td><td>${Hub.formatDate(p.Date_fin_prevue)}</td><td>${Hub.formatDate(p.Date_revue)}</td></tr>`)}
@@ -95,7 +117,7 @@
         ${kpi(typeof o.Montant_estime === 'number' ? Hub.formatMontant(o.Montant_estime, o.Devise) : '—', 'montant estimé')}
         ${kpi(o.Echeance ? Hub.formatDate(o.Echeance) : '—', 'échéance')}
         ${kpi(o.Date_debut_collaboration ? Hub.formatDate(o.Date_debut_collaboration) : '—', 'début de collaboration')}
-        ${kpi(o.Sous_mission ? ctx.rel.libelle('missions', o.Sous_mission) : '—', 'sous-mission')}
+        ${kpi(o.Sous_mission ? (Hub.domaines.industrielle(ctx,o)?'Chaires industrielles':Hub.domaines.libelle(ctx.rel.libelle('missions', o.Sous_mission))) : '—', 'sous-mission')}
       </div>
       <div class="grille-2">
         <div>
@@ -122,7 +144,7 @@
     const montage = sources.size ? ctx.db.lignes('interactions').filter(i=>!i.Archive && !directes.has(i.id) &&
       Array.isArray(i.Opportunites) && i.Opportunites.some(id=>sources.has(id)))
       .sort((a,b)=>(b.Date||0)-(a.Date||0)) : [];
-    const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission);
+    const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission,ctx);
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
@@ -148,6 +170,13 @@
 
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
+    apres(contenu) {
+      const liste=contenu.querySelector('.pf-liste');
+      liste?.addEventListener('click',e=>{
+        const action=e.target.closest('[data-pf]')?.dataset.pf;
+        if(action) liste.querySelectorAll('details').forEach(d=>{d.open=action==='ouvrir';});
+      });
+    },
     rendre(ctx, params, etat) {
       if (params[0] === 'opportunite') return ficheOpportunite(ctx, Number(params[1]));
       if (params[0] === 'projet') return ficheProjet(ctx, Number(params[1]), etat.depuisMission);

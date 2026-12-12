@@ -40,7 +40,7 @@
         ${sous.map(s => html`<option value="${s.id}">${s.Nom}</option>`)}</select></label>`;
     }
     return html`${projet ? html`<p>Projet · ${projet.Titre}</p>` : ''}
-      ${mission?.Niveau === 2 ? html`<p>Sous-mission · ${mission.Nom}</p><input type="hidden" name="Sous_mission" value="${mission.id}">` : ''}`;
+      ${mission?.Niveau === 2 ? html`<p>Sous-mission · ${Hub.domaines.libelle(mission.Nom)}</p><input type="hidden" name="Sous_mission" value="${mission.id}">` : ''}`;
   }
 
   async function formulaireTache(ctx, d) {
@@ -170,9 +170,12 @@
   function preparerProjet(ctx,o,acteurs,titre) {
     const mission=ctx.db.parId('missions',o.Sous_mission);
     const parent=mission && ctx.db.parId('missions',mission.Parent);
-    const domaines=mission?.Domaines?.length ? mission.Domaines : parent?.Domaines || [];
+    const industrielle=Hub.domaines.industrielle(ctx,o);
+    const nom=industrielle?'Innovation':Hub.domaines.domaineImpose(mission,parent);
+    const domaine=nom && Hub.domaines.domaineParNom(ctx,nom);
+    const domaines=domaine ? [domaine.id] : mission?.Domaines?.length ? mission.Domaines : parent?.Domaines || [];
     const Confidentialite=o.Confidentialite||'Restreint';
-    const champs={Titre:titre,Type:mission?.Nom || 'Projet',Statut:'En cours',Confidentialite,
+    const champs={Titre:titre,Type:industrielle?'Chaire industrielle':Hub.domaines.libelle(mission?.Nom) || 'Projet',Statut:'En cours',Confidentialite,
       Description:o.Description||'',Objectifs:o.Besoin_qualifie||'',Sous_mission:o.Sous_mission||0,Domaines:domaines,
       Dispositifs:o.Dispositifs||[],Thematiques:o.Thematiques||[],Secteurs:o.Secteurs||[],
       Responsable_suivi:o.Responsable||0,Priorite:o.Priorite||null,Date_debut_reelle:o.Date_debut_collaboration||null};

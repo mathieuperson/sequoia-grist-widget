@@ -2,14 +2,20 @@
 (function(H) {
   const {html,lien,icone,badgeStatut,vide,options,selecteur,lireSelecteur} = H.ui;
   const actifs = (ctx,k)=>ctx.db.lignes(k).filter(r=>!r.Archive);
-  const dispositif = (ctx,m)=>actifs(ctx,'dispositifs').filter(d=>H.normaliser(d.Nom)===H.normaliser(m.Nom));
+  const dispositif = (ctx,m)=>actifs(ctx,'dispositifs').filter(d=>m.dispositifIndustriel ? d.id===m.dispositifIndustriel : H.normaliser(H.domaines.libelle(d.Nom))===H.normaliser(m.Nom));
   function dossiers(ctx,m,k) {
+    if(H.domaines.nomIndustriel(m.Nom)) return actifs(ctx,k).filter(r=>H.domaines.industrielle(ctx,r));
     const ids = new Set(dispositif(ctx,m).map(d=>d.id));
     return actifs(ctx,k).filter(r=>r.Sous_mission===m.id || (Array.isArray(r.Dispositifs) && r.Dispositifs.some(id=>ids.has(id))));
   }
   const enCours = (r,k)=>k==='projets' ? H.metier.projetActif(r) : H.metier.opportuniteActive(r);
   function branches(ctx,cle,liste) {
     return html`<div class="ds-arbre">${liste.map(m=>{
+      if(cle==='innovation'&&H.normaliser(m.Nom)==='prospection') {
+        const liste=H.domaines.prospectsActifs(ctx);
+        return lien(cle+'/mission/'+m.id,html`<strong>${m.Nom}</strong><span>${liste.length} prospects</span>
+          <span>${liste.filter(x=>!x.echanges.length).length} sans échange</span><b>→</b>`,'ds-branche');
+      }
       const nombre = k=>dossiers(ctx,m,k).filter(r=>enCours(r,k)).length;
       const projets=nombre('projets'), opportunites=nombre('opportunites');
       return lien(cle+'/mission/'+m.id,html`<strong>${m.Nom}</strong>

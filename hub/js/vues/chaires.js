@@ -7,10 +7,10 @@
     const missions = H.domaines.missionsDomaine(ctx,'recherche').sous.filter(s=>H.normaliser(s.Nom)==='chaires');
     return {domaine:domaines.length===1 ? domaines[0] : null, mission:missions.length===1 ? missions[0] : null};
   };
-  const estChaire = (p,m) => !p.Archive && (H.normaliser(p.Type)==='chaire' || (m && p.Sous_mission===m.id));
+  const estChaire = (p,m,ctx) => !p.Archive && !(ctx && H.domaines.industrielle(ctx,p)) && (['chaire','chaires'].includes(H.normaliser(p.Type)) || (m && p.Sous_mission===m.id));
   const chaires = ctx => {
     const {mission} = contexte(ctx);
-    return ctx.db.lignes('projets').filter(p=>estChaire(p,mission)).sort((a,b)=>H.comparerFr(a.Titre,b.Titre));
+    return ctx.db.lignes('projets').filter(p=>estChaire(p,mission,ctx)).sort((a,b)=>H.comparerFr(a.Titre,b.Titre));
   };
   function indisponible(ctx) {
     const {mission,domaine} = contexte(ctx);

@@ -24,7 +24,7 @@
     </section>`;
   }
 
-  const libelleMission = (m) => m.Nom || m.Code || 'Mission sans nom';
+  const libelleMission = (m) => Hub.domaines.libelle(m.Nom) || m.Code || 'Mission sans nom';
   const routeMission = (m) => `wiki/mission/${m.id}`;
   const routePage = (p) => `wiki/${p.id}`;
   const nombreSousMissions = (n) => `${n} sous-mission${n === 1 ? '' : 's'}`;
@@ -209,7 +209,7 @@
     const estChaire = (v) => /^chaires?(?:$|[ -])/.test(Hub.normaliser(v));
     const missionsChaires = new Set(missions.filter((m) => estChaire(m.Nom)).map((m) => m.id));
     const dispositifsChaires = new Set(ctx.db.lignes('dispositifs').filter((d) => !d.Archive && estChaire(d.Nom)).map((d) => d.id));
-    const projets = ctx.db.lignes('projets').filter((p) => !p.Archive && (estChaire(p.Type)
+    const projets = ctx.db.lignes('projets').filter((p) => !p.Archive && !Hub.domaines.industrielle(ctx,p) && (estChaire(p.Type)
       || missionsChaires.has(p.Sous_mission) || (p.Dispositifs || []).some((id) => dispositifsChaires.has(id))))
       .sort((a, b) => Hub.comparerFr(a.Titre, b.Titre));
     const parties = ctx.rel.index().partiesParProjet;

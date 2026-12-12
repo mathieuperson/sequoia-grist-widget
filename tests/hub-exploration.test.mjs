@@ -221,3 +221,41 @@ assert.doesNotMatch(reseau(['thematiques','1'],'structures'),/cluster\/structure
 ctx.inclureProspects=true;
 assert.match(page(1),/Double lien/);
 assert.match(reseau(['thematiques','1'],'structures'),/cluster\/structures\/1/);
+
+// Une même sous-mission Grist peut desservir les deux catalogues.
+donnees.dispositifs.push({id:42,Nom:'Chaire industrielle'});
+donnees.missions.push({id:10,Niveau:1,Nom:'Transfert de technologies',Domaines:[30]},
+  {id:11,Niveau:2,Parent:10,Nom:'Porteurs de technos'},
+  {id:15,Niveau:2,Parent:10,Nom:'Prospection'});
+donnees.projets=[
+  {id:100,Titre:'Académique',Sous_mission:6,Domaines:[30,20]},
+  {id:101,Titre:'Industrielle',Sous_mission:6,Type:'Chaire',Dispositifs:[42],Domaines:[20]},
+  {id:102,Titre:'Thèse',Sous_mission:9,Domaines:[20,30]},
+  {id:103,Titre:'Technologie',Sous_mission:11},
+  {id:104,Titre:'Sans rattachement'},
+  {id:105,Titre:'Invisible',Archive:true}
+];
+const classement=p=>H.domaines.classement(recherche,p);
+assert.deepEqual(donnees.projets.slice(0,4).map(classement),[
+  ['Recherche','Chaires'],['Innovation','Chaires industrielles'],['Innovation','CIFRE'],['Innovation','Briques technologiques']
+]);
+assert.deepEqual(H.chaires.chaires(recherche).map(p=>p.id),[100]);
+assert.doesNotMatch(String(H.vues.recherche.rendre(recherche,[])),/Recherche partenariale/);
+assert.match(String(H.vues.innovation.rendre(recherche,['mission','5'])),/Chaires industrielles/);
+const catalogue=afficher('portefeuille',0);
+assert.equal(catalogue.match(/data-route="projets\/projet\//g)?.length,5);
+assert.doesNotMatch(catalogue,/Invisible|Porteurs de technos/);
+assert.match(catalogue,/Domaine à préciser/);
+assert.match(catalogue,/Tout déplier/);
+donnees.structures=[{id:1,Nom:'Prospect Alpha'},{id:2,Nom:'Prospect Beta'},{id:3,Nom:'Partenaire Gamma'}];
+donnees.relationsStructures=donnees.structures.map(s=>({Type_relation:'Relation avec SequoIA',Structure_source:s.id,Statut:s.id===3?'Partenaire':'Prospect'}));
+donnees.participants=[{Structure:1,Interaction:71},{Structure_representee:1,Interaction:71}];
+recherche.rel=H.relations.relier(base);
+const prospection=etat=>String(H.vues.innovation.rendre(recherche,['mission','15'],etat));
+assert.match(prospection({}),/2 prospects/);
+assert.match(prospection({}),/data-structure="1"/);
+assert.equal(prospection({}).match(/#\/interactions\/71"/g)?.length,1);
+assert.doesNotMatch(prospection({}),/Partenaire Gamma/);
+assert.doesNotMatch(prospection({sans:'oui'}),/Prospect Alpha/);
+assert.match(prospection({sans:'oui'}),/Prospect Beta/);
+assert.doesNotMatch(prospection({prospect:'Alpha'}),/Prospect Beta/);
