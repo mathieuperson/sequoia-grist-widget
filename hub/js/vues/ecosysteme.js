@@ -8,7 +8,7 @@
 
   const pluriel = (n, s, p) => `${n} ${n > 1 ? p || s + 's' : s}`;
   const chips = (liste) => (liste.length ? html`<span class="chips">${liste.map((x) => html`<span class="chip">${x}</span>`)}</span>` : '');
-  const thematiques = (ctx, ids) => chips((ids || []).map((id) => { const t = ctx.db.parId('thematiques', id); return t ? t.Nom_FR || t.Code : null; }).filter(Boolean));
+  const thematiques = (ctx, ids) => chips((ids || []).map((id) => { const t = ctx.db.parId('thematiques', id); return t && !t.Archive && t.Actif !== false ? lien('sciences/' + t.id, t.Nom_FR || t.Code) : null; }).filter(Boolean));
 
   function ligneInteraction(ctx, i) {
     return html`<li class="evenement">

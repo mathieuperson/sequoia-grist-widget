@@ -44,7 +44,7 @@
   function portefeuille(ctx, etat) {
     const projets = ctx.db.lignes('projets').filter((p) => !p.Archive);
     if (!projets.length) {
-      return vide("Aucun projet pour l'instant. Un projet est créé lorsqu'une opportunité est concrétisée (après revue), jamais automatiquement.");
+      return vide("Aucun projet pour l'instant. Ajoutez un projet depuis sa sous-mission.");
     }
     const lignes = projets.map((p) => ({ p, e: Hub.metier.etatsProjet(ctx.rel.ficheProjet(p.id), ctx.now) }))
       .sort((a, b) => Number(Hub.metier.projetActif(b.p)) - Number(Hub.metier.projetActif(a.p)) || b.e.urgence - a.e.urgence || Hub.comparerFr(a.p.Titre, b.p.Titre));
@@ -110,14 +110,18 @@
     const f = ctx.rel.ficheProjet(id);
     if (!f) return vide('Projet introuvable.');
     const p = f.projet;
+    const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission);
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
-      ${depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
+      ${chaire ? html`<p class="ariane">${lien('recherche','Recherche')} › ${lien('recherche/chaires','Chaires')}</p>` : depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
-        <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
+        <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p>
+          ${Hub.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}</div>
+          <div class="fiche-actions"><button class="btn primaire" data-action="statut-projet" data-id="${p.id}">Changer le statut</button>
+          <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button></div>
       </header>
-      ${p.Objectifs || p.Description ? section('Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
+      ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
       ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}
       <details class="bloc activite"><summary>Activité et pilotage</summary>

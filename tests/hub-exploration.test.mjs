@@ -1,0 +1,150 @@
+// Exécuter avec node tests/hub-exploration.test.mjs, sans connexion Grist.
+import assert from 'node:assert/strict';
+import '../hub/js/noyau.js';
+import '../hub/js/relations.js';
+import '../hub/js/composants.js';
+import '../hub/js/vues/ecosysteme.js';
+import '../hub/js/vues/domaines.js';
+
+import '../hub/js/vues/reseau.js';
+const H = globalThis.Hub;
+const tables = {
+  thematiques: [
+    {id: 1, Code: 'P3', Nom_FR: 'Pilier'},
+    {id: 2, Code: 'P3.2', Parent: 1, Nom_FR: 'Observation'},
+    {id: 3, Code: 'AX-04', Nom_FR: 'Axe CRM'},
+  ],
+  structures: [
+    {id: 1, Nom: 'Double lien', Thematiques: [1,2]},
+    {id: 2, Nom: 'CRM seul', Thematiques: [3]},
+    {id: 3, Nom: 'Archivée', Thematiques: [1], Archive: true},
+  ],
+  projets: [{id: 4, Titre: 'Essai <test>', Thematiques: [2]}],
+};
+const ctx = {db: {parId:(k,id)=>tables[k]?.find(r=>r.id===id), lignes: k => tables[k] || []}};
+const page = (id, etat = {}) => String(H.vues.sciences.rendre(ctx, [id], etat));
+assert.equal(page(1).match(/Double lien/g)?.length, 1);
+assert.doesNotMatch(page(1), /CRM seul|Archivée/);
+assert.match(page(3), /CRM seul/);
+assert.match(page(2, {filtre:'projets'}), /Essai &lt;test&gt;/);
+assert.match(page(2, {q:'absent'}), /Aucun résultat/);
+assert.match(page(999), /indisponible/);
+assert.match(String(H.vues.cluster.rendre(ctx, [])), /#\/sciences/);
+
+const reseau = (params, filtre) => String(H.vues.cluster.rendre(ctx,params,{filtre}));
+assert.match(reseau(['thematiques','1'],'structures'), /cluster\/structures\/1/);
+assert.doesNotMatch(reseau(['thematiques','1'],'structures'), /CRM seul|Archivée/);
+assert.match(reseau(['thematiques','2'],'projets'), /Essai &lt;test&gt;/);
+assert.match(reseau(['thematiques','2']), /data-thematique="2"/);
+assert.match(reseau(['structures','888']), /indisponible/);
+
+// Les validations passent par les formulaires du Hub, sans accès à Grist.
+await import('../hub/js/schema.js');
+await import('../hub/js/metier.js');
+let formulaire;
+Object.assign(H.ui, {
+  modale: options => { formulaire = options; },
+  activerSelecteurs() {}, toast() {},
+  lireSelecteur: (form, nom) => form[nom] || [],
+});
+await import('../hub/js/actions.js');
+const ecritures = [];
+const testCtx = { ...ctx, rel:{index:()=>({})}, db:{...ctx.db,
+  choix:async()=>[], creer:async(k,v)=>{ecritures.push([k,v]);return 15;},
+  executer:async ops=>{ecritures.push(...ops);return [15];},
+}};
+const original = globalThis.FormData;
+try {
+  globalThis.FormData = class { constructor(f){this.f=f;} get(key){return this.f[key];} };
+  await H.actions.ACTIONS.interaction(testCtx,{thematique:'2',reseau:'oui'});
+  assert.match(String(formulaire.corps),/data-id="2">Observation/);
+  assert.deepEqual(await formulaire.valider({Date:'2026-01-01',Objet:'Exemple',themes:[2]}),[]);
+  assert.deepEqual(ecritures[0].champs.Thematiques,[2]);
+  await H.actions.ACTIONS.tache(testCtx,{interaction:'15'});
+  assert.deepEqual(await formulaire.valider({Titre:'Relance'}),[]);
+  assert.equal(ecritures[1][1].Interaction,15);
+} finally { globalThis.FormData=original; }
+
+await import('../hub/js/vues/chaires.js');
+const donnees = {
+  domaines:[{id:20,Nom:'Recherche'}],
+  missions:[{id:5,Niveau:1,Nom:'Recherche partenariale',Domaines:[20]},{id:6,Niveau:2,Parent:5,Nom:'Chaires'}],
+  personnes:[{id:22,Nom:'Exemple',Prenom:'Test'}],thematiques:tables.thematiques,
+  projets:[],partiesPrenantes:[],
+};
+let lot, destination;
+const base = {
+  disponible:()=>true,abonner:()=>{},choix:async()=>['Préparation'],
+  lignes:k=>donnees[k]||[],parId:(k,id)=>donnees[k]?.find(r=>r.id===id),
+  executer:async ops=>{lot=ops;return [81];},
+};
+const recherche = {db:base,rel:H.relations.relier(base),naviguer:r=>{destination=r;}};
+const saisie = {Titre:'Chaire de test',Description:'Exemple',Role:'Titulaire',Statut:'Préparation',themes:[2]};
+try {
+  globalThis.FormData = class {constructor(f){this.f=f;} get(key){return this.f[key];}};
+  await H.actions.ACTIONS.chaire(recherche);
+  assert.ok((await formulaire.valider(saisie)).length);
+  assert.ok((await formulaire.valider({...saisie,Nom:'Exemple',Prenom:'Test'})).length);
+  assert.equal(lot,undefined);
+  assert.deepEqual(await formulaire.valider({...saisie,Nom:'Nouvelle',Prenom:'Personne'}),[]);
+  assert.equal(lot[2].champs.Personne,lot[1].idTemporaire);
+  assert.equal(lot[2].champs.Projet,lot[0].idTemporaire);
+  assert.deepEqual(await formulaire.valider({...saisie,contacts:[22]}),[]);
+  assert.deepEqual(lot.map(o=>o.table),['projets','partiesPrenantes','historiqueProjets']);
+  assert.equal(lot[0].champs.Sous_mission,6);
+  assert.deepEqual(lot[0].champs.Thematiques,[2]);
+  assert.equal(destination,'projets/projet/81');
+  donnees.projets.push({...lot[0].champs,id:81});
+  donnees.partiesPrenantes.push({...lot[1].champs,id:82,Projet:81});
+  recherche.rel=H.relations.relier(base);
+  assert.equal(recherche.rel.fichePersonne(22).projets[0].id,81);
+  assert.match(H.chaires.catalogue(recherche,{q:'Observation'}).toString(),/Titulaire/);
+  assert.match(H.chaires.catalogue(recherche,{q:'Exemple'}).toString(),/projets\/projet\/81/);
+  assert.ok((await formulaire.valider({...saisie,contacts:[22]})).length);
+} finally { globalThis.FormData=original; }
+
+await import('../hub/js/vues/taches.js');
+await import('../hub/js/vues/dossiers.js');
+donnees.domaines.push({id:30,Nom:'Innovation'});
+donnees.missions[0].Domaines.push(30);
+donnees.missions.push({id:9,Niveau:2,Parent:5,Nom:'CIFRE'});
+donnees.dispositifs=[{id:12,Nom:'CIFRE'}];
+donnees.opportunites=[
+  {id:1,Titre:'Dossier A',Sous_mission:9,Dispositifs:[12],Statut:'Montage'},
+  {id:2,Titre:'Dossier B',Dispositifs:[12],Statut:'Qualification'},
+  {id:3,Titre:'Dossier C',Sous_mission:9,Statut:''},
+  {id:4,Titre:'Dossier D',Sous_mission:9,Statut:'Abandonnée'},
+  {id:5,Titre:'Dossier E',Sous_mission:9,Statut:'Montage',Archive:true},
+];
+const portefeuille = etat=>String(H.vues.innovation.rendre(recherche,['mission','9'],etat));
+assert.match(portefeuille({}),/Dossier B/);
+assert.doesNotMatch(portefeuille({}),/Dossier [CDE]/);
+assert.match(portefeuille({periode:'inconnus'}),/Dossier C/);
+assert.match(portefeuille({periode:'tous'}),/Dossier D/);
+assert.doesNotMatch(portefeuille({periode:'montage'}),/Dossier [BCDE]/);
+assert.match(portefeuille({filtre:'opportunites-1'}),/Réunion et CR/);
+base.choix=async k=>k==='projets'?['En cours','Terminé']:['Montage','Qualification'];
+try {
+  globalThis.FormData=class {constructor(f){this.f=f;}get(k){return this.f[k];}};
+  for (const table of ['projets','opportunites']) {
+    const projet=table==='projets';
+    await H.actions.ACTIONS['nouveau-dossier'](recherche,{mission:'9',domaine:'innovation',table});
+    assert.deepEqual(await formulaire.valider({Titre:'Nouveau',Statut:projet?'En cours':'Montage',contacts:[22],structures:[1],themes:[2]}),[]);
+    assert.deepEqual(lot[0].champs.Dispositifs,[12]);
+    assert.equal(lot[0].champs.Sous_mission,9);
+    assert.equal(lot[1].champs[projet?'Projet':'Opportunite'],-1);
+    assert.equal(lot[2].champs.Personne,22);
+    const action=projet?'statut-projet':'statut-opportunite';
+    const id=projet?81:1;
+    await H.actions.ACTIONS[action](recherche,{id,action});
+    assert.deepEqual(await formulaire.valider({Statut:projet?'Terminé':'Qualification'}),[]);
+    assert.equal(lot[0].table,table);
+    assert.equal(lot[1].champs[projet?'Projet':'Opportunite'],id);
+    assert.equal(lot[1].champs.Ancien_statut,projet?'Préparation':'Montage');
+  }
+  await H.actions.ACTIONS.interaction(recherche,{projet:81,reunion:'oui',reseau:'oui'});
+  assert.deepEqual(await formulaire.valider({Date:'2026-01-01',Objet:'Point projet',Type:'Réunion',Compte_rendu:'CR test',contacts:[22]}),[]);
+  assert.deepEqual(lot[0].champs.Projets,[81]);
+  assert.equal(lot[0].champs.Compte_rendu,'CR test');
+  assert.equal(lot[1].champs.Interaction,-1);
+} finally {globalThis.FormData=original;}
