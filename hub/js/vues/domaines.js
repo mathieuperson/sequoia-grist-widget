@@ -6,16 +6,91 @@
     innovation: ['Innovation', 'lien'], evenementiel: ['Événementiel', 'bulle'], operations: ['Opérations', 'graphe'],
   };
   const pilotage = [['projets','Projets et opportunités'], ['interactions','Interactions'], ['taches','Tâches'], ['pilotage','Indicateurs']];
+  function libelle(nom) {
+    return ['porteurs de technos','porteurs de technologies'].includes(H.normaliser(nom)) ? 'Briques technologiques' : nom;
+  }
+  const partenariat=m=>H.normaliser(m?.Nom)==='recherche partenariale';
+  const chaire=nom=>['chaire','chaires'].includes(H.normaliser(nom));
+  const nomIndustriel=nom=>/^chaires? industrielles?$/.test(H.normaliser(nom));
+  function industrielle(ctx,p) {
+    return nomIndustriel(p.Type)||nomIndustriel(ctx.db.parId('missions',p.Sous_mission)?.Nom)
+      || (p.Dispositifs||[]).some(id=>nomIndustriel(ctx.db.parId('dispositifs',id)?.Nom));
+  }
+  function domaineImpose(m,parent,type) {
+    if (chaire(m?.Nom)||(!m&&chaire(type))) return 'Recherche';
+    if (partenariat(parent)||partenariat(m)||H.normaliser(m?.Nom||type)==='cifre') return 'Innovation';
+    return '';
+  }
+  function domaineParNom(ctx,nom) {
+    return ctx.db.lignes('domaines').find(d=>!d.Archive && (H.normaliser(d.Nom)===H.normaliser(nom)
+      || (nom==='Innovation'&&H.normaliser(d.Nom)==='innovation et partenariats')));
+  }
+  function classement(ctx,p) {
+    if(industrielle(ctx,p)) return ['Innovation','Chaires industrielles'];
+    const m=ctx.db.parId('missions',p.Sous_mission);
+    const parent=ctx.db.parId('missions',m?.Parent||p.Mission);
+    const dispositif=(p.Dispositifs||[]).map(id=>ctx.db.parId('dispositifs',id)?.Nom).find(Boolean);
+    const type=libelle(m?.Nom||(H.normaliser(p.Type)==='projet'?null:p.Type)||dispositif||'Sous-type à préciser');
+    const ids=[p.Domaines,m?.Domaines,parent?.Domaines].find(a=>a?.length)||[];
+    const d=ids.map(id=>ctx.db.parId('domaines',id)).find(d=>d&&!d.Archive);
+    const nom=domaineImpose(m,parent,type)||d?.Nom||'Domaine à préciser';
+    return [H.normaliser(nom)==='innovation et partenariats'?'Innovation':nom,chaire(type)?'Chaires':type];
+  }
+
+  function prospectsActifs(ctx) {
+    const {prospects}=H.perimetre(ctx);
+    const echanges=new Map();
+    for(const p of ctx.db.lignes('participants')) {
+      if(p.Archive) continue;
+      const i=ctx.db.parId('interactions',p.Interaction);
+      if(!i||i.Archive) continue;
+      for(const id of [p.Structure,p.Structure_representee]) if(prospects.has(id)) {
+        if(!echanges.has(id)) echanges.set(id,new Map());
+        echanges.get(id).set(i.id,i);
+      }
+    }
+    return ctx.db.lignes('structures').filter(s=>!s.Archive&&prospects.has(s.id))
+      .map(s=>({s,echanges:[...(echanges.get(s.id)?.values()||[])].sort((a,b)=>(b.Date||0)-(a.Date||0))}));
+  }
+  function prospection(ctx,m,etat) {
+    const q=etat.prospect||'';
+    const liste=prospectsActifs(ctx)
+      .filter(({s,echanges})=>!q||H.contient([s.Nom,s.Sigle,...echanges.map(i=>i.Objet)].join(' '),q))
+      .sort((a,b)=>(b.echanges[0]?.Date||0)-(a.echanges[0]?.Date||0)||H.comparerFr(a.s.Nom,b.s.Nom));
+    const sans=liste.filter(x=>!x.echanges.length).length;
+    const visibles=liste.filter(x=>!etat.sans||!x.echanges.length);
+    return html`<div class="barre-outils"><input type="search" class="recherche-locale" data-etat-prospect value="${q}"
+        aria-label="Rechercher un prospect ou un échange" placeholder="Prospect, sigle ou objet d’un échange…">
+      <label class="bascule"><input type="checkbox" data-etat-sans ${etat.sans?'checked':''}> Sans échange (${sans})</label></div>
+      <div class="pf-liste"><strong>${visibles.length} prospect${visibles.length===1?'':'s'}</strong>
+      ${visibles.length?visibles.map(({s,echanges})=>html`<details class="pf-prospect">
+        <summary>${H.ui.logoStructure(s,'petit')}<strong>${s.Nom||s.Sigle}</strong>
+          <span class="meta">${echanges.length?html`${H.formatDate(echanges[0].Date,{utc:false})} · ${echanges[0].Objet||'Sans objet'}`:'Aucun échange'}</span>
+          <span class="compte">${echanges.length}</span></summary>
+        <div class="pf-suite"><div class="fiche-actions">${lien('ecosysteme/structure/'+s.id,'Fiche de la structure')}
+          <button class="btn petit" data-action="interaction" data-mission="${m.id}" data-domaine="innovation" data-structure="${s.id}">+ Interaction</button></div>
+          ${H.vues.outilsEcosysteme.listeInteractions(ctx,echanges,Infinity)}</div></details>`):vide('Aucun prospect pour cette sélection.')}</div>`;
+  }
   function missionsDomaine(ctx, cle) {
     const noms = [definitions[cle][0], ...(cle === 'innovation' ? ['Innovation et partenariats'] : [])].map(H.normaliser);
     const ids = new Set(ctx.db.lignes('domaines').filter((d) => !d.Archive && noms.includes(H.normaliser(d.Nom))).map(d => d.id));
-    const missions = ctx.db.lignes('missions').filter(m => !m.Archive && m.Actif !== false);
+    const missions = ctx.db.lignes('missions').filter(m => !m.Archive && m.Actif !== false)
+      .map(m=>({...m,Nom:libelle(m.Nom)}));
     const rattache = m => (m.Domaines || []).some(id => ids.has(id));
-    const racines = missions.filter(m => m.Niveau === 1 && (rattache(m) || missions.some(s => s.Parent === m.id && rattache(s))));
-    const sous = missions.filter(s => s.Niveau === 2 && racines.some(m => m.id === s.Parent && (rattache(s) || (!(s.Domaines || []).length && rattache(m)))));
+    const racines = missions.filter(m => m.Niveau === 1 && (partenariat(m) ? cle==='innovation' :
+      rattache(m) || missions.some(s => s.Parent === m.id && rattache(s))));
+    const sous = missions.filter(s => s.Niveau === 2 && (chaire(s.Nom) ? cle==='recherche' :
+      racines.some(m => m.id === s.Parent && (partenariat(m)||rattache(s)||(!(s.Domaines||[]).length&&rattache(m))))));
+    // Grist partage l’identifiant Chaires. Le dispositif distingue le parcours industriel.
+    if(cle==='innovation' && !sous.some(m=>nomIndustriel(m.Nom))) {
+      const source=missions.find(m=>chaire(m.Nom)&&racines.some(r=>r.id===m.Parent&&partenariat(r)));
+      const dispositifs=ctx.db.lignes('dispositifs').filter(d=>!d.Archive&&nomIndustriel(d.Nom));
+      if(source && dispositifs.length===1) sous.push({...source,Nom:'Chaires industrielles',Description:'',dispositifIndustriel:dispositifs[0].id});
+    }
     return {racines, sous};
   }
-  function barrePilotage() {
+  function barrePilotage(ctx,espace) {
+    if(espace==='projets') return html`<p class="ariane">${lien('activites','Activités')} › Tout le cluster</p>`;
     return html`<p class="ariane">${lien('innovation','Innovation')} › Pilotage · Périmètre : tout le cluster</p>`;
   }
   const cartes = items => html`<div class="wiki-tuiles">${items.map(([route, nom, symbole, detail]) =>
@@ -28,11 +103,13 @@
   for (const [cle, [titre, symbole]] of Object.entries(definitions)) {
     H.vues[cle] = {titre, icone: symbole, rendre(ctx, params, etat = {}) {
       const {racines, sous} = missionsDomaine(ctx, cle);
+      if (!params.length && cle==='recherche' && !racines.length) return lien('wiki/recherche','Consulter la documentation du domaine');
       if (!params.length) return html`${section('Missions', racines.length
         ? cartes(racines.map(m => [cle + '/mission/' + m.id, m.Nom, 'cible', m.Description || sous.filter(s => s.Parent === m.id).map(s => s.Nom).join(' · ')])) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
         <p>${lien('wiki/' + cle, 'Consulter la documentation du domaine')}</p>`;
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
       if (params[0] !== 'mission' || !m) return html`${vide('Mission introuvable dans ce domaine.')}`;
+      const prospectionActive=cle==='innovation' && H.normaliser(m.Nom)==='prospection';
       const enfants = sous.filter(s => s.Parent === m.id);
       const ids = new Set(m.Niveau === 2 ? [m.id] : enfants.map(s => s.id));
       const lies = table => ctx.db.lignes(table).filter(r => !r.Archive && ids.has(r.Sous_mission));
@@ -44,7 +121,8 @@
         </header>
         ${enfants.length ? H.dossiers.branches(ctx,cle,enfants) : ''}
         ${H.relations.estPool(m.Nom) ? H.vues.wiki.equipePool(ctx) : ''}
-        ${m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
+        ${prospectionActive ? prospection(ctx,m,etat) : m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
+        ${prospectionActive && (lies('projets').length||lies('opportunites').length) ? html`<details class="bloc activite"><summary>Dossiers liés</summary>${H.dossiers.portefeuille(ctx,m,cle,etat)}</details>` : ''}
         ${documents.length ? section('Documentation', cartes(documents.map(d => ['wiki/' + d.id, d.Titre, 'livre']))) : ''}
         <details class="bloc activite"><summary>Activité · ${lies('taches').length} tâche(s) · ${lies('interactions').length} interaction(s)</summary>
         ${ids.size ? html`<div class="fiche-actions">${['tache','interaction'].map((a,i) => html`<button class="btn" data-action="${a}" data-mission="${m.id}" data-domaine="${cle}">+ ${i ? 'Interaction' : 'Tâche'}</button>`)}</div>` : ''}
@@ -65,11 +143,11 @@
       const p = ctx.db.parId('projets', Number(params[3]));
       const s = sous.find(s => s.id === p?.Sous_mission);
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
-      if (!p || p.Archive || !m || !s || (s.id !== m.id && s.Parent !== m.id)) return vide('Projet introuvable dans cette mission.');
+      if (!p || p.Archive || !m || !s || (s.dispositifIndustriel&&!industrielle(ctx,p)) || (s.id !== m.id && s.Parent !== m.id)) return vide('Projet introuvable dans cette mission.');
       return html`<p class="ariane">${lien(cle + '/mission/' + s.id, s.Nom)}</p>${H.vues.projets.rendre(ctx, ['projet', p.id], { depuisMission: true })}`;
     };
   }
-  H.domaines = { missionsDomaine, barrePilotage, pilotage };
+  H.domaines = { prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
 
   // Exploration en lecture seule. Les axes CRM restent indépendants des piliers.
   const actifs = (ctx, table) => ctx.db.lignes(table).filter(x => !x.Archive && x.Actif !== false);

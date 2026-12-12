@@ -713,3 +713,25 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .ca-coeur strong {font:550 1.5cqw var(--police);color:#46577a}
 @keyframes ca-apparition {from {opacity:0;transform:translate(-50%,-50%) scale(.94)}}
 @media (prefers-reduced-motion:reduce){.ca-point,.ca-coeur {animation:none}}
+
+/* Portefeuille du cluster et suivi des prospects */
+.pf-liste {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);margin:16px 0}
+.pf-entete,.pf-liste summary {display:flex;align-items:center;gap:10px}
+.pf-entete strong {margin-right:auto}
+.pf-liste details {background:white;border:1px solid var(--bord);border-radius:11px;overflow:hidden}
+.pf-liste summary {cursor:pointer;padding:15px 18px;font-weight:600;list-style:none}
+.pf-liste summary::-webkit-details-marker {display:none}
+.pf-liste summary::before {content:"";width:7px;height:7px;flex:none;border:solid #50658a;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
+.pf-liste details[open]>summary:before {transform:rotate(135deg)}
+.pf-liste .pf-type {margin:0 12px 10px}
+.pf-type>summary {background:#f5f8fc;font-size:15px;padding:11px 15px}
+.pf-liste summary:hover {background:#edf5fc}
+.pf-liste summary:focus-visible {outline:2px solid #295998;outline-offset:-3px}
+.pf-table {overflow:auto}
+.pf-table .tableau {min-width:720px;margin:0;border:0;border-radius:0}
+.pf-table th:first-child {width:39%}
+.pf-prospect summary strong {flex:1;overflow-wrap:anywhere}
+.pf-prospect summary .meta {font-weight:400;flex:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-suite {padding:14px 20px;border-top:1px solid var(--bord)}
+.pf-suite .fiche-actions {justify-content:space-between}
+@media(max-width:720px){.pf-prospect summary{flex-wrap:wrap}.pf-prospect summary .meta{flex-basis:100%;order:4}.pf-entete{flex-wrap:wrap}}
