@@ -64,3 +64,41 @@ try {
   assert.deepEqual(await formulaire.valider({Titre:'Relance'}),[]);
   assert.equal(ecritures[1][1].Interaction,15);
 } finally { globalThis.FormData=original; }
+
+await import('../hub/js/vues/chaires.js');
+const donnees = {
+  domaines:[{id:20,Nom:'Recherche'}],
+  missions:[{id:5,Niveau:1,Nom:'Recherche partenariale',Domaines:[20]},{id:6,Niveau:2,Parent:5,Nom:'Chaires'}],
+  personnes:[{id:22,Nom:'Exemple',Prenom:'Test'}],thematiques:tables.thematiques,
+  projets:[],partiesPrenantes:[],
+};
+let lot, destination;
+const base = {
+  disponible:()=>true,abonner:()=>{},choix:async()=>['Préparation'],
+  lignes:k=>donnees[k]||[],parId:(k,id)=>donnees[k]?.find(r=>r.id===id),
+  executer:async ops=>{lot=ops;return [81];},
+};
+const recherche = {db:base,rel:H.relations.relier(base),naviguer:r=>{destination=r;}};
+const saisie = {Titre:'Chaire de test',Description:'Exemple',Role:'Titulaire',Statut:'Préparation',themes:[2]};
+try {
+  globalThis.FormData = class {constructor(f){this.f=f;} get(key){return this.f[key];}};
+  await H.actions.ACTIONS.chaire(recherche);
+  assert.ok((await formulaire.valider(saisie)).length);
+  assert.ok((await formulaire.valider({...saisie,Nom:'Exemple',Prenom:'Test'})).length);
+  assert.equal(lot,undefined);
+  assert.deepEqual(await formulaire.valider({...saisie,Nom:'Nouvelle',Prenom:'Personne'}),[]);
+  assert.equal(lot[2].champs.Personne,lot[1].idTemporaire);
+  assert.equal(lot[2].champs.Projet,lot[0].idTemporaire);
+  assert.deepEqual(await formulaire.valider({...saisie,contacts:[22]}),[]);
+  assert.deepEqual(lot.map(o=>o.table),['projets','partiesPrenantes','historiqueProjets']);
+  assert.equal(lot[0].champs.Sous_mission,6);
+  assert.deepEqual(lot[0].champs.Thematiques,[2]);
+  assert.equal(destination,'projets/projet/81');
+  donnees.projets.push({...lot[0].champs,id:81});
+  donnees.partiesPrenantes.push({...lot[1].champs,id:82,Projet:81});
+  recherche.rel=H.relations.relier(base);
+  assert.equal(recherche.rel.fichePersonne(22).projets[0].id,81);
+  assert.match(H.chaires.catalogue(recherche,{q:'Observation'}).toString(),/Titulaire/);
+  assert.match(H.chaires.catalogue(recherche,{q:'Exemple'}).toString(),/projets\/projet\/81/);
+  assert.ok((await formulaire.valider({...saisie,contacts:[22]})).length);
+} finally { globalThis.FormData=original; }

@@ -110,14 +110,16 @@
     const f = ctx.rel.ficheProjet(id);
     if (!f) return vide('Projet introuvable.');
     const p = f.projet;
+    const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission);
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
-      ${depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
+      ${chaire ? html`<p class="ariane">${lien('recherche','Recherche')} › ${lien('recherche/chaires','Chaires')}</p>` : depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
-        <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
+        <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p>
+          ${Hub.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}</div>
       </header>
-      ${p.Objectifs || p.Description ? section('Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
+      ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
       ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}
       <details class="bloc activite"><summary>Activité et pilotage</summary>

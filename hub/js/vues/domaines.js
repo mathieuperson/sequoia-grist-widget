@@ -52,7 +52,14 @@
         ${section('Interactions', H.vues.outilsEcosysteme.listeInteractions(ctx, lies('interactions')))}</details>`;
     }};
     const vue = H.vues[cle], mission = vue.rendre;
-    vue.rendre = (ctx, params) => {
+    vue.rendre = (ctx, params, etat = {}) => {
+      if (H.chaires && ['recherche','innovation'].includes(cle)) {
+        const {mission:chaire} = H.chaires.contexte(ctx);
+        if ((cle==='recherche' && params[0]==='chaires') ||
+            (params[0]==='mission' && chaire && Number(params[1])===chaire.id && !params[2]))
+          return H.chaires.catalogue(ctx,etat);
+        if (cle==='recherche' && !params.length) return html`${section('Chaires',lien('recherche/chaires','Consulter le catalogue et créer une chaire →'),{nombre:H.chaires.chaires(ctx).length})}${mission(ctx,params)}`;
+      }
       if (params[2] !== 'projet') return mission(ctx, params);
       const {racines, sous} = missionsDomaine(ctx, cle);
       const p = ctx.db.parId('projets', Number(params[3]));

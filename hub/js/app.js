@@ -64,7 +64,8 @@
     const prefixe = domaine + '/mission/';
     const projet = type === 'projet' && ctx.db.parId('projets', Number(pid));
     const selection = !enPilotage && vue === 'mission' ? Number(id) : null;
-    const entrees = [item(domaine, 'Vue d’ensemble', !selection && !enPilotage)];
+    const entrees = [item(domaine, 'Vue d’ensemble', !selection && !enPilotage && vue !== 'chaires')];
+    if (domaine==='recherche') entrees.push(item('recherche/chaires','Chaires',vue==='chaires'));
     for (const m of racines) {
       const enfants = sous.filter(s => s.Parent === m.id);
       const ouverte = selection === m.id || enfants.some(s => s.id === selection);
