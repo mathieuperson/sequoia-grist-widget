@@ -8,7 +8,18 @@
 
   const pluriel = (n, s, p) => `${n} ${n > 1 ? p || s + 's' : s}`;
   const chips = (liste) => (liste.length ? html`<span class="chips">${liste.map((x) => html`<span class="chip">${x}</span>`)}</span>` : '');
-  const thematiques = (ctx, ids) => chips((ids || []).map((id) => { const t = ctx.db.parId('thematiques', id); return t && !t.Archive && t.Actif !== false ? lien('sciences/' + t.id, t.Nom_FR || t.Code) : null; }).filter(Boolean));
+  const piliers = new Map([['P1','Core AI'],['P2','IA & sécurité'],['P3','IA & environnement']]);
+  function thematiques(ctx, ids) {
+    const actifs = (ids || []).map(id=>ctx.db.parId('thematiques',id))
+      .filter(t=>t && !t.Archive && t.Actif !== false);
+    const principaux = actifs.filter(t=>piliers.has(t.Code)).sort((a,b)=>a.Code.localeCompare(b.Code));
+    const axes = actifs.filter(t=>!piliers.has(t.Code));
+    if (!actifs.length) return '';
+    return html`<span class="chips themes-hub">
+      ${principaux.map(t=>html`<a class="chip pilier-${t.Code}" title="${t.Nom_FR || t.Code}" href="#/sciences/${t.id}">${piliers.get(t.Code)}</a>`)}
+      ${axes.map(t=>html`<span class="chip axe">${lien('sciences/'+t.id,t.Nom_FR || t.Code)}</span>`)}
+    </span>`;
+  }
 
   function ligneInteraction(ctx, i) {
     return html`<li class="evenement">
