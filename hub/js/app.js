@@ -66,7 +66,8 @@
     const projet = type === 'projet' && ctx.db.parId('projets', Number(pid));
     const selection = !enPilotage && vue === 'mission' ? Number(id) : null;
     const entrees = [item(domaine, 'Vue d’ensemble', !selection && !enPilotage && vue !== 'chaires')];
-    if (domaine==='recherche') entrees.push(item('recherche/chaires','Chaires',vue==='chaires'));
+    const missionChaires = domaine==='recherche' && Hub.chaires?.contexte(ctx).mission;
+    if (domaine==='recherche' && !racines.some(m=>m.id===missionChaires?.Parent)) entrees.push(item('recherche/chaires','Chaires',vue==='chaires'));
     for (const m of racines) {
       const enfants = sous.filter(s => s.Parent === m.id);
       const ouverte = selection === m.id || enfants.some(s => s.id === selection);
@@ -74,12 +75,29 @@
         const active = s.id === selection || (selection === m.id && projet?.Sous_mission === s.id);
         const projets = active && projet ? [projet] : [];
         return item(prefixe + s.id, s.Nom, active && !projet, liste(projets.map(p =>
-          item(prefixe + s.id + '/projet/' + p.id, p.Titre, projet?.id === p.id))));
+          item(route.ficheChaire ? 'projets/projet/' + p.id : prefixe + s.id + '/projet/' + p.id, p.Titre, projet?.id === p.id))));
       })) : ''));
     }
     if (domaine === 'innovation') entrees.push(item('innovation/pilotage/projets', 'Pilotage', false, enPilotage ? liste(
       Hub.domaines.pilotage.map(([key, nom]) => item('innovation/pilotage/' + (key === 'pilotage' ? 'indicateurs' : key), nom, route.espace === key))) : ''));
     return liste(entrees);
+  }
+
+  // Conserver les liens directs et les actions métier de la fiche projet.
+  function contexteNavigation(ctx, route) {
+    if (!ctx.db.etat.charge || !Hub.chaires) return route;
+    const [vue, id, type, pid] = route.params;
+    const direct = route.espace === 'projets' && vue === 'projet';
+    const recherche = route.espace === 'recherche';
+    const catalogue = recherche && vue === 'chaires';
+    const detail = recherche && vue === 'mission' && type === 'projet';
+    if (!direct && !detail && !catalogue) return route;
+    const {mission} = Hub.chaires.contexte(ctx);
+    const p = !catalogue && ctx.db.parId('projets', Number(direct ? id : pid));
+    if (!catalogue && (!p || !Hub.chaires.estChaire(p,mission,ctx))) return route;
+    const params = mission ? ['mission',String(mission.id)] : ['chaires'];
+    if (mission && p) params.push('projet',String(p.id));
+    return {espace:'recherche', params, ficheChaire:!!p};
   }
 
   function navigation(ctx, route) {
@@ -153,12 +171,13 @@
       const cle = cleEtat(route);
       const etat = (etats[cle] = etats[cle] || {});
       const scrollNav = el.nav.firstElementChild?.scrollTop || 0;
-      el.nav.innerHTML = String(navigation(ctx, route));
+      const contexte = contexteNavigation(ctx, route);
+      el.nav.innerHTML = String(navigation(ctx, contexte));
       el.nav.firstElementChild.scrollTop = scrollNav;
       if (derniereRoute !== route.espace + '/' + route.params.join('/')) {
         el.nav.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
       }
-      el.titre.innerHTML = String(html`<h1>${vue.titre}</h1>${vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
+      el.titre.innerHTML = String(html`<h1>${contexte.ficheChaire ? 'Chaires de recherche' : vue.titre}</h1>${!contexte.ficheChaire && vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
       if (!db.etat.charge) return;
       const manquantes = db.manquantes();
       const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#hub-contenu') ? focusActuel() : null;
@@ -168,7 +187,7 @@
       const objet = typeReseau && db.parId(typeReseau,Number(route.params[route.espace==='interactions'?0:1]));
       const carte = objet && !objet.Archive ? String(Hub.ui.lien(Hub.reseau.ref(typeReseau,objet.id),'Explorer les relations','btn rx-ouvrir')) : '';
       let corps;
-      try { corps = String(outils.includes(route.espace) ? Hub.domaines.barrePilotage(ctx, route.espace) : '') + String(vue.rendre(ctx, route.params, etat)); }
+      try { corps = String(outils.includes(contexte.espace) ? Hub.domaines.barrePilotage(ctx, route.espace) : '') + String(vue.rendre(ctx, route.params, etat)); }
       catch (e) { console.error(e); corps = String(html`<p class="bandeau erreur">Cet écran n'a pas pu s'afficher.</p>`); }
       nettoyerVue?.();
       el.contenu.innerHTML = (manquantes.length ? String(html`<p class="bandeau attention">${icone('alerte', 16)} Tables du Hub introuvables ou non conformes : ${manquantes.join(', ')}. Vérifiez que le widget est installé dans un document SequoIA Hub.</p>`) : '') + carte + corps;
