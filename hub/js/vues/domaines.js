@@ -89,9 +89,14 @@
     }
     return {racines, sous};
   }
+  function catalogueDirect(ctx) {
+    const {racines,sous}=missionsDomaine(ctx,'recherche');
+    const mission=H.chaires?.contexte(ctx).mission;
+    return !!mission && racines.length===1 && sous.length===1 && sous[0].id===mission.id;
+  }
   function barrePilotage(ctx,espace) {
-    if(espace==='projets') return html`<p class="ariane">${lien('activites','Activités')} › Tout le cluster</p>`;
-    return html`<p class="ariane">${lien('innovation','Innovation')} › Pilotage · Périmètre : tout le cluster</p>`;
+    if(espace==='projets') return html`<p class="ariane">${lien('activites','Pilotage')} › Tout le cluster</p>`;
+    return html`<p class="ariane">${lien('activites','Pilotage')}</p>`;
   }
   const cartes = items => html`<div class="wiki-tuiles">${items.map(([route, nom, symbole, detail]) =>
     lien(route, html`<span class="wiki-tuile-icone">${icone(symbole, 21)}</span><span class="wiki-tuile-texte"><strong>${nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'wiki-tuile'))}</div>`;
@@ -136,7 +141,7 @@
         if ((cle==='recherche' && params[0]==='chaires') ||
             (cle==='recherche' && params[0]==='mission' && chaire && Number(params[1])===chaire.id && !params[2]))
           return H.chaires.catalogue(ctx,etat);
-        if (cle==='recherche' && !params.length) return html`${section('Chaires',lien('recherche/chaires','Consulter le catalogue et créer une chaire →'),{nombre:H.chaires.chaires(ctx).length})}${mission(ctx,params)}`;
+        if (cle==='recherche' && !params.length && catalogueDirect(ctx)) return H.chaires.catalogue(ctx,etat);
       }
       if (params[2] !== 'projet') return mission(ctx, params, etat);
       const {racines, sous} = missionsDomaine(ctx, cle);
@@ -147,7 +152,7 @@
       return html`<p class="ariane">${lien(cle + '/mission/' + s.id, s.Nom)}</p>${H.vues.projets.rendre(ctx, ['projet', p.id], { depuisMission: true })}`;
     };
   }
-  H.domaines = { prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
+  H.domaines = { catalogueDirect, prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
 
   // Exploration en lecture seule. Les axes CRM restent indépendants des piliers.
   const actifs = (ctx, table) => ctx.db.lignes(table).filter(x => !x.Archive && x.Actif !== false);
@@ -166,17 +171,23 @@
     if (page === 'international') {
       const selection = table => actifs(ctx,table).filter(x=>x.International === true || x.International === 1);
       const outils = H.vues.outilsEcosysteme;
-      return html`${fil(lien('activites','Activités'),'International')}<h2>International</h2>
+      return html`${fil(lien('activites','Pilotage'),'International')}<h2>International</h2>
         <p>Seules les fiches marquées « International » dans Grist sont affichées.</p>
         ${H.ui.section('Opportunités', outils.listeOpportunites(ctx,selection('opportunites').map(opportunite=>({opportunite,roles:[]}))))}
         ${H.ui.section('Interactions', outils.listeInteractions(ctx,selection('interactions'),Infinity))}
         ${H.ui.section('Tâches', H.vues.outilsTaches.listeTaches(ctx,selection('taches')))}`;
     }
-    const items = [['projets/portefeuille','Projets','cible','projets'],['projets/entonnoir','Opportunités','lien','opportunites'],
-      ['interactions','Interactions','bulle','interactions'],['taches','Tâches','coche','taches']];
-    return html`${fil('Activités')}<h2>Activités du Cluster</h2><div class="ex-grille">${items.map(([url,label,i,k])=>
-      carte(url,label,i,actifs(ctx,k).length+' au total','','bleu'))}</div>
-      ${raccourcis([['activites/international','International'],['pilotage','Indicateurs'],['evenementiel','Événementiel']])}`;
+    const items = [
+      ['projets/portefeuille','Projets','cible','projets'],
+      ['projets','Opportunités','lien','opportunites'],
+      ['interactions','Interactions','bulle','interactions'],
+      ['taches','Tâches','coche','taches']
+    ];
+    return html`<section class="hub-pilotage"><h2>Vue d’ensemble</h2>
+      <div class="hub-mesures">${items.map(([url,label,i,k])=>
+        lien(url,html`<span>${icone(i,20)} ${label}</span><strong>${actifs(ctx,k).length}</strong>${icone('suivant',16)}`,'hub-mesure '+k))}</div>
+      ${cartes([['pilotage','Indicateurs','graphe','Suivi du cluster'],['activites/international','International','institution','Activités à l’international']])}
+      </section>`;
   }};
   const groupes = [
     ['structures','Structures','ecosysteme/structure/',x=>x.Nom],

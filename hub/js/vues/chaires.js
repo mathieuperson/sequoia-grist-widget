@@ -25,12 +25,12 @@
     try {const u=new URL(v); return ['https:','http:'].includes(u.protocol) && !u.username && !u.password;}
     catch {return false;}
   }
-  function pageOfficielle(p) {
+  function pageOfficielle(p,compact=false) {
     if (!urlValide(p.URL)) return '';
-    return html`<a class="btn primaire" href="${p.URL}" target="_blank" rel="noopener noreferrer">Page officielle de ${p.Titre || 'la chaire'} ↗</a>`;
+    return html`<a class="${compact?'site-chaire':'btn primaire'}" href="${p.URL}" aria-label="Page officielle de ${p.Titre || 'la chaire'} ↗" target="_blank" rel="noopener noreferrer">${compact?'Site officiel':'Page officielle de '+(p.Titre || 'la chaire')} ↗</a>`;
   }
   function infos(p) {
-    return html`<div class="barre-outils">
+    return html`<div class="barre-outils liens-chaire">
       ${p.Type_chaire ? html`<strong>${p.Type_chaire}</strong>` : ''}
       ${pageOfficielle(p)}
       <button class="btn" data-action="modifierChaire" data-id="${p.id}">Modifier le type et le lien</button>
@@ -50,17 +50,17 @@
       const texte = [p.Titre,p.Type_chaire,titres[types.indexOf(p.Type_chaire)],p.Description,p.Statut,...contacts.map(c=>c._acteur.nom),...sujets.flatMap(t=>[t.Code,t.Nom_FR,t.Nom_EN])];
       if (!H.contient(texte.join(' '),etat.q)) return null;
       const index=types.indexOf(p.Type_chaire);
-      groupes[index<0?3:index].push(html`<article class="bloc"><div class="bloc-corps">
-        <h3>${lien('projets/projet/'+p.id,p.Titre||'Chaire sans titre')} ${badgeStatut(p.Statut)}</h3>
-        ${contacts.map(a=>html`<p>${a.Role} · ${lien('ecosysteme/personne/'+a.Personne,a._acteur.nom)}</p>`)}
-        ${p.Description ? html`<p>${p.Description.slice(0,200)}${p.Description.length>200?'…':''}</p>` : ''}
-        ${H.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}
-        <div class="barre-outils">${pageOfficielle(p)}${lien('cluster/projets/'+p.id,'Explorer les relations →')}</div>
-      </div></article>`);
+      const piliers=(p.Thematiques||[]).filter(id=>/^P[123]$/.test(ctx.db.parId('thematiques',id)?.Code));
+      const titre = p.Description?.split(/\n/)[0] || '';
+      groupes[index<0?3:index].push(html`<article class="carte-chaire">
+        <header>${lien('projets/projet/'+p.id,p.Titre||'Chaire sans titre','nom-chaire')}${badgeStatut(p.Statut)}</header>
+        ${titre ? html`<p class="sujet-chaire">${titre}</p>` : ''}
+        ${contacts.length?html`<div class="porteurs">${H.ui.icone('personne',15)}${contacts.map(a=>lien('ecosysteme/personne/'+a.Personne,a._acteur.nom))}</div>`:''}
+        <footer>${H.vues.outilsEcosysteme.thematiques(ctx,piliers)}${pageOfficielle(p,true)}</footer>
+      </article>`);
     });
-    const fiches=groupes.map((g,i)=>g.length ? html`<section><h3>${titres[i]} · ${g.length}</h3><div class="grille-2">${g}</div></section>` : null).filter(Boolean);
-    return html`<p class="ariane">${lien('recherche','Recherche')} › Chaires</p>
-      <div class="barre-outils"><h2>Chaires · ${toutes.length}</h2>
+    const fiches=groupes.map((g,i)=>g.length ? html`<section class="groupe-chaire"><h3>${titres[i]} <small>${g.length}</small></h3><div class="liste-chaires">${g}</div></section>` : null).filter(Boolean);
+    return html`<div class="barre-outils outils-chaires"><h2>Chaires <small>${toutes.length}</small></h2>
       <input type="search" class="recherche-locale" data-etat-q aria-label="Filtrer les chaires" placeholder="Titre, personne, thème…" value="${etat.q||''}">
       ${erreur ? '' : html`<button class="btn primaire" data-action="chaire">+ Créer une chaire</button>`}</div>
       ${erreur ? html`<p class="bandeau attention">${erreur}</p>` : ''}
