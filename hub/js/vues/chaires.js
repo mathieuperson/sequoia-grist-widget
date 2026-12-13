@@ -25,10 +25,14 @@
     try {const u=new URL(v); return ['https:','http:'].includes(u.protocol) && !u.username && !u.password;}
     catch {return false;}
   }
+  function pageOfficielle(p) {
+    if (!urlValide(p.URL)) return '';
+    return html`<a class="btn primaire" href="${p.URL}" target="_blank" rel="noopener noreferrer">Page officielle de ${p.Titre || 'la chaire'} ↗</a>`;
+  }
   function infos(p) {
     return html`<div class="barre-outils">
       ${p.Type_chaire ? html`<strong>${p.Type_chaire}</strong>` : ''}
-      ${urlValide(p.URL) ? html`<a class="btn primaire" href="${p.URL}" target="_blank" rel="noopener noreferrer">Voir la chaire ↗</a>` : ''}
+      ${pageOfficielle(p)}
       <button class="btn" data-action="modifierChaire" data-id="${p.id}">Modifier le type et le lien</button>
     </div>`;
   }
@@ -51,7 +55,7 @@
         ${contacts.map(a=>html`<p>${a.Role} · ${lien('ecosysteme/personne/'+a.Personne,a._acteur.nom)}</p>`)}
         ${p.Description ? html`<p>${p.Description.slice(0,200)}${p.Description.length>200?'…':''}</p>` : ''}
         ${H.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}
-        <p>${lien('cluster/projets/'+p.id,'Explorer les relations →')}</p>
+        <div class="barre-outils">${pageOfficielle(p)}${lien('cluster/projets/'+p.id,'Explorer les relations →')}</div>
       </div></article>`);
     });
     const fiches=groupes.map((g,i)=>g.length ? html`<section><h3>${titres[i]} · ${g.length}</h3><div class="grille-2">${g}</div></section>` : null).filter(Boolean);
