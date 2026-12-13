@@ -82,7 +82,7 @@
         <dt>Prochaine revue</dt><dd>${r.Date_revue ? html`${Hub.formatDate(r.Date_revue)} <small>(${Hub.formatJourRelatif(r.Date_revue, ctx.now)})</small>` : '—'}</dd>
         <dt>Prochaine action</dt><dd>${e.prochaine ? e.prochaine.Titre : '—'}</dd>
         <dt>Dernier échange</dt><dd>${e.joursSansEchange === null ? '—' : `il y a ${e.joursSansEchange} j`}</dd></dl>`,
-      { actions: html`<button type="button" class="btn petit" data-action="pilotage" data-table="${table}" data-id="${r.id}">Modifier</button>` });
+      { actions: html`<button type="button" class="btn petit" data-action="pilotage" data-table="${table}" data-id="${r.id}">Modifier le pilotage</button>` });
   }
 
   function ficheOpportunite(ctx, id) {
@@ -104,9 +104,10 @@
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p>
           ${thematiques(ctx, o.Thematiques)}</div>
         <div class="fiche-actions">
+          ${boutonEdition("opportunites",o)}
           ${conversion ? html`<button type="button" class="btn primaire" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
           ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn primaire'))}
-          <button type="button" class="btn ${conversion || lies.length ? '' : 'primaire'}" data-action="statut-opportunite" data-id="${o.id}">Changer le statut</button>
+          <button type="button" class="btn" data-action="statut-opportunite" data-id="${o.id}">Changer le statut</button>
           <button type="button" class="btn" data-action="interaction" data-opportunite="${o.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
         </div>
@@ -152,7 +153,7 @@
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
         <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p>
           ${Hub.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}</div>
-          <div class="fiche-actions"><button class="btn primaire" data-action="statut-projet" data-id="${p.id}">Changer le statut</button>
+          <div class="fiche-actions">${boutonEdition("projets",p)}<button class="btn" data-action="statut-projet" data-id="${p.id}">Changer le statut</button>
           <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button></div>
       </header>
       ${chaire ? Hub.chaires.infos(p) : ''}
@@ -169,7 +170,64 @@
       </details>`;
   }
 
+  function boutonEdition(table, r) {
+    if (!r || r.Archive) return '';
+    return html`<button type="button" class="btn primaire" data-action="modifier-dossier" data-table="${table}" data-id="${r.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Modifier</button>`;
+  }
+
+  function modifierDossier(ctx, {table, id}) {
+    if (!['projets','opportunites'].includes(table)) return;
+    const r = ctx.db.parId(table, Number(id));
+    if (!r || r.Archive) throw new Hub.ErreurDonnees('Fiche indisponible.');
+    const projet = table === 'projets';
+    const champs = projet
+      ? [['Titre','Titre'],['Acronyme','Acronyme'],['Objectifs','Objectifs','textarea'],['Description','Description','textarea'],['Date_debut','Début','date'],['Date_fin_prevue','Fin prévue','date']]
+      : [['Titre','Titre'],['Description','Description','textarea'],['Commentaire','Commentaire','textarea'],['Montant_estime','Montant estimé','number'],['Echeance','Échéance','date'],['Date_debut_collaboration','Début de collaboration','date']];
+    const visibles = champs.filter(([cle])=>Object.hasOwn(r,cle));
+    const initial = (cle,type) => type==='date' ? Hub.ui.dateVersChamp(r[cle]) : String(r[cle]??'').replace(/\r\n?/g,'\n');
+    const ids = Array.isArray(r.Thematiques) ? r.Thematiques : [];
+    const themes = Hub.exploration.themes(ctx).map(t=>({id:t.id,label:Hub.exploration.nom(t),sous:t.Code}));
+    const corps = html`${visibles.map(([cle,label,type='text'])=>html`<label>${label}
+      ${type==='textarea' ? html`<textarea name="${cle}" rows="4">${initial(cle,type)}</textarea>`
+        : html`<input name="${cle}" type="${type}" value="${initial(cle,type)}" step="any">`}</label>`)}
+      ${'Thematiques' in r ? html`<div>Thématiques scientifiques${Hub.ui.selecteur('themes',themes,ids,'Thème ou code…')}</div>` : ''}`;
+    const zone = Hub.ui.modale({titre:projet?'Modifier le projet':'Modifier l’opportunité',corps,libelleValider:'Enregistrer',
+      async valider(form) {
+        const f = new FormData(form), patch = {};
+        if (!String(f.get('Titre')||'').trim()) return ['Renseignez le titre.'];
+        if (!form.checkValidity()) return ['Vérifiez les dates et les valeurs numériques.'];
+        for (const [cle,,type] of visibles) {
+          const v = String(f.get(cle)??'').replace(/\r\n?/g,'\n');
+          if (v===initial(cle,type)) continue;
+          patch[cle] = type==='date' ? Hub.ui.champVersDate(v) : type==='number' ? (v===''?null:Number(v)) : cle==='Titre' ? v.trim() : v;
+        }
+        if (patch.Titre && Hub.normaliser(patch.Titre)!==Hub.normaliser(r.Titre) && ctx.db.lignes(table).some(x=>
+          !x.Archive && x.id!==r.id && x.Sous_mission===r.Sous_mission && Hub.normaliser(x.Titre)===Hub.normaliser(patch.Titre)))
+          return ['Ce titre existe déjà dans cette sous-mission.'];
+        if ('Date_debut' in patch || 'Date_fin_prevue' in patch) {
+          const p = {...r,...patch};
+          if (p.Date_debut && p.Date_fin_prevue && p.Date_debut>p.Date_fin_prevue) return ['La fin prévue précède le début.'];
+        }
+        if ('Thematiques' in r) {
+          const choix = Hub.ui.lireSelecteur(form,'themes');
+          const suite = [...ids.filter(i=>choix.includes(i)||!themes.some(t=>t.id===i)),...choix.filter(i=>!ids.includes(i))];
+          if (suite.length!==ids.length || suite.some((i,n)=>i!==ids[n])) patch.Thematiques=suite;
+        }
+        if (!Object.keys(patch).length) return [];
+        const actuel=ctx.db.parId(table,r.id);
+        if (!actuel || actuel.Archive || Object.keys(patch).some(k=>JSON.stringify(actuel[k])!==JSON.stringify(r[k])))
+          return ['La fiche a changé. Rouvrez-la avant de modifier ces informations.'];
+        await ctx.db.modifier(table,r.id,patch);
+        Hub.ui.toast(projet?'Projet mis à jour':'Opportunité mise à jour');
+        return [];
+      }
+    });
+    Hub.ui.activerSelecteurs(zone);
+  }
+  Hub.actions.ACTIONS['modifier-dossier'] = modifierDossier;
+
   Hub.vues.projets = {
+    boutonEdition,
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     apres(contenu) {
       const liste=contenu.querySelector('.pf-liste');
