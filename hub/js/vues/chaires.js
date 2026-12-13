@@ -58,7 +58,7 @@
     return html`<p class="ariane">${lien('recherche','Recherche')} › Chaires</p>
       <div class="barre-outils"><h2>Chaires · ${toutes.length}</h2>
       <input type="search" class="recherche-locale" data-etat-q aria-label="Filtrer les chaires" placeholder="Titre, personne, thème…" value="${etat.q||''}">
-      ${erreur ? '' : html`<button class="btn primaire" data-action="chaire">+ Créer une chaire</button><button class="btn" data-action="importChaires">Intégrer le catalogue</button>`}</div>
+      ${erreur ? '' : html`<button class="btn primaire" data-action="chaire">+ Créer une chaire</button>`}</div>
       ${erreur ? html`<p class="bandeau attention">${erreur}</p>` : ''}
       ${fiches.length ? fiches : vide(toutes.length ? 'Aucune chaire pour ce filtre.' : 'Aucune chaire renseignée dans Grist.')}`;
   }
@@ -126,47 +126,6 @@
       return [];
     }});
   };
-  H.actions.ACTIONS.importChaires = ctx=>H.ui.modale({titre:'Intégration des chaires SequoIA',libelleValider:'Intégrer les 12 fiches',corps:html`<p>Ajouter URL et Type_chaire dans Projets. Compléter les liens et catégories, conserver les fiches existantes, créer les chaires manquantes et leurs titulaires en accès restreint.</p><label>Catalogue JSON<textarea name="catalogue"></textarea></label>`,async valider(form){
-    const rows=JSON.parse(new FormData(form).get('catalogue'));
-    if(rows.length!==12 || new Set(rows.map(r=>r.code)).size!==12 || rows.some(r=>!types.includes(r.type)||!r.url.startsWith('https://cluster-sequoia.univ-rennes.fr/fr/')))return ['Catalogue incorrect'];
-    const db=ctx.db;
-    await db.charger(['projets','personnes','partiesPrenantes','historiqueProjets','thematiques']);
-    if(indisponible(ctx))return [indisponible(ctx)];
-    const {mission,domaine}=contexte(ctx);
-    const ops=[];
-    let next=-1;
-    function add(table,champs){
-      const idTemporaire=next--;
-      ops.push({type:'creer',table,idTemporaire,champs:{...champs,Confidentialite:'Restreint'}});
-      return idTemporaire;
-    }
-    const norm=H.normaliser;
-    for(const r of rows){
-      const matches=db.lignes('projets').filter(p=>[p.Titre,p.Acronyme].some(v=>norm(v||'')===norm(r.code))||p.URL===r.url);
-      const fields={URL:r.url,Type_chaire:r.type};
-      if(matches.length){
-        const p=matches[0];
-        if(matches.length!==1||!estChaire(p,mission,ctx)||(p.URL&&p.URL!==r.url)||(p.Type_chaire&&p.Type_chaire!==r.type))return ['Conflit '+r.code];
-        const fin='\n\nFiche SequoIA — '+r.url;
-        if(r.code!=='FANG'&&p.Description?.endsWith(fin))fields.Description=p.Description.slice(0,-fin.length);
-        ops.push({type:'modifier',table:'projets',id:p.id,champs:fields});continue;
-      }
-      const Thematiques=H.exploration.themes(ctx).filter(t=>r.themes.includes(t.Code)||r.themes.includes(t.Nom_FR)).map(t=>t.id);
-      const Projet=add('projets',{...fields,Titre:r.code,Description:r.description,Type:'Chaire',Statut:'En cours',Thematiques,Domaines:[domaine.id],Sous_mission:mission.id});
-      for(const nom of r.nom.split(' et ')){
-        const [Prenom,...reste]=nom.split(' '),Nom=reste.join(' ');
-        const ps=db.lignes('personnes').filter(p=>norm(p.Nom)===norm(Nom)&&norm(p.Prenom)===norm(Prenom));
-        if(ps.length>1||ps[0]?.Archive)return ['Homonyme ou archive '+nom];
-        const Personne=ps[0]?.id||add('personnes',{Nom,Prenom});
-        add('partiesPrenantes',{Projet,Personne,Role:r.code==='PYTHAI'?'Co-titulaire':'Titulaire'});
-      }
-      add('historiqueProjets',{Projet,Nouveau_statut:'En cours',Date_transition:H.maintenant()});
-    }
-    await db.preparerChaires(types);
-    await db.executer(ops);
-    H.ui.toast('Catalogue intégré');
-    return [];
-  }});
   H.actions.ACTIONS.chaire = creer;
   H.chaires = {infos,catalogue,chaires,contexte,estChaire};
 })(typeof window !== 'undefined' ? window.Hub : globalThis.Hub);
