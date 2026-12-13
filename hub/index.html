@@ -11,39 +11,45 @@
 <link rel="stylesheet" href="../vendor/leaflet.css">
 <link rel="stylesheet" href="../vendor/MarkerCluster.css">
 <link rel="stylesheet" href="./hub.css?v=20261213th1">
-<script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
-<script src="../vendor/marked-15.0.12.min.js"></script>
-<script src="../vendor/purify-3.4.16.min.js"></script>
-<script src="../vendor/leaflet.js"></script>
-<script src="../vendor/leaflet.markercluster.js"></script>
-<script src="../carte.js"></script>
-<script src="./assets/fond-carte.js"></script>
-<script src="./js/noyau.js?v=20261212h"></script>
-<script src="./js/schema.js?v=20261211e"></script>
-<script src="./js/donnees.js?v=20261211d"></script>
-<script src="./js/relations.js?v=20261211d"></script>
-<script src="./js/metier.js?v=20261211a"></script>
-<script src="./js/markdown.js?v=20261211a"></script>
-<script src="./js/composants.js?v=20261211g"></script>
-<script src="./js/actions.js?v=20261212i"></script>
-<script src="./js/vues/taches.js?v=20261211a"></script>
-<script src="./js/vues/monespace.js?v=20261211a"></script>
-<script src="./js/vues/carte-ecosysteme.js?v=20261212h"></script>
-<script src="./js/vues/organigramme.js?v=20261213th1"></script>
-<script src="./js/vues/ecosysteme.js?v=20261213e"></script>
-<script src="./js/vues/projets.js?v=20261213b"></script>
-<script src="./js/vues/interactions.js?v=20261211l"></script>
-<script src="./js/vues/wiki.js?v=20261212i"></script>
-<script src="./js/vues/pilotage.js?v=20261211l"></script>
-<script src="./js/vues/assistant.js?v=20261211a"></script>
-<script src="./js/vues/domaines.js?v=20261213th1"></script>
-<script src="./js/vues/reseau.js?v=20261213ux1"></script>
-<script src="./js/vues/chaires.js?v=20261213ux1"></script>
-<script src="./js/vues/dossiers.js?v=20261212i"></script>
-<script src="./js/app.js?v=20261213th1"></script>
-<script src="./js/demarrage.js?v=20261211a"></script>
+<link rel="preload" as="script" data-module href="https://grist.numerique.gouv.fr/grist-plugin-api.js">
+<link rel="preload" as="script" data-module href="../vendor/marked-15.0.12.min.js">
+<link rel="preload" as="script" data-module href="../vendor/purify-3.4.16.min.js">
+<link rel="preload" as="script" data-module href="../vendor/leaflet.js">
+<link rel="preload" as="script" data-module href="../vendor/leaflet.markercluster.js">
+<link rel="preload" as="script" data-module href="../carte.js">
+<link rel="preload" as="script" data-module href="./assets/fond-carte.js">
+<link rel="preload" as="script" data-module href="./js/noyau.js?v=20261212h">
+<link rel="preload" as="script" data-module href="./js/schema.js?v=20261211e">
+<link rel="preload" as="script" data-module href="./js/donnees.js?v=20261211d">
+<link rel="preload" as="script" data-module href="./js/relations.js?v=20261211d">
+<link rel="preload" as="script" data-module href="./js/metier.js?v=20261211a">
+<link rel="preload" as="script" data-module href="./js/markdown.js?v=20261211a">
+<link rel="preload" as="script" data-module href="./js/composants.js?v=20261211g">
+<link rel="preload" as="script" data-module href="./js/actions.js?v=20261212i">
+<link rel="preload" as="script" data-module href="./js/vues/taches.js?v=20261211a">
+<link rel="preload" as="script" data-module href="./js/vues/monespace.js?v=20261211a">
+<link rel="preload" as="script" data-module href="./js/vues/carte-ecosysteme.js?v=20261212h">
+<link rel="preload" as="script" data-module href="./js/vues/organigramme.js?v=20261213th1">
+<link rel="preload" as="script" data-module href="./js/vues/ecosysteme.js?v=20261213e">
+<link rel="preload" as="script" data-module href="./js/vues/projets.js?v=20261213b">
+<link rel="preload" as="script" data-module href="./js/vues/interactions.js?v=20261211l">
+<link rel="preload" as="script" data-module href="./js/vues/wiki.js?v=20261212i">
+<link rel="preload" as="script" data-module href="./js/vues/pilotage.js?v=20261211l">
+<link rel="preload" as="script" data-module href="./js/vues/assistant.js?v=20261211a">
+<link rel="preload" as="script" data-module href="./js/vues/domaines.js?v=20261213th1">
+<link rel="preload" as="script" data-module href="./js/vues/reseau.js?v=20261213ux1">
+<link rel="preload" as="script" data-module href="./js/vues/chaires.js?v=20261213ux1">
+<link rel="preload" as="script" data-module href="./js/vues/dossiers.js?v=20261212i">
+<link rel="preload" as="script" data-module href="./js/app.js?v=20261213th1">
+
+<script defer src="./js/chargement.js?v=1"></script>
 </head>
 <body>
+<section id="hub-attente" style="position:absolute;inset:0;z-index:5;background:#f6f8fc;color:#203057;font:16px system-ui;padding:8%">
+  <strong>SequoIA Hub</strong>
+  <p role="status">Chargement de l’application…</p>
+  <a href="" style="color:#234f87;text-decoration:underline">Relancer le Hub</a>
+</section>
 <div id="hub"></div>
 </body>
 </html>
