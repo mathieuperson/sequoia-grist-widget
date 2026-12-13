@@ -95,8 +95,8 @@
     const lignes = selection?.liste.filter(r=>H.contient(cle==='domaines' ? H.vues[r.id].titre :
       [titre(cle,r),r.Code,r.Sigle,r.Nom_EN,r.Synonymes].join(' '),etat.q||''));
     return html`<div class="rx">
-      <header class="rx-top"><div><div class="rx-chemin">${k ? html`${lien('cluster','SequoIA')}${precedents} / ${cat}` : 'VUE D’ENSEMBLE'}</div>
-        <h2>${k ? label : 'Explorer le Cluster'}</h2></div>${H.filtreProspects(ctx)}${actions(k,x)}</header>
+      <header class="rx-top"><div><div class="rx-chemin">${k ? html`${lien('cluster','SequoIA')}${precedents} / ${cat}` : 'SEQUOIA HUB'}</div>
+        <h2>${k ? label : 'Explorer le cluster'}</h2></div>${H.filtreProspects(ctx)}${actions(k,x)}</header>
       <div class="rx-corps">
         <section class="rx-plan" aria-label="Relations de ${label}">
           <div class="rx-toile">
@@ -104,7 +104,7 @@
               ${points.map(p=>html`<line x1="50" y1="50" x2="${p.left}" y2="${p.top}" class="${p.key===cle?'choisi':''}"/>`)}
             </svg>
             <div class="rx-centre"><small>${cat}</small><strong>${label}</strong>
-              ${k ? lien(types[k][4]+x.id,'Fiche complète ↗') : lien('cluster/missions','Organisation ↗')}</div>
+              ${k ? lien(types[k][4]+x.id,'Ouvrir la fiche') : lien('cluster/missions','Organisation')}</div>
             ${points.map(p=>html`<button class="rx-noeud" style="left:${p.left}%;top:${p.top}%" data-etat-filtre="${p.key}"
               aria-pressed="${String(p.key===cle)}" aria-controls="rx-detail">${icone(types[p.key][1],17)}<strong>${p.liste.length}</strong><span>${types[p.key][0]}</span></button>`)}
           </div>
@@ -117,7 +117,7 @@
             : vide('Aucun lien renseigné dans Grist.')}
         </aside>
       </div>
-      <nav class="rx-pied" aria-label="Vues complémentaires">${lien('sciences','Feuille de route')}${lien('ecosysteme/carte','Carte géographique')}${lien('activites/international','International')}${lien('taches','Tâches')}${lien('pilotage','Indicateurs')}</nav>
+
     </div>`;
   }
   H.reseau = {groupes,ref};
