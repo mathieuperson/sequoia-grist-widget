@@ -30,6 +30,7 @@
     const journal = f.interactions.filter(i=>!i.Archive);
     return html`<div class="ds-fiche">
       <div class="ds-actions">
+        ${H.vues.projets.boutonEdition?.(k,r)}
         <button class="btn primaire" data-action="interaction" data-reseau="oui" data-reunion="oui" data-mission="${r.Sous_mission||m.id}" ${attr}>+ Réunion et CR</button>
         <button class="btn" data-action="${projet?'statut-projet':'statut-opportunite'}" data-id="${r.id}">Changer le statut</button>
         ${lien('cluster/'+k+'/'+r.id,html`${icone('reseau',15)} Relations`,'btn')}
