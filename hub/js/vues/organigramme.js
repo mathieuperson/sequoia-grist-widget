@@ -360,5 +360,5 @@
             </details>`)}</details>`)}</div>` : vide('Aucune structure ne correspond aux filtres sélectionnés.')}
       </div>`}</section>`;
   }
-  Hub.organigramme = { rendre, monter };
+  Hub.organigramme = { rendre, monter, profil };
 })(typeof window !== 'undefined' ? window : globalThis);

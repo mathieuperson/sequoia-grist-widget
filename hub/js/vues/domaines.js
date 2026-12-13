@@ -190,50 +190,122 @@
       </section>`;
   }};
   const groupes = [
-    ['structures','Structures','ecosysteme/structure/',x=>x.Nom],
-    ['personnes','Personnes','ecosysteme/personne/',H.relations.nomPersonne],
-    ['projets','Projets','projets/projet/',x=>x.Titre],
-    ['opportunites','Opportunités','projets/opportunite/',x=>x.Titre],
-    ['interactions','Interactions','interactions/',x=>x.Objet],
+    ['projets','Projets','projets/projet/',x=>x.Titre,'cible'],
+    ['structures','Structures','ecosysteme/structure/',x=>x.Nom,'institution'],
+    ['opportunites','Opportunités','projets/opportunite/',x=>x.Titre,'lien'],
+    ['personnes','Personnes','ecosysteme/personne/',H.relations.nomPersonne,'personne'],
+    ['interactions','Interactions','interactions/',x=>x.Objet,'bulle']
   ];
-  const liensThemes = liste => raccourcis(liste.map(t=>[route(t),t.Code+' · '+nom(t)]));
-  H.vues.sciences = {titre:'Sciences',icone:'etincelle',rendre(ctx,[id] = [],etat = {}){
-    const liste = themes(ctx);
-    const piliers = liste.filter(pilier);
-    if (!id) {
-      const autres = liste.filter(t=>!pilier(t) && !piliers.some(p=>enfants(liste,p).includes(t)));
-      return html`${fil('Sciences')}<h2>Piliers scientifiques</h2>
-        <p>Ouvrez un pilier pour voir les fiches associées à ses thématiques.</p>
-        <div class="ex-piliers">${piliers.map(p=>carte(route(p),nom(p),'etincelle',p.Code+' · '+enfants(liste,p).length+' thématiques','',
-          ({P1:'violet',P2:'bleu',P3:'vert'})[p.Code]))}</div>
-        ${!liste.length ? vide('Aucune thématique disponible dans Grist.') : ''}
-        ${autres.length ? html`<h3>Axes CRM et autres thématiques</h3><p>Ces fiches conservent leur classement d’origine.</p>${liensThemes(autres)}` : ''}
-        <p>${lien('wiki/thematiques','Consulter la feuille de route')}</p>`;
-    }
-    const t = liste.find(x=>x.id===Number(id));
-    if (!t) return html`${fil(lien('sciences','Sciences'))}${vide('Thématique indisponible.')}`;
-    const parent = piliers.find(p=>enfants(liste,p).includes(t));
-    const sous = enfants(liste,t);
-    const ids = new Set([t.id,...sous.map(x=>x.id)]);
+  const dessins = {
+    P1:'M9 3H5v4H3v10h2v4h4m6-18h4v4h2v10h-2v4h-4M9 9h6v6H9zM12 3v6m0 6v6M3 12h6m6 0h6',
+    P2:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',
+    P3:'M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0M6 9a6 6 0 0 1 12 0',
+    'P1.1':'M19 4H5l8 8-8 8h14M19 4v3m0 10v3',
+    'P1.2':'M3 6h4c5 0 5 12 10 12h4l-3-3m3 3-3 3M3 18h4q2 0 3-3m4-6q1-3 3-3h4l-3-3m3 3-3 3',
+    'P1.3':'M8 4H4v17h16V4h-4M8 2h8v5H8zM8 13l3 3 5-6',
+    'P1.4':'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+    'P1.5':'M6 14a3 3 0 1 0 0-6 3 3 0 1 0 0 6ZM1 21a5 5 0 0 1 10 0M12 3h10v10h-5l-5 4zm3 4h4',
+    'P1.6':'M12 3v17m-5 1h10M4 6h16M5 6l-4 9h8zm14 0-4 9h8z',
+    'P2.1':'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM6 12h3l2-4 2 8 2-4h3',
+    'P2.2':'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+    'P2.3':'M2 12Q12-3 22 12 12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+    'P2.4':'M4 7h16v13H4zM12 3v4M2 12v4m20-4v4M8 12v1m8-1v1m-6 4h4',
+    'P3.1':'M2 12h20M12 2v20M3 18C7 18 7 5 12 5s5 13 9 13',
+    'P3.2':'M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+    'P3.3':'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M3 12l9 5 9-5'
+  };
+  const pictogramme=t=>{
+    const d=dessins[t.Code];
+    return d ? html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` : icone('etincelle',18);
+  };
+  const ton=t=>({P1:'core',P2:'securite',P3:'ocean'})[String(t.Code).split('.')[0]]||'autre';
+  const axeLien=t=>lien(route(t),html`${pictogramme(t)}<span><small>${t.Code}</small>${nom(t)}</span>`,'th-axe '+ton(t));
+  function sommaire(liste,piliers) {
+    const autres=liste.filter(t=>!pilier(t)&&!piliers.some(p=>enfants(liste,p).includes(t)));
+    return html`<div class="th">
+      <div class="th-outils"><h2>Piliers scientifiques</h2>${lien('wiki/thematiques','Feuille de route')}</div>
+      <div class="th-piliers">${piliers.map(p=>html`<section class="th-col ${ton(p)}">
+        ${lien(route(p),html`<i>${pictogramme(p)}</i><span><small>Pilier ${p.Code.slice(1)}</small>${nom(p)}</span>${icone('suivant',16)}`,'th-principal')}
+        ${enfants(liste,p).map(axeLien)}
+      </section>`)}</div>
+      ${autres.length?html`<details class="th-autres"><summary>Autres thématiques · ${autres.length}</summary><div class="th-axes">${autres.map(axeLien)}</div></details>`:''}
+      ${liste.length?'':vide('Aucune thématique disponible.')}
+    </div>`;
+  }
+  function regrouper(lignes,cle,ordre=[]) {
+    const m=new Map();
+    for(const x of lignes){const k=cle(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x);}
+    const rang=k=>ordre.includes(k)?ordre.indexOf(k):ordre.length;
+    return [...m].sort(([a],[b])=>rang(a)-rang(b)||H.comparerFr(a,b));
+  }
+  function classementProjet(ctx,p) {
+    const [domaine]=classement(ctx,p);
+    const s=ctx.db.parId('missions',p.Sous_mission);
+    const m=ctx.db.parId('missions',s?.Parent||p.Mission);
+    return {p,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
+      sous:industrielle(ctx,p)?'Chaires industrielles':libelle(s?.Nom)||'Sous-mission à préciser'};
+  }
+  function projetsTheme(ctx,lignes) {
+    const ordre=['Recherche','Innovation','Formation','Événementiel','Opérations'];
+    const symboles=['etincelle','lien','livre','bulle','graphe'];
+    const domaines=regrouper(lignes,x=>x.domaine,ordre);
+    return domaines.map(([d,projets])=>html`<details open class="th-domaine">
+      <summary>${icone(symboles[ordre.indexOf(d)]||'cible',18)}${d}<small>${projets.length}</small></summary>
+      ${regrouper(projets,x=>x.mission).map(([m,ms])=>regrouper(ms,x=>x.sous).map(([s,ss])=>html`
+        <div class="th-mission"><span>${m}</span>${icone('suivant',14)}<strong>${s}</strong><small>${ss.length}</small></div>
+        <div class="th-projets">${ss.map(({p})=>lien('projets/projet/'+p.id,html`<span>${p.Titre||p.Acronyme||'Sans titre'}</span>${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
+    </details>`);
+  }
+  function structuresTheme(lignes,famille,q) {
+    const familles=regrouper(lignes,s=>H.organigramme.profil(s).famille,
+      ['Recherche','Entreprises','Établissements de formation','Acteurs de l’innovation','Institutions']);
+    const choix=familles.some(([k])=>k===famille)?famille:'';
+    const boutons=[['',lignes],...familles];
+    const sections=familles.filter(([k])=>!choix||choix===k).map(([k,rows])=>{
+      const visibles=rows.filter(s=>H.contient([s.Nom,s.Sigle,s.Nature,...(s.Categories||[]),...(s.Alias||[])].join(' '),q));
+      if(!visibles.length)return null;
+      return html`<section class="th-famille"><h3>${k} <small>${visibles.length}</small></h3>
+        <div class="th-structures">${visibles.map(s=>lien('ecosysteme/structure/'+s.id,html`
+          ${H.ui.logoStructure(s)}<span><strong>${s.Sigle||s.Nom||'Sans nom'}</strong>
+          <small>${s.Sigle&&s.Nom!==s.Sigle?s.Nom:s.Nature}</small></span>`,'th-structure'))}</div></section>`;
+    }).filter(Boolean);
+    return html`<div class="th-filtres">${boutons.map(([k,g])=>html`<button type="button" aria-pressed="${String(choix===k)}" data-etat-periode="${k}">${k||'Toutes'} · ${g.length}</button>`)}</div>
+      ${sections.length?sections:vide('Aucune structure pour ce filtre.')}`;
+  }
+  H.vues.sciences={titre:'Thématiques',icone:'etincelle',rendre(ctx,[id]=[],etat={}){
+    const liste=themes(ctx),piliers=liste.filter(pilier);
+    if(!id)return sommaire(liste,piliers);
+    const t=liste.find(x=>x.id===Number(id));
+    if(!t)return html`${lien('sciences','Thématiques')}${vide('Thématique indisponible.')}`;
+    const parent=piliers.find(p=>enfants(liste,p).includes(t));
+    const sous=enfants(liste,t);
+    const ids=new Set([t.id,...sous.map(x=>x.id)]);
     const {visible}=H.perimetre(ctx);
-    const resultats = groupes.map(([table,label,url,titre])=>{
-      const lignes = actifs(ctx,table).filter(x=>visible(table,x.id) && Array.isArray(x.Thematiques) && x.Thematiques.some(k=>ids.has(k)))
-        .map(x=>[url+x.id,titre(x)||'Sans titre']).sort((a,b)=>a[1].localeCompare(b[1],'fr'));
-      return {table,label,lignes};
-    }).filter(g=>g.lignes.length);
-    const groupe = resultats.find(g=>g.table===etat.filtre) || resultats[0];
-    const trouves = groupe?.lignes.filter(([,label])=>H.contient(label,etat.q||''));
-    return html`${lien("cluster/thematiques/"+t.id,"Explorer les relations","btn")} ${fil(lien('sciences','Sciences'),...(parent?[lien(route(parent),nom(parent))]:[]),t.Code)}
-      <h2>${nom(t)}</h2><p>${t.Origine} ${t.Description}</p>
-      ${sous.length ? liensThemes(sous) : ''}
-      <div class="barre-outils"><h3>Fiches associées</h3>${H.filtreProspects(ctx)}</div>
-      ${sous.length ? html`<p>Les résultats incluent les sous-thématiques, sans compter deux fois une même fiche.</p>` : ''}
-      ${groupe ? html`<div class="ex-liens">${resultats.map(g=>html`<button type="button" class="btn" aria-pressed="${String(g===groupe)}" data-etat-filtre="${g.table}">${g.label} · ${g.lignes.length}</button>`)}</div>
-        <input class="recherche-locale" type="search" data-etat-q value="${etat.q||''}" placeholder="Filtrer par nom ou titre…" aria-label="Filtrer les fiches">
-        ${trouves.length ? html`<ul class="ex-resultats">${trouves.map(([url,label])=>html`<li>${lien(url,label)}</li>`)}</ul>` : vide('Aucun résultat pour ce filtre.')}`
-        : vide('Aucune fiche reliée pour ce périmètre.')}
-      ${pilier(t) ? lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier') : ''}
-    `;
+    const resultats=groupes.map(([table,label,url,titre,symbole])=>{
+      const lignes=actifs(ctx,table).filter(x=>visible(table,x.id)&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k)))
+        .sort((a,b)=>H.comparerFr(titre(a)||'',titre(b)||''));
+      return {table,label,url,titre,symbole,lignes};
+    }).filter(g=>['projets','structures'].includes(g.table)||g.lignes.length);
+    const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
+    const q=etat.q||'';
+    const projets=g.table==='projets',structures=g.table==='structures';
+    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire].join(' '),q)):
+      g.lignes.filter(x=>H.contient(g.titre(x)||'',q));
+    const axes=parent?enfants(liste,parent):sous;
+    return html`<div class="th ${ton(parent||t)}">
+      <div class="th-outils th-chemin"><div>${lien('sciences','Thématiques')}${parent?html` › ${lien(route(parent),nom(parent))}`:''} › ${t.Code}</div>
+      ${lien('cluster/thematiques/'+t.id,html`${icone('reseau',15)} Relations`,'btn')}</div>
+      <header class="th-titre"><i>${pictogramme(t)}</i><h2>${nom(t)}</h2>
+      ${axes.length?html`<details class="th-choix"><summary>${parent?'Changer d’axe':'Axes du pilier · '+axes.length}</summary><div class="th-axes">${axes.map(axeLien)}</div></details>`:''}</header>
+      ${t.Description?html`<details class="th-description"><summary>Présentation</summary><p>${t.Description}</p></details>`:''}
+      <div class="th-onglets">${resultats.map(x=>html`<button type="button" aria-pressed="${String(x===g)}" data-etat-filtre="${x.table}">${icone(x.symbole,16)}${x.label}<small>${x.lignes.length}</small></button>`)}</div>
+      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${projets?'Projet, domaine, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
+        ${H.filtreProspects(ctx)}</div>
+      ${sous.length?html`<p class="th-note">Axes du pilier inclus · chaque fiche est comptée une seule fois.</p>`:''}
+      ${structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun projet lié à cette thématique.') :
+        projets?projetsTheme(ctx,lignes):html`<ul class="ex-resultats">${lignes.map(x=>html`<li>${lien(g.url+x.id,g.titre(x)||'Sans titre')}</li>`)}</ul>`}
+      ${pilier(t)?html`<p>${lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier')}</p>`:''}
+    </div>`;
   }};
   H.exploration = {themes, nom, route, pilier, enfants};
 })(typeof window !== 'undefined' ? window : globalThis);

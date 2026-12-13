@@ -868,3 +868,62 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   #hub-nav .nav-entree {padding-block:3px;min-height:32px}
   #hub-nav .nav {padding-bottom:8px}
 }
+
+/* Exploration des thématiques */
+.th {--teinte:#344d75;--pale:#edf2fa;container-type:inline-size}
+.th .core,.th.core {--teinte:#6840ad;--pale:#f1ebff}
+.th .securite,.th.securite {--teinte:#185aa9;--pale:#e7f2ff}
+.th .ocean,.th.ocean {--teinte:#066b51;--pale:#ddf6eb}
+.th :is(.th-outils,.th-titre,.th-onglets,.th-filtres,.th-principal,.th-axe,.th-structure,.th-mission,.th-projet,.th-domaine>summary,button) {display:flex;align-items:center;gap:9px}
+.th svg {flex:none}
+.th a {text-decoration:none}
+.th-outils {justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.th-outils .recherche-locale {margin:0;max-width:380px;min-width:0;flex:1 1 190px}
+.th-piliers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.th-col,.th-domaine,.th-structure,.th-autres {border:1px solid var(--trait);background:white;border-radius:13px;box-shadow:var(--ombre)}
+.th-col {overflow:hidden;min-width:0}
+.th i {display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:11px;background:var(--teinte);color:white}
+.th-principal {padding:14px 12px;background:var(--pale);color:var(--teinte);font-size:15px;line-height:1.28;font-weight:680;min-height:100px}
+.th-principal span,.th-projet>span:first-child {flex:1;min-width:0;overflow-wrap:anywhere}
+.th :is(.th-principal,.th-axe) small {display:block;font-weight:600;letter-spacing:.03em;font-size:11px;color:var(--teinte);margin-bottom:3px}
+.th-axe {padding:11px 13px;color:var(--encre);font-size:13px;font-weight:500;line-height:1.35;border-top:1px solid var(--sep);overflow-wrap:anywhere}
+.th-axe svg {color:var(--teinte);width:18px}
+.th-axe:hover,.th-structure:hover,.th-projet:hover,.th-domaine>summary:hover {background:var(--pale)}
+.th-principal:hover span,.th-chemin a:hover {text-decoration:underline}
+.th-axes,.th-structures,.th-projets {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+.th summary {cursor:pointer;font-weight:600}
+.th-autres {margin:16px 0}
+.th-autres summary {padding:13px 15px}
+.th-chemin {font-size:13px;color:var(--texte-2)}
+.th-titre {margin:8px 0 15px;flex-wrap:wrap;position:relative}
+.th-titre h2 {flex:1;min-width:min(100%,190px);overflow-wrap:anywhere}
+.th-choix summary {border-radius:8px;color:var(--teinte);background:var(--pale);font-size:13px;padding:8px 12px}
+.th-choix[open] {width:100%}
+.th-choix .th-axes {background:white;border:1px solid var(--trait);border-radius:10px;margin-top:8px;overflow:hidden}
+.th-description {margin-bottom:12px;color:var(--texte-2)}
+.th-onglets {border-bottom:1px solid var(--trait);margin:0 0 13px;flex-wrap:wrap}
+.th button {border:0;cursor:pointer;background:transparent;color:var(--texte-2);font:550 13px var(--police);padding:10px 11px}
+.th-onglets button[aria-pressed=true] {color:var(--teinte);box-shadow:inset 0 -3px var(--teinte)}
+.th button:hover {background:var(--pale)}
+.th :is(.th-onglets,.th-mission,.th-domaine>summary,.th-famille h3) small {font-size:12px;font-weight:600;padding:2px 7px;border-radius:12px;background:#edf1f7;color:#52637c}
+.th-onglets button[aria-pressed=true] small {background:var(--teinte);color:white}
+.th-note {margin:0 0 12px;font-size:12px;color:var(--texte-2)}
+.th-domaine {margin-bottom:14px;overflow:hidden}
+.th-domaine>summary {padding:12px 16px;font-size:16px;list-style:none}
+.th-domaine>summary svg {color:var(--teinte)}
+.th-domaine>summary::after {content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
+.th-domaine[open]>summary::after {transform:rotate(45deg)}
+.th-mission {background:var(--pale);color:var(--teinte);font-size:13px;flex-wrap:wrap;padding:9px 16px}
+.th-mission small {margin-left:auto}
+.th-projets {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:var(--sep)}
+.th-projet {padding:12px 15px;background:white;font-size:13px;color:var(--encre);font-weight:600}
+.th-projet svg {color:#73849d}
+.th-filtres {flex-wrap:wrap;margin:12px 0}
+.th-filtres button {padding:6px 10px;border:1px solid var(--trait);border-radius:18px;font-size:12px;background:white}
+.th-filtres button[aria-pressed=true] {border-color:var(--teinte);background:var(--teinte);color:white}
+.th-famille h3 {margin:20px 0 10px}
+.th-structures {gap:10px}
+.th-structure {padding:12px;min-height:76px;color:var(--encre);font-size:13px;overflow-wrap:anywhere}
+.th-structure .logo-acteur {width:46px;height:46px;border-radius:10px;flex:none;background:var(--pale);color:var(--teinte);font-size:14px}
+.th-structure small {display:block;margin-top:3px;font-size:12px}
+@container(max-width:670px){.th-piliers {grid-template-columns:1fr}.th-principal {min-height:0}.th-onglets button {padding:8px 5px;gap:5px}}

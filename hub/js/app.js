@@ -88,7 +88,7 @@
     return {espace:'recherche', params, ficheChaire:!!p};
   }
 
-  const noms = {cluster:'Carte des relations',sciences:'Piliers scientifiques',activites:'Pilotage',wiki:'Wiki',monespace:'Mon espace'};
+  const noms = {cluster:'Carte des relations',sciences:'Thématiques',activites:'Pilotage',wiki:'Wiki',monespace:'Mon espace'};
   const groupesMenu = [
     ['Explorer',['cluster','ecosysteme','sciences']],
     ['Domaines',['formation','recherche','innovation','evenementiel','operations']],
@@ -172,6 +172,9 @@
     function rendre() {
       ctx.now = Hub.maintenant();
       const route = lireRoute();
+      if (route.espace==='sciences' && derniereRoute!==route.espace+'/'+route.params.join('/')) {
+        etats[cleEtat(route)]={};
+      }
       if (db.etat.charge && route.espace === 'wiki' && route.params[0] === 'pool') {
         const pools = Hub.domaines.missionsDomaine(ctx, 'innovation').sous.filter(s => Hub.relations.estPool(s.Nom));
         if (pools.length === 1) { racine.location.replace('#/innovation/mission/' + pools[0].id); return; }
@@ -260,9 +263,10 @@
       const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode]');
       if (bouton && el.contenu.contains(bouton)) {
         const attr = bouton.hasAttribute('data-etat-filtre') ? 'filtre' : 'periode';
-        if (bouton.matches('.rx-noeud')) delete etatCourant().q;
+        if (bouton.matches('.rx-noeud,.th-onglets button')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();
+        if (bouton.closest('.th')) el.contenu.querySelector('.th [data-etat-'+attr+'][aria-pressed=true]')?.focus({preventScroll:true});
         if (bouton.closest('.mt')) {
           const cible = el.contenu.querySelector('.mt-selection button') || el.contenu.querySelector('.mt-scroll');
           cible?.focus({preventScroll:true});
