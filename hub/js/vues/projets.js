@@ -155,6 +155,7 @@
           <div class="fiche-actions"><button class="btn primaire" data-action="statut-projet" data-id="${p.id}">Changer le statut</button>
           <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button></div>
       </header>
+      ${chaire ? Hub.chaires.infos(p) : ''}
       ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
       ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}

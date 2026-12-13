@@ -178,7 +178,17 @@
 
     function abonner(fn) { abonnes.add(fn); return () => abonnes.delete(fn); }
 
-    return { etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
+    async function preparerChaires(choices){
+      const t=physiquePourEcriture('projets');
+      const cols=await source.fetchTable(t);
+      const actions=[];
+      if(!('URL' in cols))actions.push(['AddColumn',t,'URL',{type:'Text',isFormula:false,widgetOptions:JSON.stringify({widget:'HyperLink'})}]);
+      if(!('Type_chaire' in cols))actions.push(['AddColumn',t,'Type_chaire',{type:'Choice',isFormula:false,widgetOptions:JSON.stringify({choices})}]);
+      if(actions.length)await source.applyUserActions(actions);
+      const check=await source.fetchTable(t);
+      if(!('URL' in check)||!('Type_chaire' in check))throw new ErreurDonnees('Colonnes indisponibles');
+    }
+    return { preparerChaires, etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
   }
 
   Hub.ErreurDonnees = ErreurDonnees;
