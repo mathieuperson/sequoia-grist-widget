@@ -60,8 +60,8 @@
     for (const m of racines) {
       const enfants = sous.filter(s => s.Parent === m.id);
       const ouverte = selection === m.id || enfants.some(s => s.id === selection);
-      if (selection && !ouverte && racines.some(r=>r.id===selection || sous.some(s=>s.id===selection && s.Parent===r.id))) continue;
-      entrees.push(item(prefixe + m.id, m.Nom, selection === m.id && !projet, ouverte ? liste(enfants.filter(s=>selection===m.id || s.id===selection).map(s => {
+      if (!ouverte) continue;
+      entrees.push(item(prefixe + m.id, m.Nom, selection === m.id && !projet, ouverte ? liste(enfants.filter(s=>s.id===selection || projet?.Sous_mission===s.id).map(s => {
         const active = s.id === selection || (selection === m.id && projet?.Sous_mission === s.id);
         const projets = active && projet ? [projet] : [];
         return item(s.id===missionChaires?.id ? "recherche/chaires" : prefixe + s.id, s.Nom, active && !projet, liste(projets.map(p =>
@@ -179,7 +179,7 @@
       const vue = Hub.vues[route.espace];
       const cle = cleEtat(route);
       const etat = (etats[cle] = etats[cle] || {});
-      const scrollNav = el.nav.firstElementChild?.scrollTop || 0;
+      const scrollNav = derniereRoute === route.espace + '/' + route.params.join('/') ? el.nav.firstElementChild?.scrollTop || 0 : 0;
       const contexte = contexteNavigation(ctx, route);
       conteneur.dataset.espace = contexte.espace;
       el.nav.innerHTML = String(navigation(ctx, contexte));
