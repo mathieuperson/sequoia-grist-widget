@@ -735,3 +735,14 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .pf-suite {padding:14px 20px;border-top:1px solid var(--bord)}
 .pf-suite .fiche-actions {justify-content:space-between}
 @media(max-width:720px){.pf-prospect summary{flex-wrap:wrap}.pf-prospect summary .meta{flex-basis:100%;order:4}.pf-entete{flex-wrap:wrap}}
+
+/* Piliers de la feuille de route et axes associés */
+.chips.themes-hub {gap:5px;align-items:center}
+.themes-hub .chip {font-size:12px;padding:3px 8px;line-height:1.45}
+.themes-hub a.chip {font-weight:650;text-decoration:none}
+.themes-hub .pilier-P1 {background:#ede5ff;color:#5b21a1}
+.themes-hub .pilier-P2 {background:#dcecff;color:#114d99}
+.themes-hub .pilier-P3 {background:#d9f5e7;color:#096043}
+.themes-hub .axe {background:#f0f3f7}
+.themes-hub .axe a {color:#46566c}
+.themes-hub a:hover,.themes-hub a:focus-visible {text-decoration:underline}
