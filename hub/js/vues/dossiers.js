@@ -30,9 +30,9 @@
     const journal = f.interactions.filter(i=>!i.Archive);
     return html`<div class="ds-fiche">
       <div class="ds-actions">
-        ${H.vues.projets.boutonEdition?.(k,r)}
-        <button class="btn primaire" data-action="interaction" data-reseau="oui" data-reunion="oui" data-mission="${r.Sous_mission||m.id}" ${attr}>+ Réunion et CR</button>
-        <button class="btn" data-action="${projet?'statut-projet':'statut-opportunite'}" data-id="${r.id}">Changer le statut</button>
+        ${H.actions.boutonEdition(k,r)}
+        <button class="btn" data-action="interaction" data-reseau="oui" data-reunion="oui" data-mission="${r.Sous_mission||m.id}" ${attr}>+ Réunion et CR</button>
+
         ${lien('cluster/'+k+'/'+r.id,html`${icone('reseau',15)} Relations`,'btn')}
         ${lien('projets/'+(projet?'projet':'opportunite')+'/'+r.id,'Fiche complète →')}
       </div>
@@ -62,7 +62,7 @@
           }).filter(({r,partenaire})=>H.contient([r.Titre,partenaire,r.Statut].join(' '),etat.q))
           .sort((a,b)=>H.comparerFr(a.r.Titre,b.r.Titre));
         return html`<section class="ds-groupe"><header><h3>${icone(projet?'graphe':'cible',17)} ${projet?'Projets':'Opportunités'} <small>${visibles.length}</small></h3>
-          <button class="btn" data-action="nouveau-dossier" data-table="${k}" data-mission="${m.id}" data-domaine="${cle}" aria-label="${projet?'Ajouter un projet':'Ajouter une opportunité'}">+ Ajouter</button></header>
+          <button class="btn" data-action="nouveau-dossier" data-table="${k}" data-mission="${m.id}" data-domaine="${m.origine||cle}" aria-label="${projet?'Ajouter un projet':'Ajouter une opportunité'}">+ Ajouter</button></header>
           ${visibles.length ? visibles.map(({r,partenaire})=>{
             const key = k+'-'+r.id;
             const ouvert = etat.filtre===key;
