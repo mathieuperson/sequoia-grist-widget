@@ -36,6 +36,7 @@
     const mission = ctx.db.parId('missions', nombre(d.mission || projet?.Sous_mission));
     if (mission?.Niveau === 1) {
       const sous = Hub.domaines.missionsDomaine(ctx, d.domaine).sous.filter(s => s.Parent === mission.id);
+      if(!sous.length && d.domaine==='recherche') return html`<p>Mission · ${mission.Nom}</p><input type="hidden" name="Sous_mission" value="${mission.id}">`;
       return html`<label>Sous-mission<select required name="Sous_mission"><option value="">Choisir une sous-mission</option>
         ${sous.map(s => html`<option value="${s.id}">${s.Nom}</option>`)}</select></label>`;
     }
@@ -368,7 +369,7 @@
     projets:[['partiesPrenantes','Projet','Partie prenante']],opportunites:[['acteursOpportunites','Opportunite','Acteur']]};
   function champ(ctx,k,row,{id:c,fields:f}) {
     const [type,target]=f.type.split(':'), v=row[c], name=k+'_'+row.id+'_'+c;
-    const label=({Prenom:'Prénom',Priorite:'Priorité',Echeance:'Échéance',Thematiques:'Thématiques',Confidentialite:'Confidentialité',Archive:'Archiver la fiche',Type_chaire:'Type de chaire',URL:'URL',Sous_mission:'Sous-mission'})[c]||(f.label||c).replaceAll('_',' ');
+    const label=({Prenom:'Prénom',Priorite:'Priorité',Echeance:'Échéance',Thematiques:'Thématiques',Confidentialite:'Confidentialité',Archive:'Archiver la fiche',Type_chaire:'Type de chaire',URL:'URL',Sous_mission:'Mission ou sous-mission'})[c]||(f.label||c).replaceAll('_',' ');
     const groupe=/^(Titre|Nom|Prenom|Objet|Acronyme|Statut|Type|Type_chaire|Sigle|Nature|URL|Priorite)$/.test(c)?0:
       /^(Confidentialite|Archive)$/.test(c)?5:type.startsWith('Ref')?2:/Description|Compte_rendu|Objectifs|Besoin|Commentaire|Notes|Contexte|Competences/.test(c)?1:/Date|Echeance|Montant|Devise/.test(c)?3:4;
     let input, read=form=>form.elements.namedItem(name).value;

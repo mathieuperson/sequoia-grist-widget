@@ -98,6 +98,13 @@
         if(!sous.some(s=>s.id===original.id)) sous.push(partage);
       }
     }
+    // Une mission de recherche sans enfants porte directement ses dossiers.
+    if(cle==='recherche') for(const m of racines) {
+      if(!sous.some(s=>s.Parent===m.id)&&['chaires','doctorats','post-doctorats'].includes(H.normaliser(m.Nom))){
+        m.directe=true;
+        sous.push(m);
+      }
+    }
     return {racines, sous};
   }
   function catalogueDirect(ctx) {
@@ -127,7 +134,7 @@
       if (params[0] !== 'mission' || !m) return html`${vide('Mission introuvable dans ce domaine.')}`;
       const prospectionActive=cle==='innovation' && H.normaliser(m.Nom)==='prospection';
       const enfants = sous.filter(s => s.Parent === m.id);
-      const ids = new Set(m.Niveau === 2 ? [m.id] : enfants.map(s => s.id));
+      const ids = new Set(m.directe || m.Niveau === 2 ? [m.id] : enfants.map(s => s.id));
       const lies = table => ctx.db.lignes(table).filter(r => !r.Archive && ids.has(r.Sous_mission));
       const documents = ctx.db.lignes('documents').filter(d => !d.Archive && d.Type === 'Page wiki' && (d.Missions || []).includes(m.id));
       const parent = racines.find(r => r.id === m.Parent);
@@ -137,7 +144,7 @@
         </header>
         ${enfants.length ? H.dossiers.branches(ctx,cle,enfants) : ''}
         ${H.relations.estPool(m.Nom) ? H.vues.wiki.equipePool(ctx) : ''}
-        ${prospectionActive ? prospection(ctx,m,etat) : m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
+        ${prospectionActive ? prospection(ctx,m,etat) : m.directe || m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
         ${prospectionActive && (lies('projets').length||lies('opportunites').length) ? html`<details class="bloc activite"><summary>Dossiers liés</summary>${H.dossiers.portefeuille(ctx,m,cle,etat)}</details>` : ''}
         ${documents.length ? section('Documentation', cartes(documents.map(d => ['wiki/' + d.id, d.Titre, 'livre']))) : ''}
         <details class="bloc activite"><summary>Activité · ${lies('taches').length} tâche(s) · ${lies('interactions').length} interaction(s)</summary>
@@ -153,6 +160,10 @@
             (cle==='recherche' && params[0]==='mission' && chaire && Number(params[1])===chaire.id && !params[2]))
           return H.chaires.catalogue(ctx,etat);
         if (cle==='recherche' && !params.length && catalogueDirect(ctx)) return H.chaires.catalogue(ctx,etat);
+      }
+      if(cle==='recherche' && params[0]==='mission' && !params[2]){
+        const ancien=ctx.db.parId('missions',Number(params[1]));
+        if(ancien?.Archive && H.normaliser(ancien.Nom)==='recherche academique') return mission(ctx,[],etat);
       }
       if (params[2] !== 'projet') return mission(ctx, params, etat);
       const {racines, sous} = missionsDomaine(ctx, cle);
@@ -252,6 +263,7 @@
   function classementProjet(ctx,p) {
     const [domaine]=classement(ctx,p);
     const s=ctx.db.parId('missions',p.Sous_mission);
+    if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,domaine,mission:libelle(s.Nom),sous:''};
     const m=ctx.db.parId('missions',s?.Parent||p.Mission);
     return {p,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
       sous:industrielle(ctx,p)?'Chaires industrielles':libelle(s?.Nom)||'Sous-mission à préciser'};
@@ -263,7 +275,7 @@
     return domaines.map(([d,projets])=>html`<details open class="th-domaine">
       <summary>${icone(symboles[ordre.indexOf(d)]||'cible',18)}${d}<small>${projets.length}</small></summary>
       ${regrouper(projets,x=>x.mission).map(([m,ms])=>regrouper(ms,x=>x.sous).map(([s,ss])=>html`
-        <div class="th-mission"><span>${m}</span>${icone('suivant',14)}<strong>${s}</strong><small>${ss.length}</small></div>
+        <div class="th-mission">${s?html`<span>${m}</span>${icone('suivant',14)}<strong>${s}</strong>`:html`<strong>${m}</strong>`}<small>${ss.length}</small></div>
         <div class="th-projets">${ss.map(({p})=>lien('projets/projet/'+p.id,html`<span>${p.Titre||p.Acronyme||'Sans titre'}</span>${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
     </details>`);
   }
