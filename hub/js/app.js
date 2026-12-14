@@ -53,7 +53,7 @@
     const prefixe = domaine + '/mission/';
     const projet = type === 'projet' && ctx.db.parId('projets', Number(pid));
     const selection = !enPilotage && vue === 'mission' ? Number(id) : null;
-    if (!selection) return '';
+    if (!selection) return domaine==='innovation' ? liste(racines.map(m=>item(prefixe+m.id,m.Nom,false))) : '';
     const entrees = [];
     const missionChaires = domaine==='recherche' && Hub.chaires?.contexte(ctx).mission;
     if (domaine==='recherche' && !racines.some(m=>m.id===missionChaires?.Parent)) entrees.push(item('recherche/chaires','Chaires',vue==='chaires'));
