@@ -357,9 +357,159 @@
     });
   }
 
+  function boutonEdition(table, r) {
+    if (!Object.hasOwn(fiches,table)||!r || r.Archive) return '';
+    return html`<button type="button" class="btn primaire" data-action="editer-fiche" data-table="${table}" data-id="${r.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Éditer</button>`;
+  }
+
+  const fiches={projets:'le projet',opportunites:'l’opportunité',structures:'la structure',personnes:'le contact',interactions:'l’interaction',taches:'la tâche'};
+  const annexes={personnes:[['coordonnees','Personne','Coordonnée'],['rattachements','Personne','Rattachement']],
+    structures:[['sites','Structure','Site']],interactions:[['participants','Interaction','Participant']],
+    projets:[['partiesPrenantes','Projet','Partie prenante']],opportunites:[['acteursOpportunites','Opportunite','Acteur']]};
+  function champ(ctx,k,row,{id:c,fields:f}) {
+    const [type,target]=f.type.split(':'), v=row[c], name=k+'_'+row.id+'_'+c;
+    const label=({Prenom:'Prénom',Priorite:'Priorité',Echeance:'Échéance',Thematiques:'Thématiques',Confidentialite:'Confidentialité',Archive:'Archiver la fiche',Type_chaire:'Type de chaire',URL:'URL',Sous_mission:'Sous-mission'})[c]||(f.label||c).replaceAll('_',' ');
+    const groupe=/^(Titre|Nom|Prenom|Objet|Acronyme|Statut|Type|Type_chaire|Sigle|Nature|URL|Priorite)$/.test(c)?0:
+      /^(Confidentialite|Archive)$/.test(c)?5:type.startsWith('Ref')?2:/Description|Compte_rendu|Objectifs|Besoin|Commentaire|Notes|Contexte|Competences/.test(c)?1:/Date|Echeance|Montant|Devise/.test(c)?3:4;
+    let input, read=form=>form.elements.namedItem(name).value;
+    let initial=String(v??'').replace(/\r\n?/g,'\n');
+    if(type==='Date') initial=dateVersChamp(v);
+    if(type==='DateTime') initial=typeof v==='number'?new Date(v*1000-new Date(v*1000).getTimezoneOffset()*60000).toISOString().slice(0,19):'';
+    const ids=Array.isArray(v)?v:[];
+    let w={};try{w=JSON.parse(f.widgetOptions||'{}');}catch{}
+    const choices=w?.choices?.length?w.choices:c==='Type_chaire'?['International','Experienced','Junior']:Hub.schema.VOCABULAIRES[k+'.'+c]||[];
+    if(type.startsWith('Ref')) {
+      const table=Object.keys(ctx.db.etat.physiques).find(t=>ctx.db.etat.physiques[t]===target);
+      if(!table||!ctx.db.disponible(table)) return {groupe,vue:html`<small>${label} · Référentiel indisponible</small>`};
+      const items=ctx.db.lignes(table).filter(x=>!x.Archive).map(x=>({id:x.id,sous:x.Code||x.Sigle||'',
+        label:table==='personnes'?Hub.relations.nomPersonne(x):table==='thematiques'?Hub.exploration.nom(x):x.Nom||x.Titre||x.Objet||x.Code||x.UID||String(x.id)
+      })).sort((a,b)=>Hub.comparerFr(a.label,b.label));
+      if(type==='RefList'){
+        input=selecteur(name,items,ids,'Rechercher…');
+        read=form=>{
+          const choix=lireSelecteur(form,name);
+          const next=[...ids.filter(i=>choix.includes(i)||!items.some(x=>x.id===i)),...choix.filter(i=>!ids.includes(i))];
+          return JSON.stringify(next)===JSON.stringify(ids)?v:next;
+        };
+      } else {
+        initial=v?String(v):'';
+        if(v&&!items.some(x=>x.id===v))items.unshift({id:v,label:'Valeur actuelle hors liste'});
+        input=html`<select name="${name}"><option value="">—</option>${items.map(i=>html`<option value="${i.id}" ${i.id===v?'selected':''}>${i.label}${i.sous?' · '+i.sous:''}</option>`)}</select>`;
+      }
+    } else if(type==='Bool'){
+      input=html`<input type="checkbox" name="${name}" ${v?'checked':''}>`;
+      read=form=>form.elements.namedItem(name).checked===!!v?v:!v;
+    } else if(type==='ChoiceList'){
+      input=html`<div>${[...new Set([...choices,...ids])].map(x=>html`<label><input type="checkbox" name="${name}" value="${x}" ${ids.includes(x)?'checked':''}> ${x}</label>`)}</div>`;
+      read=form=>{const a=new FormData(form).getAll(name);return a.length===ids.length&&a.every(x=>ids.includes(x))?v:a;};
+    } else if(choices.length){
+      input=html`<select name="${name}">${options([...new Set([...choices,...(v?[v]:[])])],v,'—')}</select>`;
+    } else if(groupe===1||initial.includes('\n')||initial.length>160){
+      input=html`<textarea rows="4" name="${name}">${initial}</textarea>`;
+    } else {
+      const t=({Int:'number',Numeric:'number',Date:'date',DateTime:'datetime-local'})[type]||'text';
+      input=html`<input name="${name}" type="${t}" step="${type==='Int'||type==='DateTime'?'1':'any'}" value="${initial}">`;
+    }
+    return {groupe,vue:html`<div><label>${label}${input}</label></div>`,c,valeur(form){
+      const x=read(form);
+      if(x===v||x===initial)return v;
+      if(type==='Ref')return Number(x);
+      if(type==='Date')return champVersDate(x);
+      if(type==='DateTime')return x?new Date(x).getTime()/1000:null;
+      if(type==='Numeric'||type==='Int')return x===''?null:Number(x);
+      return x;
+    }};
+  }
+  async function editerFiche(ctx,{table,id}) {
+    if(!Object.hasOwn(fiches,table))return;
+    const r=ctx.db.parId(table,Number(id));
+    if(!r||r.Archive)throw new Hub.ErreurDonnees('Fiche indisponible.');
+    const projet=table==='projets', dossier=projet||table==='opportunites';
+    const blocs=[], sections=['Informations principales','Présentation','Classement et liens','Calendrier et suivi','Autres informations','Accès et archivage'];
+    function volet(titre,contenu) {
+      return html`<details style="padding:10px 0;border-top:1px solid #dfe6ef"><summary style="cursor:pointer;font-weight:600">${titre}</summary>${contenu}</details>`;
+    }
+    async function bloc(k,row,parent,titre) {
+      const cols=await ctx.db.colonnesEdition(k);
+      const champs=cols.filter(c=>c.id!==parent&&Object.hasOwn(row,c.id)).map(c=>champ(ctx,k,row,c));
+      const groupes=sections.map((_,i)=>champs.filter(c=>c.groupe===i).map(c=>c.vue));
+      if(!champs.length)throw new Hub.ErreurDonnees('Aucun champ accessible.');
+      if(!parent&&dossier)groupes[0].push(html`<div data-motif hidden><label>Motif du changement de statut (facultatif)<input name="motif" maxlength="300"></label>
+        ${!projet&&!aUnLien(r)?html`<p>La concrétisation crée un projet si aucun projet n’est lié.</p>`:''}</div>`);
+      blocs.push({k,row,champs,vue:parent?volet(titre,groupes):groupes.map((g,i)=>!g.length?'':i?volet(sections[i],g):g)});
+    }
+    await bloc(table,r);
+    for(const [k,parent,titre] of annexes[table]||[]){
+      if(!ctx.db.disponible(k))continue;
+      for(const x of ctx.db.lignes(k).filter(x=>x[parent]===r.id&&!x.Archive)){
+        const nom=x.Personne&&ctx.rel.nomPersonne(x.Personne)||x.Structure&&ctx.rel.nomStructure(x.Structure)||x.Valeur||x.Nom||x.Role||x.id;
+        await bloc(k,x,parent,titre+' · '+nom);
+      }
+    }
+    const zone=modale({titre:'Éditer '+fiches[table],corps:html`${blocs.map(b=>b.vue)}`,libelleValider:'Enregistrer',
+      async valider(form){
+        if(!form.checkValidity()){
+          form.querySelectorAll('details').forEach(el=>{if(el.querySelector(':invalid'))el.open=true;});
+          form.reportValidity();return ['Vérifiez les valeurs saisies.'];
+        }
+        const ops=[];
+        for(const {k,row,champs} of blocs){
+          const patch={};
+          for(const field of champs.filter(f=>f.valeur)){
+            const x=field.valeur(form);
+            if(JSON.stringify(x)!==JSON.stringify(row[field.c]))patch[field.c]=x;
+          }
+          if(!Object.keys(patch).length)continue;
+          for(const c of ['Nom','Titre','Statut','Confidentialite','Valeur'])
+            if(c in patch&&!String(patch[c]??'').trim())return ['Renseignez le champ '+c+'.'];
+          if(patch.Titre)patch.Titre=patch.Titre.trim();
+          if(patch.URL){
+            try{const u=new URL(patch.URL);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Error();}
+            catch{return ['Vérifiez l’adresse HTTP ou HTTPS.'];}
+          }
+          const futur={...row,...patch};
+          for(const suffixe of ['','_prevue','_reelle']){
+            const a='Date_debut'+suffixe,b='Date_fin'+suffixe;
+            if((a in patch||b in patch)&&futur[a]&&futur[b]&&futur[a]>futur[b])return ['La fin précède le début.'];
+          }
+          if(k==='taches'&&patch.Statut==='Réalisée'&&!futur.Date_realisation)patch.Date_realisation=Hub.aujourdhuiDate();
+          if(k===table&&dossier&&(patch.Titre||'Sous_mission' in patch)&&ctx.db.lignes(k).some(x=>!x.Archive&&x.id!==row.id&&x.Sous_mission===futur.Sous_mission&&Hub.normaliser(x.Titre)===Hub.normaliser(futur.Titre)))
+            return ['Ce titre existe déjà dans cette sous-mission.'];
+          ops.push({type:'modifier',table:k,id:row.id,champs:patch});
+        }
+        if(!ops.length)return [];
+        const changement=ops.find(op=>op.table===table)?.champs||{};
+        const concretiser=table==='opportunites'&&changement.Statut===concretisee;
+        if(concretiser)await relire(ctx,r.id);
+        for(const op of ops){
+          const avant=blocs.find(b=>b.k===op.table&&b.row.id===op.id).row,actuel=ctx.db.parId(op.table,op.id);
+          if(!actuel||actuel.Archive||Object.keys(op.champs).some(c=>JSON.stringify(actuel[c])!==JSON.stringify(avant[c])))
+            return ['Cette fiche a changé. Rouvrez-la avant de poursuivre.'];
+        }
+        let message='Modifications enregistrées';
+        if(dossier&&changement.Statut){
+          const historique=projet?'historiqueProjets':'historiqueOpportunites';
+          if(!ctx.db.disponible(historique))return ['Historique des statuts indisponible.'];
+          const futur={...ctx.db.parId(table,r.id),...changement};
+          if(concretiser&&!aUnLien(futur)){
+            if(!futur.Titre?.trim()||homonyme(ctx,futur.Titre))return ['Choisissez un projet existant dans Classement et liens ou précisez un titre unique.'];
+            const acteurs=ctx.db.lignes('acteursOpportunites').filter(a=>a.Opportunite===r.id).map(a=>({...a,...ops.find(o=>o.table==='acteursOpportunites'&&o.id===a.id)?.champs}));
+            ops.unshift(...preparerProjet(ctx,futur,acteurs,futur.Titre));
+            changement.Projets=[-2];message='Opportunité concrétisée · Projet créé';
+          }
+          ops.push({type:'creer',table:historique,champs:{[projet?'Projet':'Opportunite']:r.id,Ancien_statut:r.Statut||null,Nouveau_statut:changement.Statut,
+            Date_transition:Hub.maintenant(),Motif:form.elements.namedItem('motif').value,Confidentialite:futur.Confidentialite||'Restreint'}});
+        }
+        await ctx.db.executer(ops);toast(message);return [];
+      }});
+    activerSelecteurs(zone);
+    const statut=zone.querySelector('[name="'+table+'_'+r.id+'_Statut"]'),motif=zone.querySelector('[data-motif]');
+    if(statut&&motif)statut.addEventListener('change',()=>{motif.hidden=statut.value===r.Statut;});
+  }
   const ACTIONS = {
+    'editer-fiche': editerFiche,
     'basculer-tache': basculerTache,
-    'tache': formulaireTache,
+    'tache': (ctx,d)=>d.id?editerFiche(ctx,{table:'taches',id:d.id}):formulaireTache(ctx,d),
     'interaction': formulaireInteraction,
     'statut-opportunite': changerStatut,
     'statut-projet': changerStatut,
@@ -374,5 +524,5 @@
     catch (e) { console.error(e); toast(e instanceof Hub.ErreurDonnees ? e.message : 'Action impossible.', true); }
   }
 
-  Hub.actions = { executer, ACTIONS, roleCluster };
+  Hub.actions = { boutonEdition, executer, ACTIONS, roleCluster };
 })(typeof window !== 'undefined' ? window : globalThis);
