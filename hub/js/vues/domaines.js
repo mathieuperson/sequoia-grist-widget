@@ -87,6 +87,17 @@
       const dispositifs=ctx.db.lignes('dispositifs').filter(d=>!d.Archive&&nomIndustriel(d.Nom));
       if(source && dispositifs.length===1) sous.push({...source,Nom:'Chaires industrielles',Description:'',dispositifIndustriel:dispositifs[0].id});
     }
+    // Accès transversaux. Conserver les identifiants et le classement Grist.
+    if (cle==='innovation') {
+      const formation=missionsDomaine(ctx,'formation');
+      for(const nom of ['projets etudiants','hackathons','formation continue']) {
+        const original=formation.sous.find(s=>H.normaliser(s.Nom)===nom);
+        if(!original || racines.some(m=>m.id===original.id)) continue;
+        const partage={...original,Parent:null,origine:'formation'};
+        racines.push(partage);
+        if(!sous.some(s=>s.id===original.id)) sous.push(partage);
+      }
+    }
     return {racines, sous};
   }
   function catalogueDirect(ctx) {
@@ -110,7 +121,7 @@
       const {racines, sous} = missionsDomaine(ctx, cle);
       if (!params.length && cle==='recherche' && !racines.length) return lien('wiki/recherche','Consulter la documentation du domaine');
       if (!params.length) return html`${section('Missions', racines.length
-        ? cartes(racines.map(m => [cle + '/mission/' + m.id, m.Nom, 'cible', m.Description || sous.filter(s => s.Parent === m.id).map(s => s.Nom).join(' · ')])) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
+        ? cartes(racines.map(m => [cle + '/mission/' + m.id, m.Nom, m.origine ? 'lien' : 'cible', m.origine ? 'En commun avec Formation' : m.Description || sous.filter(s => s.Parent === m.id).map(s => s.Nom).join(' · ')])) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
         <p>${lien('wiki/' + cle, 'Consulter la documentation du domaine')}</p>`;
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
       if (params[0] !== 'mission' || !m) return html`${vide('Mission introuvable dans ce domaine.')}`;
