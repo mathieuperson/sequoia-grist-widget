@@ -199,12 +199,16 @@
     const root=contenu.querySelector('.ca');
     if(!root) return;
     const cadre=root.querySelector('.ca-fenetre'), surface=root.querySelector('.ca-plan');
-    let zoom=1,x=0,y=0,depart,glisse=false;
+    const selection = JSON.stringify([etat.filtre,etat.q,etat.pilier,etat.pageCarte]);
+    const cadrage = etat.cadrage?.selection === selection ? etat.cadrage : {};
+    let {zoom=1,x=0,y=0}=cadrage;
+    let depart,glisse=false;
     function afficher() {
       const limite=(v,taille)=>Math.max(-taille,Math.min(taille,v));
       const w=surface.offsetWidth*zoom,h=surface.offsetHeight*zoom;
       x=limite(x,Math.max(0,(w-cadre.clientWidth)/2)+w*.12);
       y=limite(y,Math.max(0,(h-cadre.clientHeight)/2)+h*.12);
+      etat.cadrage={selection,zoom,x,y};
       surface.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) scale('+zoom+')';
     }
     function agrandir(facteur,e) {

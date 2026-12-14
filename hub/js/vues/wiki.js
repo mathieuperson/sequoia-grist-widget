@@ -242,7 +242,7 @@
     ]);
     if (nom === 'referentiels') return groupe('Fiches et référentiels', [
       tuile({ route: 'ecosysteme/personnes', titre: 'Personnes', symbole: 'personne', ton: 'vert' }),
-      tuile({ route: 'ecosysteme', titre: 'Structures', symbole: 'institution' }),
+      tuile({ route: 'ecosysteme/structures', titre: 'Structures', symbole: 'institution' }),
       tuile({ route: 'projets', titre: 'Projets et opportunités', symbole: 'cible', ton: 'violet' }),
       tuile({ route: 'wiki/thematiques', titre: 'Thématiques scientifiques', symbole: 'etincelle', ton: 'violet' }),
       tuile({ route: 'wiki/documents', titre: 'Pages et documents du Wiki', symbole: 'livre' }),

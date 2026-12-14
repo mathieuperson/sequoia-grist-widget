@@ -13,12 +13,14 @@
     const actifs = (ids || []).map(id=>ctx.db.parId('thematiques',id))
       .filter(t=>t && !t.Archive && t.Actif !== false);
     const principaux = actifs.filter(t=>piliers.has(t.Code)).sort((a,b)=>a.Code.localeCompare(b.Code));
-    const axes = actifs.filter(t=>!piliers.has(t.Code));
+    const axes = actifs.filter(t=>!piliers.has(t.Code)).sort((a,b)=>Hub.comparerFr(a.Code,b.Code));
     if (!actifs.length) return '';
-    return html`<span class="chips themes-hub">
+    const liens = axes.map(t=>html`<a class="axe-theme" href="#/sciences/${t.id}">
+      <b class="chip pilier-${String(t.Code).split('.')[0]}">${t.Code}</b>${t.Nom_FR || t.Nom_EN || ''}</a>`);
+    return html`<div class="chips themes-hub">
       ${principaux.map(t=>html`<a class="chip pilier-${t.Code}" title="${t.Nom_FR || t.Code}" href="#/sciences/${t.id}">${piliers.get(t.Code)}</a>`)}
-      ${axes.map(t=>html`<span class="chip axe">${lien('sciences/'+t.id,t.Nom_FR || t.Code)}</span>`)}
-    </span>`;
+      ${axes.length > 2 ? html`<details class="axes-fiche"><summary>${axes.length} axes thématiques</summary>${liens}</details>` : liens}
+    </div>`;
   }
 
   function ligneInteraction(ctx, i) {
@@ -128,7 +130,7 @@
     const active = etat.filtre || 'ensemble';
     return html`<div class="crm-vues" role="group" aria-label="Vue de la fiche">
       ${[['ensemble','Vue d’ensemble'], ['activite','Journal des échanges']].map(([cle, titre]) =>
-        html`<button type="button" class="btn" aria-pressed="${active === cle}" data-etat-filtre="${cle}">${titre}</button>`)}
+        html`<button type="button" class="btn" aria-pressed="${active === cle}" data-etat-filtre="${cle}">${icone(cle==='ensemble'?'panneau':'bulle',16)}${titre}</button>`)}
     </div>`;
   }
 
@@ -147,7 +149,7 @@
     const s = f.structure;
     const web = Hub.urlSure(s.Site_web);
     const actives = f.opportunites.filter((x) => Hub.metier.opportuniteActive(x.opportunite));
-    const ouvertes = f.taches.filter(Hub.metier.tacheOuverte);
+    const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     const filAriane = html`<nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/structures', 'Structures')}
       ${f.parents.map((p) => html`<span>›</span> ${lien(`ecosysteme/structure/${p.id}`, p.Nom)}`)}</nav>`;
     return html`
@@ -162,23 +164,24 @@
           <button type="button" class="btn" data-action="tache" data-structure="${s.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
-      <div class="kpis compacts">
-        ${Hub.ui.kpi(f.personnes.length, 'personnes')}${Hub.ui.kpi(f.interactions.length, 'interactions')}${Hub.ui.kpi(actives.length, 'opportunités actives')}${Hub.ui.kpi(ouvertes.length, 'tâches ouvertes')}
-        ${Hub.ui.kpi(f.interactions.length ? Hub.formatDate(f.interactions[0].Date, { utc: false }) : '—', 'dernier échange')}
-      </div>
+      ${actives.length || ouvertes.length || f.interactions.length ? html`<div class="crm-reperes">
+        ${actives.length ? html`<span>${icone('cible',15)} ${pluriel(actives.length,'opportunité active','opportunités actives')}</span>` : ''}
+        ${ouvertes.length ? html`<span>${icone('coche',15)} ${pluriel(ouvertes.length,'tâche ouverte','tâches ouvertes')}</span>` : ''}
+        ${f.interactions.length ? html`<span>${icone('calendrier',15)} Dernier échange le ${Hub.formatDate(f.interactions[0].Date,{utc:false})}</span>` : ''}
+      </div>` : ''}
       ${ongletsFiche(etat)}
       <div class="crm-colonnes">
         <div>
           ${etat.filtre === 'activite' ? journal(ctx, f.interactions, etat) : html`
           ${s.Description ? section('À propos', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(s.Description))}</div>`) : ''}
-          ${section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length })}
-          ${section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length })}
+          ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
+          ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}
           ${f.projets.length ? section('Projets', listeProjets(f.projets), { nombre: f.projets.length }) : ''}`}
         </div>
         <div>
-          ${section('Personnes', f.personnes.length ? html`<ul class="liste-simple">${f.personnes.map(({ personne: p, rattachement: r }) => html`<li>${avatar(Hub.relations.nomPersonne(p), 'petit')} ${lien(`ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne(p))}${r.Fonction ? html`<span class="meta">${r.Fonction}</span>` : ''}</li>`)}</ul>` : vide('Aucune personne rattachée.'), { nombre: f.personnes.length })}
+          ${f.personnes.length ? section('Personnes', html`<ul class="liste-simple">${f.personnes.map(({ personne: p, rattachement: r }) => html`<li>${avatar(Hub.relations.nomPersonne(p), 'petit')} ${lien(`ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne(p))}${r.Fonction ? html`<span class="meta">${r.Fonction}</span>` : ''}</li>`)}</ul>`, { nombre: f.personnes.length }) : ''}
           ${f.enfants.length ? section('Composantes', html`<ul class="liste-simple">${f.enfants.map((e) => html`<li>${logoStructure(e, 'petit')} ${lien(`ecosysteme/structure/${e.id}`, e.Nom)} ${chips(e.Categories || [])}</li>`)}</ul>`, { nombre: f.enfants.length }) : ''}
-          ${section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches).filter(Hub.metier.tacheOuverte), { sansStructures: true, vide: 'Aucune tâche ouverte.' }), { nombre: ouvertes.length })}
+          ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { sansStructures: true, vide: 'Aucune tâche ouverte.' }), { nombre: ouvertes.length }) : ''}
           ${f.relations.length ? section('Relations', html`<ul class="liste-simple">${f.relations.map(({ relation: r, autre }) => html`<li>${r.Type_relation || 'Relation'}${autre ? html` · ${lien(`ecosysteme/structure/${autre.id}`, autre.Nom)}` : ''} ${badge(r.Statut, 'discret')}${r.Date_debut ? html`<span class="meta">depuis le ${Hub.formatDate(r.Date_debut)}</span>` : ''}</li>`)}</ul>`) : ''}
           ${f.sites.length ? section('Sites', html`<ul class="liste-simple">${f.sites.map((x) => html`<li>${x.Nom || x.Ville || 'Site'}<span class="meta">${Hub.carteEcosysteme.adresse(x)}</span></li>`)}</ul>`, { nombre: f.sites.length }) : ''}
         </div>
@@ -195,6 +198,7 @@
       p.IdHAL ? { label: 'HAL', url: Hub.urlSure('https://cv.hal.science/' + p.IdHAL) } : null,
       p.LinkedIn ? { label: 'LinkedIn', url: Hub.urlSure(p.LinkedIn) } : null,
     ].filter((x) => x && x.url);
+    const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     const coordonnees = f.coordonnees.filter((c) => !c.Date_fin);
     return html`
       <nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/personnes', 'Contacts')}</nav>
@@ -213,14 +217,14 @@
       <div class="crm-colonnes">
         <div>
           ${etat.filtre === 'activite' ? journal(ctx, f.interactions, etat) : html`
-            ${section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length })}
-            ${section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length })}
+            ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
+            ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}
           `}
         </div>
         <div>
-          ${section('Coordonnées', coordonnees.length ? html`<ul class="liste-simple">${coordonnees.map((c) => html`<li><span class="meta">${c.Type || 'Coordonnée'}</span> ${c.Type === 'Email' ? html`<a class="lien" href="mailto:${c.Valeur}">${c.Valeur}</a>` : c.Valeur} ${c.Principale ? badge('principale', 'discret') : ''}</li>`)}</ul>` : vide('Aucune coordonnée.'), { actions: badgeConfidentialite('Restreint') })}
-          ${section('Rattachements', f.rattachements.length ? html`<ul class="liste-simple">${f.rattachements.map(({ rattachement: r, structure: s }) => html`<li>${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : '—'}<span class="meta">${[r.Type_lien, r.Fonction, r.Date_debut ? 'depuis le ' + Hub.formatDate(r.Date_debut) : '', r.Date_fin ? "jusqu'au " + Hub.formatDate(r.Date_fin) : ''].filter(Boolean).join(' · ')}</span></li>`)}</ul>` : vide('Aucun rattachement.'))}
-          ${section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches), { vide: 'Aucune tâche ouverte.' }))}
+          ${coordonnees.length ? section('Coordonnées', html`<ul class="liste-simple">${coordonnees.map((c) => html`<li><span class="meta">${c.Type || 'Coordonnée'}</span> ${c.Type === 'Email' ? html`<a class="lien" href="mailto:${c.Valeur}">${c.Valeur}</a>` : c.Valeur} ${c.Principale ? badge('principale', 'discret') : ''}</li>`)}</ul>`, { actions: badgeConfidentialite('Restreint') }) : ''}
+          ${f.rattachements.length ? section('Rattachements', html`<ul class="liste-simple">${f.rattachements.map(({ rattachement: r, structure: s }) => html`<li>${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : '—'}<span class="meta">${[r.Type_lien, r.Fonction, r.Date_debut ? 'depuis le ' + Hub.formatDate(r.Date_debut) : '', r.Date_fin ? "jusqu'au " + Hub.formatDate(r.Date_fin) : ''].filter(Boolean).join(' · ')}</span></li>`)}</ul>`) : ''}
+          ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune tâche ouverte.' })) : ''}
           ${f.projets.length ? section('Projets', listeProjets(f.projets)) : ''}
           ${p.Commentaire ? section('Commentaire', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(p.Commentaire))}</div>`) : ''}
         </div>
