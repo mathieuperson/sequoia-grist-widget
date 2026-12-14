@@ -7,7 +7,6 @@
 
   const ESPACES = ['cluster', 'sciences', 'ecosysteme', 'activites', 'formation', 'recherche', 'innovation', 'evenementiel', 'operations', 'monespace', 'wiki', 'assistant'];
   const outils = Hub.domaines.pilotage.map(([id]) => id);
-  const etats = {}; // état d'affichage par écran (filtres, recherche), en mémoire seulement
 
   function lireRoute() {
     const brute = (racine.location && racine.location.hash || '').replace(/^#\/?/, '');
@@ -21,7 +20,7 @@
   }
   const cleEtat = (r) => {
     const [vue, id] = r.params;
-    if (vue === 'mission') return [r.espace,vue,id].join('/');
+    if (vue === 'mission') return [r.espace,...r.params].join('/');
     if (r.espace === 'cluster') return ['cluster',vue,id].join('/');
     if (r.espace === 'ecosysteme' && ['structure', 'personne'].includes(vue)) return [r.espace, vue, id].join('/');
     if (r.espace === 'ecosysteme' && vue === 'carte') return 'ecosysteme/';
@@ -124,10 +123,50 @@
     </nav>`;
   }
 
+  // Lors d'une ouverture directe, proposer le parent dans le Hub.
+  function parentDirect({espace, params}) {
+    const [vue, id, type] = params;
+    if (!vue) return espace === 'cluster' ? null : ['cluster', 'Accueil'];
+    if (espace === 'ecosysteme') {
+      if (vue === 'structure') return ['ecosysteme/structures', 'Structures'];
+      if (vue === 'personne') return ['ecosysteme/personnes', 'Contacts'];
+      return ['cluster', 'Accueil'];
+    }
+    if (espace === 'projets' && vue === 'projet') return ['projets/portefeuille', 'Projets'];
+    if (vue === 'mission' && type === 'projet') return [espace + '/mission/' + id, 'Mission'];
+    return [espace, noms[espace] || Hub.vues[espace].titre];
+  }
+
+  const zonesDefilantes = '.rx-liste,.atlas-scroll,.mt-scroll,.mt-selection>div,.kanban,.crm-table-scroll,.pf-table';
+  function positionLecture(main) {
+    const lien = document.activeElement?.closest('a[href^="#/"]');
+    return {
+      haut: main.scrollTop,
+      lien: lien && main.contains(lien) ? lien.hash : null,
+      volets: [...main.querySelectorAll('details')].map(d => d.open),
+      zones: [...main.querySelectorAll(zonesDefilantes)].map(z => [z.scrollLeft, z.scrollTop]),
+    };
+  }
+
+  function reprendreLecture(main, position) {
+    main.querySelectorAll('details').forEach((d, i) => {
+      if (position.volets[i] !== undefined) d.open = position.volets[i];
+    });
+    main.querySelectorAll(zonesDefilantes).forEach((z, i) => {
+      if (position.zones[i]) z.scrollTo(...position.zones[i]);
+    });
+    main.scrollTop = position.haut;
+    if (position.lien) {
+      const cible = [...main.querySelectorAll('a')].find(a => a.hash === position.lien);
+      cible?.focus({preventScroll:true});
+    }
+  }
+
   function demarrer(options) {
     const o = Object.assign({ source: null, conteneur: null }, options || {});
     const conteneur = o.conteneur || document.getElementById('hub');
     const demo = conteneur.hasAttribute('data-demo');
+    const etats = {};
     const db = Hub.donnees.creerDonnees(o.source);
     const rel = Hub.relations.relier(db);
     const ctx = {
@@ -141,7 +180,8 @@
       <aside id="hub-nav"></aside>
       <div class="principal">
         <header class="barre-haut">
-          <button type="button" class="btn nav-mobile" aria-expanded="false" aria-controls="hub-nav">Menu</button>
+          <button type="button" class="btn nav-mobile" aria-expanded="false" aria-controls="hub-nav">${icone('menu',16)} Menu</button>
+          <div class="parcours" id="hub-parcours"></div>
           <div class="titre-ecran" id="hub-titre"></div>
           <div class="recherche-globale">${icone('recherche', 16)}<input type="search" id="hub-recherche" placeholder="Rechercher dans le Hub…" autocomplete="off" aria-label="Recherche globale"><ul id="hub-resultats" class="propositions" hidden></ul></div>
           <button type="button" class="btn-icone" id="hub-actualiser" title="Actualiser les données" aria-label="Actualiser">${icone('actualiser')}</button>
@@ -167,34 +207,91 @@
     });
     let derniereRoute = null;
     let nettoyerVue;
+    // Seul un repère opaque est attaché à l'historique du navigateur.
+    // Les libellés, filtres et positions restent dans la mémoire de ce widget.
+    const parcours = conteneur.querySelector('#hub-parcours');
+    const visites = [];
+    let index = -1;
+    let sequence = 0;
+    const session = Date.now().toString(36);
+
+    function changerVue(route, adresse, cle) {
+      const precedente = visites[index];
+      if (precedente) {
+        precedente.lecture = positionLecture(el.contenu);
+        precedente.etat = {...etats[precedente.cle]};
+        precedente.prospects = ctx.inclureProspects;
+        precedente.chemin = ctx.cheminReseau?.slice();
+        precedente.nav = el.nav.firstElementChild?.scrollTop;
+      }
+      const repere = racine.history?.state?.visiteHub;
+      const destination = visites.findIndex(v => v.repere === repere && v.adresse === adresse);
+      if (destination >= 0) {
+        index = destination;
+        const visite = visites[index];
+        etats[cle] = {...visite.etat};
+        ctx.inclureProspects = visite.prospects;
+        ctx.cheminReseau = visite.chemin?.slice();
+        return visite;
+      }
+      if (route.espace === 'sciences') etats[cle] = {};
+      const visiteHub = session + '-' + ++sequence;
+      racine.history?.replaceState({...racine.history.state, visiteHub}, '');
+      visites.splice(index + 1);
+      visites.push({repere:visiteHub, cle, adresse, key:racine.navigation?.currentEntry?.key});
+      if (visites.length > 100) visites.shift();
+      index = visites.length - 1;
+      return null;
+    }
+
+    function afficherParcours(route, titre) {
+      const precedent = visites[index - 1], suivant = visites[index + 1];
+      const parent = parentDirect(route);
+      const retour = precedent ? html`<button type="button" data-pas="-1" title="Retour vers ${precedent.titre}" aria-label="Retour vers ${precedent.titre}">
+        ${icone('retour',18)}<span>Retour<small>${precedent.titre}</small></span></button>` :
+        parent ? html`<a href="#/${parent[0]}" title="${parent[1]}">${icone(parent[0]==='cluster'?'maison':'retour',17)}<span>${parent[1]}</span></a>` : '';
+      parcours.innerHTML = String(html`${retour}${suivant ? html`<button type="button" data-pas="1" title="Avancer vers ${suivant.titre}" aria-label="Avancer vers ${suivant.titre}">${icone('suivant',18)}</button>` : ''}`);
+      parcours.hidden = !retour && !suivant;
+      const entete = el.contenu.querySelector('h2');
+      const libelle = entete?.textContent.trim() || titre;
+      visites[index].titre = route.espace === 'cluster' && route.params.length ? 'Relations · ' + libelle : libelle;
+    }
+    parcours.addEventListener('click', e => {
+      const pas = Number(e.target.closest('[data-pas]')?.dataset.pas);
+      const cible = visites[index + pas];
+      if (!cible || racine.history.state?.visiteHub !== visites[index].repere) return;
+      // Dans Grist, viser l’entrée de l’iframe, même si la page hôte a navigué.
+      if (cible.key) racine.navigation.traverseTo(cible.key);
+      else racine.history.go(pas);
+    });
     conteneur.addEventListener('error', (e) => {
       if (e.target.matches?.('img[data-logo-acteur]')) e.target.remove();
     }, true);
     function rendre() {
       ctx.now = Hub.maintenant();
       const route = lireRoute();
-      if (route.espace==='sciences' && derniereRoute!==route.espace+'/'+route.params.join('/')) {
-        etats[cleEtat(route)]={};
-      }
       if (db.etat.charge && route.espace === 'wiki' && route.params[0] === 'pool') {
         const pools = Hub.domaines.missionsDomaine(ctx, 'innovation').sous.filter(s => Hub.relations.estPool(s.Nom));
         if (pools.length === 1) { racine.location.replace('#/innovation/mission/' + pools[0].id); return; }
       }
       const vue = Hub.vues[route.espace];
       const cle = cleEtat(route);
+      const nouvelle = route.espace + '/' + route.params.join('/');
+      const changement = nouvelle !== derniereRoute || (index >= 0 && racine.history?.state?.visiteHub !== visites[index].repere);
+      const reprise = db.etat.charge && changement ? changerVue(route, nouvelle, cle) : null;
       const etat = (etats[cle] = etats[cle] || {});
-      const scrollNav = derniereRoute === route.espace + '/' + route.params.join('/') ? el.nav.firstElementChild?.scrollTop || 0 : 0;
+      const scrollNav = changement ? reprise?.nav || 0 : el.nav.firstElementChild?.scrollTop || 0;
       const contexte = contexteNavigation(ctx, route);
       conteneur.dataset.espace = contexte.espace;
       el.nav.innerHTML = String(navigation(ctx, contexte));
       el.nav.firstElementChild.scrollTop = scrollNav;
-      if (derniereRoute !== route.espace + '/' + route.params.join('/')) {
+      if (changement && !reprise) {
         el.nav.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
       }
       el.titre.innerHTML = String(html`<h1>${contexte.ficheChaire ? 'Chaires de recherche' : noms[route.espace] || vue.titre}</h1>${!contexte.ficheChaire && vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
       if (!db.etat.charge) return;
       const manquantes = db.manquantes();
-      const focus = document.activeElement && document.activeElement.closest && document.activeElement.closest('#hub-contenu') ? focusActuel() : null;
+      const focus = !changement && el.contenu.contains(document.activeElement) ? focusActuel() : null;
       const typeReseau = ({'ecosysteme/structure':'structures','ecosysteme/personne':'personnes',
         'projets/opportunite':'opportunites','projets/projet':'projets'})[route.espace+'/'+route.params[0]]
         || (route.espace==='interactions' && route.params[0] ? 'interactions' : null);
@@ -208,8 +305,12 @@
       nettoyerVue = vue.apres?.(el.contenu, ctx, route.params, etat);
       Hub.ui.activerSelecteurs(el.contenu);
       if (focus) restaurerFocus(focus);
-      const nouvelle = route.espace + '/' + route.params.join('/');
-      if (nouvelle !== derniereRoute) { el.contenu.scrollTop = 0; derniereRoute = nouvelle; }
+      if (changement) {
+        derniereRoute = nouvelle;
+        afficherParcours(route, noms[route.espace] || vue.titre);
+        if (reprise) reprendreLecture(el.contenu, reprise.lecture);
+        else el.contenu.scrollTop = 0;
+      }
       el.etat.textContent = db.etat.chargeLe ? `à jour ${new Intl.DateTimeFormat('fr-FR', { timeZone: Hub.FUSEAU, hour: '2-digit', minute: '2-digit' }).format(new Date(db.etat.chargeLe * 1000))}` : '';
     }
     function focusActuel() {

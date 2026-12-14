@@ -216,10 +216,21 @@
       marqueurs.addLayer(marqueur);
     });
     marqueurs.addTo(map);
-    if (points.length) map.fitBounds(emprise(points.map((p) => p.coord)), { padding: [46, 46], maxZoom: 15 });
+    const selection = JSON.stringify([v.mode,v.nom,etat.ville,etat.q,etat.theme,etat.nature,etat.secteur,ctx.inclureProspects]);
+    if (etat.cadrage?.selection === selection) {
+      map.setView(etat.cadrage.centre, etat.cadrage.zoom);
+    } else if (points.length) {
+      map.fitBounds(emprise(points.map((p) => p.coord)), { padding: [46, 46], maxZoom: 15 });
+    }
+    const memoriser = () => {
+      const {lat,lng} = map.getCenter();
+      etat.cadrage = {selection, centre:[lat,lng], zoom:map.getZoom()};
+    };
+    map.on('moveend', memoriser);
+    memoriser();
     const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     resize.observe(zone);
-    return () => { resize.disconnect(); map.stop(); map.remove(); };
+    return () => { resize.disconnect(); map.off('moveend', memoriser); map.stop(); map.remove(); };
   }
 
   Hub.carteEcosysteme = { rendre, monter, coordonneesDe, adresse, modele, poleDe };

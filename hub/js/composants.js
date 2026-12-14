@@ -22,6 +22,9 @@
 
   // Icônes au trait (24×24), sans dépendance.
   const ICONES = {
+    menu: 'M3 5h18M3 12h18M3 19h18',
+    panneau: 'M3 4h18v16H3zM3 10h18M10 10v10',
+    calendrier: 'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 15h3',
     maison: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
     reseau: 'M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 5v6m0 0l-6 6m6-6l6 6',
     cible: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
@@ -68,10 +71,19 @@
   }
 
 
+  const symbolesSections = {
+    'À propos':'livre', 'Objectif du projet':'cible', 'Présentation de la chaire':'livre',
+    'Personnes':'personne', 'Coordonnées':'personne', 'Acteurs':'personne', 'Parties prenantes':'personne',
+    'Composantes':'institution', 'Sites':'institution', 'Rattachements':'reseau', 'Relations':'reseau',
+    'Opportunités':'cible', 'Projets':'graphe', 'Pilotage':'graphe', 'Missions':'panneau',
+    'Journal des échanges':'bulle', 'Interactions':'bulle', 'Interactions récentes':'bulle',
+    'Tâches':'coche', 'Prochaines actions':'coche', 'Historique des statuts':'calendrier',
+  };
   function section(titre, contenu, opts) {
     const o = opts || {};
+    const symbole = symbolesSections[titre];
     return html`<section class="bloc ${o.classe || ''}">
-      <header class="bloc-tete"><h3>${titre}${typeof o.nombre === 'number' ? html` <span class="compte">${o.nombre}</span>` : ''}</h3>${o.actions || ''}</header>
+      <header class="bloc-tete"><h3>${symbole ? html`<i class="repere repere-${symbole}">${icone(symbole,16)}</i>` : ''}${titre}${typeof o.nombre === 'number' ? html` <span class="compte">${o.nombre}</span>` : ''}</h3>${o.actions || ''}</header>
       <div class="bloc-corps">${contenu}</div></section>`;
   }
   function kpi(valeur, label, opts) {
