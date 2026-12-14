@@ -62,7 +62,7 @@
       <p class="ariane">${lien('interactions', 'Journal')} ›</p>
       <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
         <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p></div>
-        <div class="fiche-actions"><button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
+        <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
       <div class="grille-2 large-gauche">
         <div>
           ${section('Compte rendu', i.Compte_rendu ? html`<div class="texte cr">${Hub.ui.brut(Hub.markdown.rendreMarkdown(i.Compte_rendu))}</div>` : vide('Pas de compte rendu.'))}

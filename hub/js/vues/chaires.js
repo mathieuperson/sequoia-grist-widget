@@ -33,7 +33,7 @@
     return html`<div class="barre-outils liens-chaire">
       ${p.Type_chaire ? html`<strong>${p.Type_chaire}</strong>` : ''}
       ${pageOfficielle(p)}
-      <button class="btn" data-action="modifierChaire" data-id="${p.id}">Modifier le type et le lien</button>
+
     </div>`;
   }
   const champsWeb = p=>html`<label>Type de chaire<select name="Type_chaire">${options(types,p.Type_chaire,'À préciser')}</select></label>
@@ -119,17 +119,6 @@
     }});
     H.ui.activerSelecteurs(zone);
   }
-  H.actions.ACTIONS.modifierChaire = (ctx,{id})=>{
-    const p=chaires(ctx).find(x=>x.id===Number(id));
-    if(!p) return;
-    H.ui.modale({titre:'Type et lien de la chaire',libelleValider:'Enregistrer',corps:champsWeb(p),async valider(form){
-      const w=lireWeb(new FormData(form));
-      if(invalide(w)) return ['Vérifiez le type et l’adresse HTTP ou HTTPS.'];
-      await ctx.db.modifier('projets',p.id,w);
-      H.ui.toast('Chaire mise à jour');
-      return [];
-    }});
-  };
   H.actions.ACTIONS.chaire = creer;
   H.chaires = {infos,catalogue,chaires,contexte,estChaire};
 })(typeof window !== 'undefined' ? window.Hub : globalThis.Hub);

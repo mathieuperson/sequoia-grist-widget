@@ -10,7 +10,7 @@
   class ErreurDonnees extends Error {}
 
   // Tables dans lesquelles le widget a le droit d'écrire (refus par défaut).
-  const ECRITURE = ['interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
+  const ECRITURE = ['structures','sites','coordonnees','interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
   // Colonnes que le widget n'écrit jamais : identité, traçabilité, calculs.
   const PROTEGEES = ['id', 'UID', 'Date_creation', 'Date_maj', 'Source', 'ID_externe', 'manualSort'];
 
@@ -135,6 +135,7 @@
       const actions = operations.map((op) => {
         const t = physiquePourEcriture(op.table);
         if (op.type === 'creer') {
+          if(['structures','sites','coordonnees'].includes(op.table)) throw new ErreurDonnees('Création non autorisée.');
           if (op.idTemporaire != null && (!Number.isInteger(op.idTemporaire) || op.idTemporaire >= 0)) {
             throw new ErreurDonnees('Identifiant temporaire invalide');
           }
@@ -178,7 +179,16 @@
 
     function abonner(fn) { abonnes.add(fn); return () => abonnes.delete(fn); }
 
-    return { etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
+    const definitions=new Map();
+    async function colonnesEdition(k) {
+      if(!definitions.has(k)) {
+        const cols=await source.colonnes(etat.physiques[k]);
+        if(!cols?.length) throw new ErreurDonnees('Champs indisponibles. Actualisez le Hub.');
+        definitions.set(k,cols.filter(({id,fields:f})=>f?.type&&!f.isFormula&&!PROTEGEES.includes(id)&&!id.startsWith('grist')&&!['Attachments','PositionNumber'].includes(f.type)));
+      }
+      return definitions.get(k);
+    }
+    return { colonnesEdition, etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
   }
 
   Hub.ErreurDonnees = ErreurDonnees;

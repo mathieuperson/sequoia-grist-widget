@@ -157,7 +157,7 @@
         <div class="fiche-titre"><h2>${s.Nom}${s.Sigle && s.Sigle !== s.Nom ? html` <small>${s.Sigle}</small>` : ''}</h2>
           <p>${badge(s.Nature)}${(s.Categories || []).map((c) => badge(c, 'discret'))}${badge(s.Taille, 'discret')}${web ? html`<a class="lien" href="${web}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} Site web</a>` : ''}</p>
           ${thematiques(ctx, s.Thematiques)}</div>
-        <div class="fiche-actions">
+        <div class="fiche-actions">${Hub.actions.boutonEdition('structures',s)}
           <button type="button" class="btn" data-action="interaction" data-structure="${s.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-structure="${s.id}">${icone('plus', 16)} Tâche</button>
         </div>
@@ -204,7 +204,7 @@
           <p>${f.rattachements.map(({ rattachement: r, structure: s }, i) => html`${i ? ' · ' : ''}${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : ''}${r.Fonction ? html` <small>(${r.Fonction})</small>` : ''}`)}</p>
           <p>${badgeConfidentialite(p.Confidentialite)}${liens.map((l) => html`<a class="lien" href="${l.url}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} ${l.label}</a> `)}</p>
           ${thematiques(ctx, p.Thematiques)}</div>
-        <div class="fiche-actions">
+        <div class="fiche-actions">${Hub.actions.boutonEdition('personnes',p)}
           <button type="button" class="btn" data-action="interaction" data-personne="${p.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-personne="${p.id}">${icone('plus', 16)} Tâche</button>
         </div>
