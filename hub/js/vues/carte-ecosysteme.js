@@ -23,17 +23,18 @@
 
   const palette = {
     'Économique':'#2060dc', 'Innovation':'#008566', 'Académique':'#8c45ce',
-    'Recherche':'#5044bc', 'Équipe de recherche':'#bc3282', 'Institution':'#b45309',
+    'Recherche':'#5044bc', 'Institution':'#b45309',
     'Association':'#087b93', 'Autre':'#53677f',
   };
   function nature(s) {
-    if (Hub.organigramme.profil(s).equipe) return 'Équipe de recherche';
     const n=Hub.normaliser(s.Nature);
     return Object.keys(palette).find(k=>Hub.normaliser(k)===n) || s.Nature || 'Autre';
   }
   const couleur = n => Object.hasOwn(palette,n) ? palette[n] : palette.Autre;
   const puce = n => html`<i class="geo-point" style="background:${couleur(n)}" aria-hidden="true"></i>`;
-  const perimetres=[['reseau','Hors prospects'],['toutes','Toutes'],['partenaires','Partenaires'],['prospects','Prospects'],['equipes','Équipes']];
+  // Les équipes restent dans l’annuaire et le plan des acteurs, hors de l’atlas géographique.
+  const dansAtlas=s=>!s.Archive && !Hub.organigramme.profil(s).equipe;
+  const perimetres=[['reseau','Hors prospects'],['toutes','Toutes'],['partenaires','Partenaires'],['prospects','Prospects']];
   const perimetre=(ctx,etat)=>etat.filtre || (ctx.inclureProspects?'toutes':'reseau');
 
   function donnees(ctx, etat) {
@@ -41,10 +42,9 @@
     const sujets = new Set([theme,...(theme ? ctx.db.lignes('thematiques').filter(t=>!t.Archive && t.Parent===theme).map(t=>t.id) : [])]);
     const {prospects,confirmes}=Hub.perimetre(ctx);
     const filtre=perimetre(ctx,etat);
-    const structures = ctx.db.lignes('structures').filter(s=>!s.Archive).filter(s=>{
+    const structures = ctx.db.lignes('structures').filter(dansAtlas).filter(s=>{
       if(filtre==='partenaires') return confirmes.has(s.id);
       if(filtre==='prospects') return prospects.has(s.id);
-      if(filtre==='equipes') return Hub.organigramme.profil(s).equipe;
       return filtre==='toutes' || !prospects.has(s.id);
     })
       .filter(s=>!etat.secteur || s.Secteurs?.includes(Number(etat.secteur)))
@@ -177,7 +177,7 @@
     </aside>`;
   }
   function rendre(ctx, etat) {
-    const natures = [...new Set(ctx.db.lignes('structures').filter(s=>!s.Archive).map(nature))].sort(Hub.comparerFr);
+    const natures = [...new Set(ctx.db.lignes('structures').filter(dansAtlas).map(nature))].sort(Hub.comparerFr);
     const v = modele(ctx,etat);
     const options = (table,val) => ctx.db.lignes(table).filter(t=>!t.Archive && t.Actif!==false).map(t=>
       html`<option value="${t.id}" ${Number(val)===t.id?'selected':''}>${t.Code && table==='thematiques'?t.Code+' · ':''}${t.Nom_FR||t.Nom||t.Code}</option>`);
