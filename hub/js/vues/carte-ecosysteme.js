@@ -12,14 +12,35 @@
   const routeStructure = (s) => `ecosysteme/structure/${s.id}`;
   const fiche = (s) => lien(routeStructure(s), s.Nom || 'Sans nom');
 
+  const palette = {
+    'Économique':'#2060dc', 'Innovation':'#008566', 'Académique':'#8c45ce',
+    'Recherche':'#5044bc', 'Équipe de recherche':'#bc3282', 'Institution':'#b45309',
+    'Association':'#087b93', 'Autre':'#53677f',
+  };
+  function nature(s) {
+    if (Hub.organigramme.profil(s).equipe) return 'Équipe de recherche';
+    const n=Hub.normaliser(s.Nature);
+    return Object.keys(palette).find(k=>Hub.normaliser(k)===n) || s.Nature || 'Autre';
+  }
+  const couleur = n => Object.hasOwn(palette,n) ? palette[n] : palette.Autre;
+  const puce = n => html`<i class="geo-point" style="background:${couleur(n)}" aria-hidden="true"></i>`;
+  const perimetres=[['reseau','Hors prospects'],['toutes','Toutes'],['partenaires','Partenaires'],['prospects','Prospects'],['equipes','Équipes']];
+  const perimetre=(ctx,etat)=>etat.filtre || (ctx.inclureProspects?'toutes':'reseau');
+
   function donnees(ctx, etat) {
     const theme = Number(etat.theme);
     const sujets = new Set([theme,...(theme ? ctx.db.lignes('thematiques').filter(t=>!t.Archive && t.Parent===theme).map(t=>t.id) : [])]);
-    const {visible}=Hub.perimetre(ctx);
-    const structures = ctx.db.lignes('structures').filter((s) => !s.Archive && visible('structures',s.id))
+    const {prospects,confirmes}=Hub.perimetre(ctx);
+    const filtre=perimetre(ctx,etat);
+    const structures = ctx.db.lignes('structures').filter(s=>!s.Archive).filter(s=>{
+      if(filtre==='partenaires') return confirmes.has(s.id);
+      if(filtre==='prospects') return prospects.has(s.id);
+      if(filtre==='equipes') return Hub.organigramme.profil(s).equipe;
+      return filtre==='toutes' || !prospects.has(s.id);
+    })
       .filter(s=>!etat.secteur || s.Secteurs?.includes(Number(etat.secteur)))
       .filter(s=>!theme || s.Thematiques?.some(id=>sujets.has(id)))
-      .filter((s) => !etat.nature || s.Nature === etat.nature);
+      .filter((s) => !etat.nature || nature(s) === etat.nature);
     const sitesParStructure = ctx.rel.index().sitesParStructure;
     const points = [];
     const sansPosition = [];
@@ -111,8 +132,8 @@
     const [nom,sites] = groupes.find(([k])=>k===etat.pole) || groupes[0] || ['',[]];
     const villes = regrouper(sites,commune);
     const ville = villes.find(([k])=>k===etat.ville);
-    const mode = etat.periode==='tous' || !region || (!etat.periode && etat.q?.trim() && region<points.length) ? 'tous' :
-      etat.periode==='detail' && nom===etat.pole ? 'detail' : 'region';
+    const mode = !region ? 'tous' : etat.periode==='region' ? 'region' :
+      etat.periode==='detail' && nom===etat.pole ? 'detail' : 'tous';
     return {points,sansPosition,groupes,region,nom,villes,sites,mode,ville,
       visibles:mode==='tous'?points:mode==='detail' && ville?ville[1]:sites};
   }
@@ -131,33 +152,57 @@
       <div class="atlas-scroll">${v.visibles.slice().sort((a,b)=>Hub.comparerFr(a.s.Nom,b.s.Nom)).map(p=>
         lien(routeStructure(p.s),html`${logoStructure(p.s,'petit')}<span>${p.s.Nom}<small>${commune(p)} · ${p.s.Nature||'Structure'}</small></span>`,'atlas-site'))}</div></aside>`;
   }
+  function legende(v,etat) {
+    // Une structure peut avoir plusieurs implantations.
+    const uniques = new Map(v.points.map(p=>[p.s.id,p]));
+    const groupes=regrouper([...uniques.values()],p=>nature(p.s));
+    const sans=v.sansPosition.slice().sort((a,b)=>Hub.comparerFr(a.s.Nom,b.s.Nom));
+    return html`<aside class="geo-panneau">
+      ${groupes.length?html`<h3>Sur la carte <b>${uniques.size}</b></h3>
+        <div class="geo-legende">${groupes.map(([n,ps])=>html`<button type="button" data-geo-nature="${n}"
+          aria-pressed="${String(etat.nature===n)}" title="${etat.nature===n?'Afficher tous les types':'Filtrer par type'}">
+          ${puce(n)}<span>${n}</span><b>${ps.length}</b></button>`)}</div>`:''}
+      ${sans.length?html`<h3>Sans coordonnées <b>${sans.length}</b></h3>
+        <div class="atlas-scroll">${sans.map(({s,adresse:adr})=>html`<a href="#/${routeStructure(s)}" title="${adr||s.Nom}">
+          ${puce(nature(s))}<span>${s.Nom||s.Sigle}<small>${nature(s)}</small></span></a>`)}</div>`:''}
+    </aside>`;
+  }
   function rendre(ctx, etat) {
-    const natures = [...new Set(ctx.db.lignes('structures').filter(s=>!s.Archive).map(s=>s.Nature).filter(Boolean))].sort(Hub.comparerFr);
+    const natures = [...new Set(ctx.db.lignes('structures').filter(s=>!s.Archive).map(nature))].sort(Hub.comparerFr);
     const v = modele(ctx,etat);
     const options = (table,val) => ctx.db.lignes(table).filter(t=>!t.Archive && t.Actif!==false).map(t=>
       html`<option value="${t.id}" ${Number(val)===t.id?'selected':''}>${t.Code && table==='thematiques'?t.Code+' · ':''}${t.Nom_FR||t.Nom||t.Code}</option>`);
+    const scope=perimetre(ctx,etat);
+    const actif=etat.q||etat.nature||etat.secteur||etat.theme||etat.filtre;
+    const nombre=new Set(v.points.map(p=>p.s.id)).size;
     return html`<div class="atlas">
       <div class="atlas-outils">
         <input type="search" data-etat-q aria-label="Rechercher sur la carte" placeholder="Structure, adresse, ville…" value="${etat.q||''}">
-        <select data-etat-nature aria-label="Nature"><option value="">Tous les acteurs</option>
-          ${natures.map(n=>html`<option value="${n}" ${n===etat.nature?'selected':''}>${n==='Economique'?'Économique':n}</option>`)}</select>
-        <select data-etat-secteur aria-label="Secteur"><option value="">Tous les secteurs</option>${options('secteurs',etat.secteur)}</select>
-        <select data-etat-theme aria-label="Thématique"><option value="">Tous les thèmes</option>${options('thematiques',etat.theme)}</select>
-        ${Hub.filtreProspects(ctx)}
-        <div class="ds-filtres"><button data-etat-periode="region" aria-pressed="${String(v.mode!=='tous')}" ${!v.region?'disabled':''}>Bretagne · ${v.region}</button>
-        <button data-etat-periode="tous" aria-pressed="${String(v.mode==='tous')}">Tous les sites · ${v.points.length}</button></div>
-        ${etat.q||etat.nature||etat.secteur||etat.theme?html`<button class="btn" data-atlas-reset>Effacer les filtres</button>`:''}
+        <div class="ds-filtres geo-portee">${perimetres.map(([k,label])=>html`<button type="button" data-etat-filtre="${k}" aria-pressed="${String(scope===k)}">${label}</button>`)}</div>
+        <select data-etat-nature aria-label="Nature"><option value="">Types</option>
+          ${natures.map(n=>html`<option value="${n}" ${n===etat.nature?'selected':''}>${n}</option>`)}</select>
+        <select data-etat-theme aria-label="Thématique"><option value="">Piliers / axes</option>${options('thematiques',etat.theme)}</select>
+        <select data-etat-secteur aria-label="Secteur"><option value="">Secteurs</option>${options('secteurs',etat.secteur)}</select>
       </div>
-      ${v.points.length?html`<div class="atlas-corps">
+      <div class="geo-barre">
+        <div class="ds-filtres">
+          <button data-etat-periode="tous" aria-pressed="${String(v.mode==='tous')}">Carte</button>
+          <button data-etat-periode="region" aria-pressed="${String(v.mode!=='tous')}" ${!v.region?'disabled':''}>Pôles bretons</button>
+        </div>
+        ${actif?html`<button class="btn petit" data-atlas-reset>Effacer les filtres</button>`:''}
+        <span class="geo-compte" role="status">${nombre} sur la carte · ${v.sansPosition.length} sans coordonnées</span>
+        ${v.mode==='tous'&&v.points.length?html`<button type="button" class="btn petit" data-geo-bretagne>Bretagne</button>
+          <button type="button" class="btn petit" data-geo-recentrer title="Cadrer toutes les implantations">${Hub.ui.icone('cible',15)} Recadrer</button>`:''}
+      </div>
+      ${v.points.length||v.sansPosition.length?html`<div class="atlas-corps ${v.mode==='tous'?'geo-corps':''}">
         ${v.mode==='region'?html`<div class="atlas-region">${schema(v.groupes,v.nom)}
           <div class="atlas-legende">${libelles.map((s,i)=>html`<span><i style="background:${couleurs[i]}"></i>${s}</span>`)}</div></div>`
-          :html`<div class="ecosy-carte" data-carte-ecosysteme role="region" aria-label="Carte géographique des acteurs"></div>`}
-        ${panneau(v)}
-      </div>`:vide('Aucune implantation géolocalisée pour ces filtres.')}
+          :v.points.length?html`<div class="ecosy-carte" data-carte-ecosysteme role="region" aria-label="Carte géographique des acteurs"></div>`
+          :vide('Aucune des structures sélectionnées ne dispose de coordonnées.') }
+        ${v.mode==='tous'?legende(v,etat):panneau(v)}
+      </div>`:vide('Aucune structure pour ces filtres.')}
       ${v.mode==='region'?html`<p class="meta">Carte schématique · Pôles de proximité · Bretagne selon les codes postaux 22, 29, 35 et 56.</p>`:''}
-      ${v.sansPosition.length?html`<details class="ecosy-sans-carte"><summary>Structures sans localisation (${v.sansPosition.length})</summary><ul class="liste-simple">
-        ${v.sansPosition.map(({s,adresse:libelle})=>html`<li>${logoStructure(s,'petit')} ${fiche(s)} <span class="meta">${libelle}</span></li>`)}
-      </ul></details>`:''}</div>`;
+    </div>`;
   }
 
   function monter(contenu, ctx, etat) {
@@ -168,7 +213,9 @@
       const b=e.target.closest('button');
       if(!b) return;
       if(b.hasAttribute('data-atlas-reset')) {
-        for(const k of ['q','theme','secteur','nature','pole','ville','periode']) delete etat[k];
+        for(const k of ['q','theme','secteur','nature','pole','ville','periode','filtre','cadrage']) delete etat[k];
+      } else if (b.hasAttribute('data-geo-nature')) {
+        etat.nature=etat.nature===b.dataset.geoNature?'':b.dataset.geoNature;
       } else if(b.hasAttribute('data-pole')) {
         Object.assign(etat,{pole:b.dataset.pole,ville:'',periode:'region'});
       } else if(b.hasAttribute('data-ville')) {
@@ -186,6 +233,11 @@
     if (!L) { zone.textContent = 'La carte ne peut pas être chargée.'; return; }
     const points = v.visibles;
     const map = L.map(zone, { scrollWheelZoom: false, maxZoom: 19, zoomAnimation: false, fadeAnimation: false }).setView(CARTE_CENTRE_DEFAUT, CARTE_ZOOM_DEFAUT);
+    // Leaflet prend le focus au clic. Éviter le défilement du volet Grist
+    // entre l’appui et le relâchement sur un marqueur.
+    zone.addEventListener('mousedown',e=>{
+      if(e.target.closest('.leaflet-marker-icon')) zone.focus({preventScroll:true});
+    },true);
     if (racine.HubFondCarte) {
       // Le tracé de secours doit rester derrière les tuiles, y compris au zoom urbain.
       map.createPane('fondSecours').style.zIndex = '150';
@@ -196,41 +248,62 @@
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
     }
-    const marqueurs = L.markerClusterGroup({showCoverageOnHover:false,animate:false,maxClusterRadius:42,
+    const marqueurs = L.markerClusterGroup({showCoverageOnHover:false,animate:false,maxClusterRadius:38,
       iconCreateFunction(groupe) {
-        const membres=groupe.getAllChildMarkers().map(m=>m.options.atlasPoint);
-        const taille=Math.min(92,24+7*Math.sqrt(membres.length));
-        return L.divIcon({className:'atlas-cluster',html:String(anneau(membres)),iconSize:[taille,taille]});
+        const n=groupe.getChildCount(), taille=n>=100?44:n>=10?38:32;
+        return L.divIcon({className:'geo-groupe',html:'<span title="'+n+' implantations">'+n+'</span>',iconSize:[taille,taille]});
       },
     });
-    points.forEach(point => {
-      const {s,site,coord,adresse:libelle}=point;
-      const label = [s.Nom, site?.Nom].filter(Boolean).join(' · ');
-      const popup = html`<div class="ecosy-popup">${logoStructure(s, 'grand')}
-        <div><strong>${fiche(s)}</strong>${site?.Nom ? html`<span class="meta">${site.Nom}</span>` : ''}
-          ${libelle ? html`<span class="meta">${libelle}</span>` : ''}<span class="meta">${coord.join(', ')}</span></div></div>`;
-      const marqueur = L.marker(coord, {
-        title: label, alt: label, atlasPoint:point,
-        icon: L.divIcon({ className: 'ecosy-marqueur', html: String(logoStructure(s, 'petit')), iconSize: [42, 42], iconAnchor: [21, 21] }),
-      }).bindPopup(String(popup), { maxWidth: 290 });
-      marqueurs.addLayer(marqueur);
-    });
-    marqueurs.addTo(map);
-    const selection = JSON.stringify([v.mode,v.nom,etat.ville,etat.q,etat.theme,etat.nature,etat.secteur,ctx.inclureProspects]);
-    if (etat.cadrage?.selection === selection) {
-      map.setView(etat.cadrage.centre, etat.cadrage.zoom);
-    } else if (points.length) {
-      map.fitBounds(emprise(points.map((p) => p.coord)), { padding: [46, 46], maxZoom: 15 });
-    }
+    const selection = JSON.stringify([v.mode,v.nom,etat.ville,etat.q,etat.theme,etat.nature,etat.secteur,perimetre(ctx,etat)]);
+    const reprise=etat.cadrage?.selection===selection ? etat.cadrage : null;
+    let ouvert=null;
     const memoriser = () => {
       const {lat,lng} = map.getCenter();
-      etat.cadrage = {selection, centre:[lat,lng], zoom:map.getZoom()};
+      etat.cadrage = {selection, centre:[lat,lng], zoom:map.getZoom(), point:ouvert?.options.geoId};
     };
+    let aRouvrir;
+    points.forEach(point => {
+      const {s,site,coord,adresse:libelle}=point;
+      const label = [...new Set([s.Nom,site?.Nom].filter(Boolean))].join(' · ');
+      const n=nature(s);
+      const popup = html`<div class="geo-popup">
+        <div>${logoStructure(s,'grand')}<div><strong>${fiche(s)}</strong><small>${puce(n)}${n}</small></div></div>
+        ${site?.Nom && site.Nom!==s.Nom?html`<span>${site.Nom}</span>`:''}
+        ${libelle?html`<span>${libelle}</span>`:''}
+        ${lien(routeStructure(s),html`Ouvrir la fiche ${Hub.ui.icone('suivant',15)}`,'geo-ouvrir')}
+      </div>`;
+      const geoId=s.id+'/'+(site?.id||0);
+      const marqueur = L.marker(coord, {
+        title: label, alt: label, geoId,
+        icon: L.divIcon({ className: 'geo-marqueur', html:String(puce(n)),iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-10] }),
+      }).bindPopup(String(popup), { maxWidth:260,minWidth:Math.min(192,zone.clientWidth-90),autoPanPadding:[18,18] });
+      if (geoId===reprise?.point) aRouvrir=marqueur;
+      marqueur.on('popupopen',()=>{ouvert=marqueur;memoriser();});
+      marqueur.on('popupclose',()=>{ouvert=null;memoriser();});
+      marqueurs.addLayer(marqueur);
+    });
+    const region=L.latLngBounds([[47.2,-4.95],[48.95,-.85]]);
+    const bretagne=()=>map.fitBounds(region,{padding:[15,15],maxZoom:9,animate:false});
+    const recadrer=()=>map.fitBounds(emprise(points.map(p=>p.coord)),{padding:[32,32],maxZoom:15,animate:false});
+    if (reprise) map.setView(reprise.centre,reprise.zoom);
+    else if (v.mode==='tous' && points.filter(p=>region.contains(p.coord)).length>=3 && !etat.q && !etat.theme && !etat.secteur && !etat.nature && !etat.filtre) bretagne();
+    else recadrer();
+    marqueurs.addTo(map);
     map.on('moveend', memoriser);
+    if(aRouvrir && map.hasLayer(aRouvrir)) aRouvrir.openPopup();
     memoriser();
+    atlas.querySelector('[data-geo-recentrer]')?.addEventListener('click',()=>{map.closePopup();recadrer();});
+    atlas.querySelector('[data-geo-bretagne]')?.addEventListener('click',()=>{map.closePopup();bretagne();});
     const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     resize.observe(zone);
-    return () => { resize.disconnect(); map.off('moveend', memoriser); map.stop(); map.remove(); };
+    return () => {
+      resize.disconnect();
+      map.off('moveend', memoriser);
+      const position=etat.cadrage;
+      map.stop();
+      map.remove();
+      etat.cadrage=position;
+    };
   }
 
   Hub.carteEcosysteme = { rendre, monter, coordonneesDe, adresse, modele, poleDe };
