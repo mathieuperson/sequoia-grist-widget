@@ -253,7 +253,7 @@
       parcours.innerHTML = String(html`${retour}${suivant ? html`<button type="button" data-pas="1" title="Avancer vers ${suivant.titre}" aria-label="Avancer vers ${suivant.titre}">${icone('suivant',18)}</button>` : ''}`);
       parcours.hidden = !retour && !suivant;
       const entete = el.contenu.querySelector('h2');
-      const libelle = entete?.textContent.trim() || titre;
+      const libelle = el.contenu.querySelector('[data-carte-ecosysteme]') ? 'Carte des acteurs' : entete?.textContent.trim() || titre;
       visites[index].titre = route.espace === 'cluster' && route.params.length ? 'Relations · ' + libelle : libelle;
     }
     parcours.addEventListener('click', e => {
