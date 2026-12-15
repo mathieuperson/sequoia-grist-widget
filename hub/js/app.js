@@ -41,9 +41,9 @@
     if (domaine === 'ecosysteme') {
       const fiche = vue === 'structure' || vue === 'personne';
       const onglet = fiche ? (vue === 'structure' ? 'structures' : 'personnes') : vue || 'carte';
-      return liste([['carte','Carte'],['structures','Structures'],['personnes','Contacts'],['organigramme','Plan des acteurs']].map(([key, titre]) => {
+      return liste(Hub.vues.ecosysteme.onglets.map(([key, titre, , url]) => {
         const r = fiche && key === onglet && ctx.db.parId(key, Number(id));
-        return item('ecosysteme/' + key, titre, !fiche && key === onglet, r ? liste([item('ecosysteme/' + vue + '/' + id,
+        return item(url, titre, !fiche && key === onglet, r ? liste([item('ecosysteme/' + vue + '/' + id,
           vue === 'structure' ? r.Nom : Hub.relations.nomPersonne(r), true)]) : '');
       }));
     }
