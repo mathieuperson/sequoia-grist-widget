@@ -37,6 +37,37 @@
     return [H.normaliser(nom)==='innovation et partenariats'?'Innovation':nom,chaire(type)?'Chaires':type];
   }
 
+  // Les contacts de suivi ne sont ni des titulaires ni des partenaires institutionnels.
+  function repereProjet(ctx,p,visible=()=>true) {
+    const [domaine,type]=classement(ctx,p);
+    const partenaire=domaine==='Innovation';
+    if (!partenaire && !chaire(type) && !chaire(p.Type) && !p.Type_chaire) return null;
+    const table=partenaire?'structures':'personnes';
+    const roles=partenaire?['partenaire']:['titulaire','co-titulaire','porteur','porteuse'];
+    const acteurs=new Map();
+    for (const a of ctx.rel.ficheProjet(p.id)?.parties || []) {
+      const id=partenaire?a.Structure:a.Personne;
+      if (a.Archive || !id || !roles.includes(H.normaliser(a.Role)) || !visible(table,id)) continue;
+      const r=ctx.db.parId(table,id);
+      if (!r || r.Archive) continue;
+      const nom=partenaire ? r.Sigle||r.Nom : r.Nom_complet||[r.Prenom,r.Nom].filter(Boolean).join(' ');
+      if (nom) acteurs.set(id,{nom,complet:partenaire?r.Nom||nom:nom});
+    }
+    if (!acteurs.size) return null;
+    const liste=[...acteurs.values()];
+    const noms=liste.map(a=>a.nom).join(' · ');
+    const complets=liste.map(a=>a.complet).join(' · ');
+    const role=partenaire?'Partenaire':'Titulaire';
+    return {
+      texte:noms+' '+complets,
+      contenu:html`<span class="projet-acteur ${partenaire?'partenaire':'titulaire'}" title="${role}${liste.length>1?'s':''} · ${complets}">${icone(partenaire?'institution':'personne',14)}<span>${noms}</span></span>`,
+    };
+  }
+  function titreProjet(p,repere) {
+    const titre=p.Titre||p.Acronyme||'Sans titre';
+    return repere ? html`<span class="projet-identite"><span>${titre}</span>${repere.contenu}</span>` : titre;
+  }
+
   function prospectsActifs(ctx) {
     const {prospects}=H.perimetre(ctx);
     const echanges=new Map();
@@ -174,7 +205,7 @@
       return html`<p class="ariane">${lien(cle + '/mission/' + s.id, s.Nom)}</p>${H.vues.projets.rendre(ctx, ['projet', p.id], { depuisMission: true })}`;
     };
   }
-  H.domaines = { catalogueDirect, prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
+  H.domaines = { repereProjet, titreProjet, catalogueDirect, prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
 
   // Exploration en lecture seule. Les axes CRM restent indépendants des piliers.
   const actifs = (ctx, table) => ctx.db.lignes(table).filter(x => !x.Archive && x.Actif !== false);
@@ -260,12 +291,13 @@
     const rang=k=>ordre.includes(k)?ordre.indexOf(k):ordre.length;
     return [...m].sort(([a],[b])=>rang(a)-rang(b)||H.comparerFr(a,b));
   }
-  function classementProjet(ctx,p) {
+  function classementProjet(ctx,p,visible) {
+    const repere=repereProjet(ctx,p,visible);
     const [domaine]=classement(ctx,p);
     const s=ctx.db.parId('missions',p.Sous_mission);
-    if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,domaine,mission:libelle(s.Nom),sous:''};
+    if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,repere,domaine,mission:libelle(s.Nom),sous:''};
     const m=ctx.db.parId('missions',s?.Parent||p.Mission);
-    return {p,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
+    return {p,repere,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
       sous:industrielle(ctx,p)?'Chaires industrielles':libelle(s?.Nom)||'Sous-mission à préciser'};
   }
   function projetsTheme(ctx,lignes) {
@@ -276,7 +308,7 @@
       <summary>${icone(symboles[ordre.indexOf(d)]||'cible',18)}${d}<small>${projets.length}</small></summary>
       ${regrouper(projets,x=>x.mission).map(([m,ms])=>regrouper(ms,x=>x.sous).map(([s,ss])=>html`
         <div class="th-mission">${s?html`<span>${m}</span>${icone('suivant',14)}<strong>${s}</strong>`:html`<strong>${m}</strong>`}<small>${ss.length}</small></div>
-        <div class="th-projets">${ss.map(({p})=>lien('projets/projet/'+p.id,html`<span>${p.Titre||p.Acronyme||'Sans titre'}</span>${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
+        <div class="th-projets">${ss.map(({p,repere})=>lien('projets/projet/'+p.id,html`<span>${titreProjet(p,repere)}</span>${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
     </details>`);
   }
   function structuresTheme(lignes,famille,q) {
@@ -312,7 +344,7 @@
     const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
     const q=etat.q||'';
     const projets=g.table==='projets',structures=g.table==='structures';
-    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire].join(' '),q)):
+    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p,visible)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
       g.lignes.filter(x=>H.contient(g.titre(x)||'',q));
     const axes=parent?enfants(liste,parent):sous;
     return html`<div class="th ${ton(parent||t)}">
@@ -322,7 +354,7 @@
       ${axes.length?html`<details class="th-choix"><summary>${parent?'Changer d’axe':'Axes du pilier · '+axes.length}</summary><div class="th-axes">${axes.map(axeLien)}</div></details>`:''}</header>
       ${t.Description?html`<details class="th-description"><summary>Présentation</summary><p>${t.Description}</p></details>`:''}
       <div class="th-onglets">${resultats.map(x=>html`<button type="button" aria-pressed="${String(x===g)}" data-etat-filtre="${x.table}">${icone(x.symbole,16)}${x.label}<small>${x.lignes.length}</small></button>`)}</div>
-      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${projets?'Projet, domaine, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
+      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${projets?'Projet, porteur, partenaire, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
         ${H.filtreProspects(ctx)}</div>
       ${sous.length?html`<p class="th-note">Axes du pilier inclus · chaque fiche est comptée une seule fois.</p>`:''}
       ${structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun projet lié à cette thématique.') :

@@ -31,7 +31,7 @@
   }
   const listeInteractions = (ctx, its, max) => (its.length ? html`<ul class="chronologie">${its.slice(0, max || 12).map((i) => ligneInteraction(ctx, i))}</ul>${its.length > (max || 12) ? html`<p class="meta">et ${its.length - (max || 12)} plus ancienne(s)</p>` : ''}` : vide('Aucune interaction enregistrée.'));
   const listeOpportunites = (ctx, ops) => (ops.length ? html`<ul class="liste-simple">${ops.map(({ opportunite: o, roles }) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')} ${badgeStatut(o.Statut)}<span class="meta">${roles.join(', ')}${typeof o.Montant_estime === 'number' ? ' · ' + Hub.formatMontant(o.Montant_estime, o.Devise) : ''}</span></li>`)}</ul>` : vide('Aucune opportunité.'));
-  const listeProjets = (ps) => (ps.length ? html`<ul class="liste-simple">${ps.map((p) => html`<li>${lien(`projets/projet/${p.id}`, p.Titre || 'Sans titre')} ${badgeStatut(p.Statut)}</li>`)}</ul>` : vide('Aucun projet.'));
+  const listeProjets = (ctx,ps) => (ps.length ? html`<ul class="liste-simple">${ps.map((p) => html`<li>${lien(`projets/projet/${p.id}`, Hub.domaines.titreProjet(p,Hub.domaines.repereProjet(ctx,p)))} ${badgeStatut(p.Statut)}</li>`)}</ul>` : vide('Aucun projet.'));
 
   function annuaire(titre, nombre, recherche, filtres, contenu, etat) {
     return html`<section class="crm-annuaire">
@@ -176,7 +176,7 @@
           ${s.Description ? section('À propos', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(s.Description))}</div>`) : ''}
           ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
           ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}
-          ${f.projets.length ? section('Projets', listeProjets(f.projets), { nombre: f.projets.length }) : ''}`}
+          ${f.projets.length ? section('Projets', listeProjets(ctx,f.projets), { nombre: f.projets.length }) : ''}`}
         </div>
         <div>
           ${f.personnes.length ? section('Personnes', html`<ul class="liste-simple">${f.personnes.map(({ personne: p, rattachement: r }) => html`<li>${avatar(Hub.relations.nomPersonne(p), 'petit')} ${lien(`ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne(p))}${r.Fonction ? html`<span class="meta">${r.Fonction}</span>` : ''}</li>`)}</ul>`, { nombre: f.personnes.length }) : ''}
@@ -225,7 +225,7 @@
           ${coordonnees.length ? section('Coordonnées', html`<ul class="liste-simple">${coordonnees.map((c) => html`<li><span class="meta">${c.Type || 'Coordonnée'}</span> ${c.Type === 'Email' ? html`<a class="lien" href="mailto:${c.Valeur}">${c.Valeur}</a>` : c.Valeur} ${c.Principale ? badge('principale', 'discret') : ''}</li>`)}</ul>`, { actions: badgeConfidentialite('Restreint') }) : ''}
           ${f.rattachements.length ? section('Rattachements', html`<ul class="liste-simple">${f.rattachements.map(({ rattachement: r, structure: s }) => html`<li>${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : '—'}<span class="meta">${[r.Type_lien, r.Fonction, r.Date_debut ? 'depuis le ' + Hub.formatDate(r.Date_debut) : '', r.Date_fin ? "jusqu'au " + Hub.formatDate(r.Date_fin) : ''].filter(Boolean).join(' · ')}</span></li>`)}</ul>`) : ''}
           ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune tâche ouverte.' })) : ''}
-          ${f.projets.length ? section('Projets', listeProjets(f.projets)) : ''}
+          ${f.projets.length ? section('Projets', listeProjets(ctx,f.projets)) : ''}
           ${p.Commentaire ? section('Commentaire', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(p.Commentaire))}</div>`) : ''}
         </div>
       </div>`;

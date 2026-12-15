@@ -65,13 +65,13 @@
           ${nom}<span class="compte">${[...types.values()].reduce((n,t)=>n+t.length,0)}</span></summary>
           ${[...types].sort(([a],[b])=>Hub.comparerFr(a,b)).map(([type,items])=>html`
             <details class="pf-type" ${projets.length<=10?'open':''}><summary>${type}<span class="compte">${items.length}</span></summary>
-              <div class="pf-table">${tableau(items)}</div></details>`)}
+              <div class="pf-table">${tableau(ctx,items)}</div></details>`)}
         </details>`)}</div>`;
   }
 
-  function tableau(lignes) {
+  function tableau(ctx,lignes) {
     return html`<table class="tableau"><thead><tr><th>Projet</th><th>Statut</th><th>Priorité</th><th>États</th><th>Fin prévue</th><th>Revue</th></tr></thead><tbody>
-      ${lignes.map(({ p, e }) => html`<tr data-route="projets/projet/${p.id}"><td>${lien(`projets/projet/${p.id}`, p.Titre || 'Sans titre')}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</td>
+      ${lignes.map(({ p, e }) => html`<tr data-route="projets/projet/${p.id}"><td>${lien(`projets/projet/${p.id}`, Hub.domaines.titreProjet(p,Hub.domaines.repereProjet(ctx,p)))}${p.Acronyme && p.Acronyme!==p.Titre && p.Titre ? html` <small>${p.Acronyme}</small>` : ''}</td>
         <td>${badgeStatut(p.Statut)}</td><td>${badgePriorite(p.Priorite)}</td><td>${etiquettes(e)}</td><td>${Hub.formatDate(p.Date_fin_prevue)}</td><td>${Hub.formatDate(p.Date_revue)}</td></tr>`)}
     </tbody></table>`;
   }
@@ -129,7 +129,7 @@
           ${blocPilotage(ctx, 'opportunites', o, e)}
           ${section('Acteurs', Object.keys(parRole).length ? html`<dl class="champs">${Object.entries(parRole).map(([role, acteurs]) => html`<dt>${role}</dt><dd>${acteurs.map((a, i) => html`${i ? ', ' : ''}${a.type === 'inconnu' ? a.nom : lien(`ecosysteme/${a.type}/${a.id}`, a.nom)}`)}</dd>`)}</dl>` : vide('Aucun acteur.'), { nombre: f.acteurs.length })}
           ${section('Historique des statuts', f.historique.length ? html`<ul class="chronologie">${f.historique.map((h) => html`<li class="evenement"><span class="evenement-date">${Hub.formatDate(h.Date_transition, { utc: false })}</span><div>${h.Ancien_statut || '—'} → <strong>${h.Nouveau_statut}</strong>${h.Motif ? html`<p class="meta">${h.Motif}</p>` : ''}</div></li>`)}</ul>` : vide('Aucune transition datée : le statut actuel provient de la reprise du CRM.'))}
-          ${f.projets.length ? section('Projets issus', Hub.vues.outilsEcosysteme.listeProjets(f.projets)) : ''}
+          ${f.projets.length ? section('Projets issus', Hub.vues.outilsEcosysteme.listeProjets(ctx,f.projets)) : ''}
         </div>
       </div>`;
   }
