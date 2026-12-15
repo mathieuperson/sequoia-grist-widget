@@ -318,11 +318,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .logo-acteur { position: relative; overflow: hidden; }
 .logo-acteur img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 3px; background: #fff; }
 .ecosy-carte { height: clamp(330px, 58vh, 690px); margin: 10px 0; border: 1px solid var(--bord); border-radius: var(--rayon); background: #deedf2; isolation: isolate; }
-.ecosy-marqueur { display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 6px #202b5260; }
-.ecosy-marqueur .avatar { width: 34px; height: 34px; }
-.ecosy-popup { display: flex; gap: 8px; align-items: flex-start; }
-.ecosy-sans-carte { margin-top: 12px; }
-.ecosy-sans-carte summary { cursor: pointer; font-weight: 600; }
 .ecosy-carte .marker-cluster { border-radius: 50%; display: grid; place-items: center; background: #d7e9f4; border: 2px solid #fff; color: var(--nuit); font-weight: 700; }
 .wiki-tuile-icone .logo-acteur { width: 100%; height: 100%; }
 
@@ -631,7 +626,7 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .atlas-ville:hover,.atlas-site:hover {background:#f2f7fc}
 .atlas-site {display:flex;align-items:center;gap:10px;color:var(--nuit);font-size:13px;font-weight:600;text-decoration:none;padding:11px 0;border-bottom:1px solid var(--sep);overflow-wrap:anywhere}
 .atlas-site small {display:block;margin-top:3px}
-.atlas .leaflet-tile-pane {filter:saturate(.38) brightness(1.02)}
+
 .atlas .leaflet-control-zoom a {font-size:19px;color:var(--nuit)}
 .atlas .leaflet-control-attribution {font-size:10px}
 .atlas button:focus-visible {outline:3px solid #3c72bd;outline-offset:-2px}
@@ -1000,4 +995,60 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   #hub .nav-mobile {padding:6px}
   .crm-fiche .fiche-actions {gap:5px}
   #hub-contenu .crm-vues button {padding:9px 5px;font-size:12px}
+}
+
+/* Carte géographique de l’écosystème. */
+.atlas .atlas-outils {margin:0 0 9px;gap:7px}
+.atlas .atlas-outils input,.atlas .atlas-outils select {height:36px;font-size:12.5px;padding:7px 9px}
+.atlas .atlas-outils select {flex:1 1 124px}
+.atlas .atlas-outils input {flex:2 1 172px}
+.atlas .ds-filtres {margin:0;gap:1px}
+.atlas .ds-filtres button {padding:7px 9px}
+.atlas .ds-filtres button[aria-pressed=true] {background:#153455;color:white}
+.geo-barre {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.geo-compte {font-size:12px;color:#425673;margin-left:auto}
+.atlas-corps.geo-corps {grid-template-columns:minmax(0,1fr) clamp(220px,23%,292px);gap:12px;--haut:clamp(410px,calc(100vh - 252px),940px)}
+.geo-panneau {background:white;border:1px solid var(--trait);border-radius:12px;padding:14px;min-width:0;height:var(--haut);display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.geo-panneau h3 {display:flex;align-items:center;justify-content:space-between;font:680 11px/1.5 var(--police);color:#516580;letter-spacing:.065em;text-transform:uppercase;margin-bottom:6px;gap:4px}
+.geo-panneau h3 b {color:#273c5c;background:#eff3f9;padding:2px 6px;border-radius:8px;letter-spacing:0}
+.geo-legende+h3 {margin-top:12px;padding-top:12px;border-top:1px solid var(--sep)}
+.geo-legende button,.geo-panneau a {display:flex;align-items:center;gap:8px;padding:5px;width:100%;font:520 12.5px/1.25 var(--police);color:var(--encre);border:0;background:transparent;cursor:pointer;text-decoration:none;text-align:left;border-radius:6px;overflow-wrap:anywhere}
+.geo-legende b {margin-left:auto;font-weight:550;color:#556b81;font-variant-numeric:tabular-nums}
+.geo-panneau .atlas-scroll {min-height:84px;flex:1}
+.geo-panneau a small {display:block;font-size:11px;color:#627187;margin-top:2px}
+.geo-panneau :is(button,a):hover,.geo-legende [aria-pressed=true] {background:#edf4fa}
+.geo-point {width:9px;height:9px;display:inline-block;border-radius:50%;flex:none}
+.geo-marqueur,.geo-groupe {display:grid;place-items:center}
+.geo-marqueur .geo-point,.geo-groupe span {border:2px solid white;box-shadow:0 1px 5px #16304c66;box-sizing:border-box}
+.geo-marqueur .geo-point {width:18px;height:18px}
+.geo-groupe span {display:grid;place-items:center;width:100%;height:100%;background:#116846;border-radius:50%;color:white;font:700 13px var(--police)}
+.geo-marqueur:hover i,.geo-groupe:hover span {transform:scale(1.13)}
+.atlas .leaflet-tile-pane {filter:saturate(.88)}
+.atlas .leaflet-popup-content {margin:16px 21px 14px 14px;max-width:calc(100vw - 130px)}
+.geo-popup {display:grid;gap:6px;font:400 12px/1.4 var(--police);color:#435675;overflow-wrap:anywhere}
+.geo-popup>div,.geo-popup small,.geo-popup .geo-ouvrir {display:flex;align-items:center;gap:9px}
+.geo-popup .logo-acteur {width:44px;height:44px;flex:none;border-radius:10px;font-size:14px}
+.geo-popup strong a {color:var(--encre);font-size:14px}
+.geo-popup small {gap:5px;margin-top:3px;font-size:11px}
+.geo-popup a.geo-ouvrir {justify-content:center;text-decoration:none;background:#08785d;color:white;padding:7px 10px;border-radius:7px;margin-top:4px;font-weight:650}
+.geo-popup a.geo-ouvrir:hover {background:#075843}
+@container(max-width:970px){
+  .atlas .geo-portee {order:2}
+  .atlas .atlas-outils select {max-width:none}
+  .atlas-corps.geo-corps {--haut:clamp(390px,calc(100vh - 296px),780px)}
+}
+@container(max-width:750px){
+  .atlas-corps.geo-corps {grid-template-columns:minmax(0,1fr)}
+  .geo-panneau {height:auto;max-height:430px;padding:12px}
+  .geo-legende {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:2px 8px}
+  .geo-panneau .atlas-scroll {max-height:190px}
+  .geo-compte {order:2;width:100%;margin-left:0}
+  .atlas .atlas-outils input {flex-basis:100%}
+  .atlas .atlas-outils select {flex-basis:90px}
+  .atlas .ds-filtres button {padding:7px}
+}
+@container(max-width:420px) {
+  .atlas .geo-portee {width:100%;justify-content:space-between}
+  .atlas .geo-portee button {padding:7px 4px;font-size:11px}
+  .atlas .atlas-outils select {font-size:12px;padding-inline:5px}
 }

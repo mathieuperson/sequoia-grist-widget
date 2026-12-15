@@ -116,7 +116,7 @@
     }
     autres.forEach(id=>exclus.delete(id));
     const visible=(table,id)=>ctx.inclureProspects || !(table==='structures'?prospects.has(id):table==='personnes' && exclus.has(id));
-    return {visible,prospects,membres};
+    return {visible,prospects,membres,confirmes};
   }
   function filtreProspects(ctx) {
     return Hub.ui.html`<label class="filtre-prospects"><input type="checkbox" data-prospects ${ctx.inclureProspects?'checked':''}> Inclure les prospects</label>`;
