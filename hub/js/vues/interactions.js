@@ -72,13 +72,48 @@
       })}</ul>`) : vide('Aucune interaction sur cette période.')}`;
   }
 
+  function participantsParCote(ctx, titre, participants, jour) {
+    const personnes = new Map(), structures = new Set(), rattachees = new Set();
+    for (const p of participants) {
+      if (p.Archive) continue;
+      if (p.Structure) structures.add(p.Structure);
+      if (!p.Personne) continue;
+      if (!personnes.has(p.Personne)) personnes.set(p.Personne, new Set());
+      if (p.Structure_representee) personnes.get(p.Personne).add(p.Structure_representee);
+    }
+
+    const rang = id => {
+      const s = ctx.db.parId('structures', id);
+      if (!s) return 3;
+      const profil = Hub.organigramme.profil(s);
+      return profil.equipe ? 0 : profil.labo ? 1 : 2;
+    };
+    const liens = ids => [...ids].sort((a,b) => rang(a)-rang(b)).map((id,i) =>
+      html`${i ? ', ' : ''}${lien('ecosysteme/structure/'+id, ctx.rel.nomStructure(id))}`);
+    const lignes = [];
+    for (const [id, affiliations] of personnes) {
+      // En plus de la représentation explicite, ne retenir que les organismes
+      // de ce côté de l'échange, rattachés au contact à la date de la rencontre.
+      for (const r of ctx.rel.index().rattachementsParPersonne.get(id) || []) {
+        if (r.Archive || !structures.has(r.Structure)) continue;
+        if ((r.Date_debut && r.Date_debut > jour) || (r.Date_fin && r.Date_fin < jour)) continue;
+        affiliations.add(r.Structure);
+      }
+      affiliations.forEach(s => rattachees.add(s));
+      lignes.push(html`<li>${lien('ecosysteme/personne/'+id,ctx.rel.nomPersonne(id),'lien contact-cr')}${affiliations.size ? html`<span class="separateur-cr"> — </span>${liens(affiliations)}` : ''}</li>`);
+    }
+    const seules = [...structures].filter(id => !rattachees.has(id));
+    if (seules.length) lignes.push(html`<li>${liens(seules)}</li>`);
+    return lignes.length ? section(titre, html`<ul class="participants-cr">${lignes}</ul>`) : '';
+  }
+
   function fiche(ctx, id) {
     const f = ctx.rel.ficheInteraction(id);
     if (!f) return vide('Interaction introuvable.');
     const i = f.interaction;
     const parCote = { Partenaire: [], Cluster: [], Autre: [] };
     f.participants.forEach((p) => (parCote[p.Cote] || parCote.Autre).push(p));
-    const listeParticipants = (ps) => html`<ul class="liste-simple">${ps.map((p) => html`<li>${p._acteur.type === 'inconnu' ? p._acteur.nom : lien(`ecosysteme/${p._acteur.type}/${p._acteur.id}`, p._acteur.nom)}<span class="meta">${p.Role || ''}</span></li>`)}</ul>`;
+    const jour = Hub.aujourdhuiDate(i.Date ?? ctx.now);
     return html`
       <p class="ariane">${lien('interactions', 'Journal')} ›</p>
       <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
@@ -91,9 +126,9 @@
           ${section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length })}
         </div>
         <div>
-          ${section('Partenaires', parCote.Partenaire.length ? listeParticipants(parCote.Partenaire) : vide('—'), { nombre: parCote.Partenaire.length })}
-          ${section('Cluster', parCote.Cluster.length ? listeParticipants(parCote.Cluster) : vide('—'), { nombre: parCote.Cluster.length })}
-          ${parCote.Autre.length ? section('Autres participants', listeParticipants(parCote.Autre)) : ''}
+          ${participantsParCote(ctx, 'Partenaires', parCote.Partenaire, jour)}
+          ${participantsParCote(ctx, 'Cluster', parCote.Cluster, jour)}
+          ${participantsParCote(ctx, 'Autres participants', parCote.Autre, jour)}
           ${f.opportunites.length ? section('Opportunités', html`<ul class="liste-simple">${f.opportunites.map((o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre)} ${badgeStatut(o.Statut)}</li>`)}</ul>`) : ''}
           ${i.Sous_mission ? section('Sous-mission', html`<p>${ctx.rel.libelle('missions', i.Sous_mission)}</p>`) : ''}
         </div>
