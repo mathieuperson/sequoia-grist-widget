@@ -231,21 +231,22 @@
       </div>`;
   }
 
+  const onglets = [
+    ['carte', 'Carte', 'cible', 'ecosysteme'],
+    ['organigramme', 'Organigramme', 'reseau', 'ecosysteme/organigramme'],
+    ['structures', 'Structures', 'institution', 'ecosysteme/structures'],
+    ['personnes', 'Contacts', 'personne', 'ecosysteme/personnes'],
+  ];
   Hub.vues.ecosysteme = {
+    onglets,
     id: 'ecosysteme', titre: 'Écosystème', icone: 'reseau',
     sousTitre(params) { return params[0] === 'structure' ? 'Fiche structure' : params[0] === 'personne' ? 'Fiche personne' : ''; },
     rendre(ctx, params, etat) {
       if (params[0] === 'structure') return ficheStructure(ctx, Number(params[1]), etat);
       if (params[0] === 'personne') return fichePersonne(ctx, Number(params[1]), etat);
       const onglet = params[0] || 'carte';
-      const vues = [
-        ['carte', 'Carte', 'cible', 'ecosysteme'],
-        ['structures', 'Structures', 'institution', 'ecosysteme/structures'],
-        ['personnes', 'Contacts', 'personne', 'ecosysteme/personnes'],
-        ['organigramme', 'Plan des acteurs', 'reseau', 'ecosysteme/organigramme'],
-      ];
       return html`<nav class="onglets crm-navigation" aria-label="Vues de l’écosystème">
-        ${vues.map(([id, titre, symbole, route]) => html`<a href="#/${route}" class="onglet ${id === onglet ? 'actif' : ''}"
+        ${onglets.map(([id, titre, symbole, route]) => html`<a href="#/${route}" class="onglet ${id === onglet ? 'actif' : ''}"
           ${id === onglet ? html`aria-current="page"` : ''}>${icone(symbole, 17)} ${titre}</a>`)}</nav>
         ${onglet === 'carte' ? Hub.carteEcosysteme.rendre(ctx, etat)
           : onglet === 'organigramme' ? Hub.organigramme.rendre(ctx, etat)
