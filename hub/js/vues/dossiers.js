@@ -19,6 +19,7 @@
       const nombre = k=>dossiers(ctx,m,k).filter(r=>enCours(r,k)).length;
       const projets=nombre('projets'), opportunites=nombre('opportunites');
       return lien(cle+'/mission/'+m.id,html`<strong>${m.Nom}</strong>
+        ${m.Code==='SM-07'&&H.technologies?html`<span>${H.technologies.catalogue(ctx).length} briques</span>`:''}
         <span>${projets} ${projets===1?'projet actif':'projets actifs'}</span><span>${opportunites} ${opportunites===1?'opportunité active':'opportunités actives'}</span><b>→</b>`,'ds-branche');
     })}</div>`;
   }

@@ -123,6 +123,7 @@
         <div>
           ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune action ouverte : définir la prochaine étape.' }), { nombre: ouvertes.length })}
           ${section('Interactions', listeInteractions(ctx, f.interactions), { nombre: f.interactions.length })}
+          ${Hub.technologies?.liees(ctx,'Opportunites',o.id)}
           ${o.Commentaire || o.Description ? section('Notes', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([o.Description, o.Commentaire].filter(Boolean).join('\n\n')))}</div>`) : ''}
         </div>
         <div>
@@ -155,6 +156,7 @@
           <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}
           <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button></div>
       </header>
+      ${Hub.technologies?.liees(ctx,'Projets',p.id)}
       ${chaire ? Hub.chaires.infos(p) : ''}
       ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
           ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}

@@ -165,6 +165,8 @@
         <p>${lien('wiki/' + cle, 'Consulter la documentation du domaine')}</p>`;
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
       if (params[0] !== 'mission' || !m) return html`${vide('Mission introuvable dans ce domaine.')}`;
+      const briques=cle==='innovation'&&m.Code==='SM-07'&&H.technologies;
+      if(briques&&params[2]==='brique')return briques.fiche(ctx,params[3]);
       const prospectionActive=cle==='innovation' && H.normaliser(m.Nom)==='prospection';
       const enfants = sous.filter(s => s.Parent === m.id);
       const ids = new Set(m.directe || m.Niveau === 2 ? [m.id] : enfants.map(s => s.id));
@@ -177,6 +179,7 @@
         </header>
         ${enfants.length ? H.dossiers.branches(ctx,cle,enfants) : ''}
         ${H.relations.estPool(m.Nom) ? H.vues.wiki.equipePool(ctx) : ''}
+        ${briques?briques.liste(ctx,etat):''}
         ${prospectionActive ? prospection(ctx,m,etat) : m.directe || m.Niveau===2 ? H.dossiers.portefeuille(ctx,m,cle,etat) : ''}
         ${prospectionActive && (lies('projets').length||lies('opportunites').length) ? html`<details class="bloc activite"><summary>Dossiers liés</summary>${H.dossiers.portefeuille(ctx,m,cle,etat)}</details>` : ''}
         ${documents.length ? section('Documentation', cartes(documents.map(d => ['wiki/' + d.id, d.Titre, 'livre']))) : ''}
@@ -343,6 +346,10 @@
         .sort((a,b)=>H.comparerFr(titre(a)||'',titre(b)||''));
       return {table,label,url,titre,symbole,lignes};
     }).filter(g=>['projets','structures'].includes(g.table)||g.lignes.length);
+    if(H.technologies){
+      const lignes=H.technologies.catalogue(ctx).filter(x=>Array.isArray(x.Thematiques)&&x.Thematiques.some(id=>ids.has(id)));
+      if(lignes.length)resultats.push({table:'technologies',label:'Briques technologiques',url:H.technologies.chemin(ctx),titre:x=>x.Nom,symbole:'etincelle',lignes});
+    }
     const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
     const q=etat.q||'';
     const projets=g.table==='projets',structures=g.table==='structures';
