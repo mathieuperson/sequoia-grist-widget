@@ -917,7 +917,14 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .th-mission small {margin-left:auto}
 .th-projets {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:var(--sep)}
 .th-projet {padding:12px 15px;background:white;font-size:13px;color:var(--encre);font-weight:600}
-.th-projet svg {color:#73849d}
+.th-projet>svg {color:#73849d;flex:none}
+.projet-identite {display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;max-width:100%;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
+.projet-identite>span:first-child {font-weight:650;min-width:0}
+.projet-acteur {display:inline-flex;align-items:flex-start;gap:4px;max-width:100%;font-size:12px;line-height:1.4;font-weight:500;color:#554296}
+.projet-acteur.partenaire {color:#076b56}
+.projet-acteur svg {flex:none;margin-top:1px}
+.projet-acteur>span {min-width:0}
+.th-projet>.badge {flex:none}
 .th-filtres {flex-wrap:wrap;margin:12px 0}
 .th-filtres button {padding:6px 10px;border:1px solid var(--trait);border-radius:18px;font-size:12px;background:white}
 .th-filtres button[aria-pressed=true] {border-color:var(--teinte);background:var(--teinte);color:white}
