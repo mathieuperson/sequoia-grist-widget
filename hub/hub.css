@@ -238,6 +238,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .texte.cr :is(strong,b) {color:var(--encre)}
 .texte.cr > :first-child {margin-top:0}
 .texte.cr > :last-child,.texte.cr li > :last-child {margin-bottom:0}
+.texte.cr :is(h1,h2) {font-size:1.18em}
+.texte.cr :is(h2,h3) {color:#214886}
+.texte.cr table {width:100%;font-size:13px;line-height:1.5;text-align:left}
+.texte.cr :is(td,th) {padding:9px 11px;vertical-align:top;min-width:8em}
+.texte.cr th {background:#eaf1ff;color:#203e76;font-weight:650}
+.texte.cr tbody tr:nth-child(even) td {background:#f7f9fd}
+.texte.cr :is(td,th) > :last-child {margin-bottom:0}
+.texte.cr hr {border:0;border-top:1px solid var(--trait);margin:18px 0}
+.texte.cr a {color:#2159b6;text-underline-offset:2px}
 
 /* ---------- Entonnoir ---------- */
 .kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }

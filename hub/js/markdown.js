@@ -1,12 +1,11 @@
 // SequoIA Hub — rendu Markdown assaini.
 // marked (15.0.12) et DOMPurify (3.4.16) sont vendorisés et épinglés dans
 // vendor/. Tout texte saisi par un utilisateur (comptes rendus, pages wiki,
-// commentaires) passe par rendreMarkdown() : jamais d'innerHTML direct.
+// commentaires) passe par un rendu assaini, jamais d'innerHTML direct.
 // Liste blanche stricte : pas de style, pas de script, pas d'iframe, pas de
 // formulaire ; liens et images en http(s) uniquement ; liens ouverts dans un
-// nouvel onglet sans référent. Le HTML brut du texte n'est jamais
-// interprété (il est affiché échappé). Sans les bibliothèques, repli en
-// texte brut.
+// nouvel onglet sans référent. Le Markdown échappe le HTML brut. Seules
+// les notes historiques des interactions ont un rendu HTML dédié.
 (function (racine) {
   const Hub = (racine.Hub = racine.Hub || {});
 
@@ -86,5 +85,19 @@
     return purify.sanitize(html, config());
   }
 
-  Hub.markdown = { rendreMarkdown, texteBrut, BALISES, ATTRIBUTS };
+  // Les anciens éditeurs ont enregistré des documents HTML complets.
+  // Conserver leur structure sans charger les images externes des imports,
+  // ni reprendre les polices, les styles ou les contrôles de formulaire.
+  function rendreNoteHtml(source) {
+    const purify = racine.DOMPurify;
+    if (!purify?.isSupported || !purify.sanitize) return texteBrut(source);
+    poserCrochets(purify);
+    return purify.sanitize(source, {
+      ...config(),
+      ALLOWED_TAGS: [...BALISES.filter(t => !['img','input','span'].includes(t)), 'div','caption','tfoot','sub','sup'],
+      ALLOWED_ATTR: ['href','title','colspan','rowspan'],
+    });
+  }
+
+  Hub.markdown = { rendreMarkdown, rendreNoteHtml, texteBrut, BALISES, ATTRIBUTS };
 })(typeof window !== 'undefined' ? window : globalThis);

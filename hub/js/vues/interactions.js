@@ -13,8 +13,11 @@
     { cle: 'tout', label: 'Tout', jours: null },
   ];
 
-  // Les anciens comptes rendus utilisent parfois des <br> littéraux ou encodés.
-  // Ne convertir que les sauts de ligne, avant le rendu Markdown assaini.
+  // Un <br> seul ne suffit pas à reconnaître un document HTML. Les notes
+  // à tirets séparées par <br> doivent toujours produire une liste Markdown.
+  const structureHtml = /<(?:div|p|h[1-6]|ul|ol|li|table|tr|th|td|blockquote|hr)(?=[\s/>])/i;
+  const miseEnFormeHtml = /<(?:font|span|strong|b|em|i|u|a)(?=[\s/>])/i;
+  const blocMarkdown = /^ {0,3}(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|`{3}|~{3})/m;
   function notes(texte) {
     return String(texte ?? '')
       .replace(/<br[ \t]*\/?>|&lt;br[ \t]*\/?&gt;/gi, '\n')
@@ -23,7 +26,12 @@
   }
 
   function renduNotes(texte) {
-    return html`<div class="texte cr">${Hub.ui.brut(Hub.markdown.rendreMarkdown(notes(texte)))}</div>`;
+    const source = String(texte ?? '');
+    const importe = structureHtml.test(source) || (miseEnFormeHtml.test(source) && !blocMarkdown.test(source));
+    const rendu = importe
+      ? Hub.markdown.rendreNoteHtml(source)
+      : Hub.markdown.rendreMarkdown(notes(source));
+    return html`<div class="texte cr">${Hub.ui.brut(rendu)}</div>`;
   }
 
   function participantsResume(ctx, iid) {
