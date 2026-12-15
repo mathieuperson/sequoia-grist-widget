@@ -7,8 +7,17 @@
     CARTE_LAT.map((c) => r[c]).find((v) => v != null && v !== ''),
     CARTE_LON.map((c) => r[c]).find((v) => v != null && v !== ''),
   );
-  const adresse = (r) => [r.Adresse || r.adresse, [r.Code_postal || r.code_postal, r.Ville || r.ville].filter(Boolean).join(' '),
-    r.Pays || r.pays].filter(Boolean).join(', ');
+  function adresse(r) {
+    // Certaines adresses importées intègrent déjà le code postal et la ville.
+    let texte=String(r.Adresse || r.adresse || '').trim();
+    const localite=[r.Code_postal||r.code_postal,r.Ville||r.ville].filter(Boolean).join(' ');
+    for (const partie of [localite,r.Pays||r.pays]) {
+      if (partie && !Hub.normaliser(texte).includes(Hub.normaliser(partie))) {
+        texte=[texte,partie].filter(Boolean).join(', ');
+      }
+    }
+    return texte;
+  }
   const routeStructure = (s) => `ecosysteme/structure/${s.id}`;
   const fiche = (s) => lien(routeStructure(s), s.Nom || 'Sans nom');
 
@@ -237,6 +246,7 @@
     // entre l’appui et le relâchement sur un marqueur.
     zone.addEventListener('mousedown',e=>{
       if(e.target.closest('.leaflet-marker-icon')) zone.focus({preventScroll:true});
+      e.target.closest('.geo-popup a')?.focus({preventScroll:true});
     },true);
     if (racine.HubFondCarte) {
       // Le tracé de secours doit rester derrière les tuiles, y compris au zoom urbain.
@@ -264,11 +274,12 @@
     let aRouvrir;
     points.forEach(point => {
       const {s,site,coord,adresse:libelle}=point;
-      const label = [...new Set([s.Nom,site?.Nom].filter(Boolean))].join(' · ');
+      const lieu=site?.Nom!==s.Nom && Hub.normaliser(site?.Nom)!=='adresse crm' ? site?.Nom : '';
+      const label = [s.Nom,lieu].filter(Boolean).join(' · ');
       const n=nature(s);
       const popup = html`<div class="geo-popup">
         <div>${logoStructure(s,'grand')}<div><strong>${fiche(s)}</strong><small>${puce(n)}${n}</small></div></div>
-        ${site?.Nom && site.Nom!==s.Nom?html`<span>${site.Nom}</span>`:''}
+        ${lieu?html`<span>${lieu}</span>`:''}
         ${libelle?html`<span>${libelle}</span>`:''}
         ${lien(routeStructure(s),html`Ouvrir la fiche ${Hub.ui.icone('suivant',15)}`,'geo-ouvrir')}
       </div>`;

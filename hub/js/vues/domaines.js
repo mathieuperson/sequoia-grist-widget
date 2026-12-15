@@ -38,7 +38,9 @@
   }
 
   // Les contacts de suivi ne sont ni des titulaires ni des partenaires institutionnels.
-  function repereProjet(ctx,p,visible=()=>true) {
+  // Le filtre des prospects limite la liste des structures, pas les rôles
+  // déjà affichés dans la fiche d’un projet accessible à cet utilisateur.
+  function repereProjet(ctx,p) {
     const [domaine,type]=classement(ctx,p);
     const partenaire=domaine==='Innovation';
     if (!partenaire && !chaire(type) && !chaire(p.Type) && !p.Type_chaire) return null;
@@ -47,7 +49,7 @@
     const acteurs=new Map();
     for (const a of ctx.rel.ficheProjet(p.id)?.parties || []) {
       const id=partenaire?a.Structure:a.Personne;
-      if (a.Archive || !id || !roles.includes(H.normaliser(a.Role)) || !visible(table,id)) continue;
+      if (a.Archive || !id || !roles.includes(H.normaliser(a.Role))) continue;
       const r=ctx.db.parId(table,id);
       if (!r || r.Archive) continue;
       const nom=partenaire ? r.Sigle||r.Nom : r.Nom_complet||[r.Prenom,r.Nom].filter(Boolean).join(' ');
@@ -291,8 +293,8 @@
     const rang=k=>ordre.includes(k)?ordre.indexOf(k):ordre.length;
     return [...m].sort(([a],[b])=>rang(a)-rang(b)||H.comparerFr(a,b));
   }
-  function classementProjet(ctx,p,visible) {
-    const repere=repereProjet(ctx,p,visible);
+  function classementProjet(ctx,p) {
+    const repere=repereProjet(ctx,p);
     const [domaine]=classement(ctx,p);
     const s=ctx.db.parId('missions',p.Sous_mission);
     if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,repere,domaine,mission:libelle(s.Nom),sous:''};
@@ -344,7 +346,7 @@
     const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
     const q=etat.q||'';
     const projets=g.table==='projets',structures=g.table==='structures';
-    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p,visible)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
+    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
       g.lignes.filter(x=>H.contient(g.titre(x)||'',q));
     const axes=parent?enfants(liste,parent):sous;
     return html`<div class="th ${ton(parent||t)}">
