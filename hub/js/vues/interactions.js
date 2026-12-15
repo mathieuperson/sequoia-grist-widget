@@ -13,6 +13,19 @@
     { cle: 'tout', label: 'Tout', jours: null },
   ];
 
+  // Les anciens comptes rendus utilisent parfois des <br> littéraux ou encodés.
+  // Ne convertir que les sauts de ligne, avant le rendu Markdown assaini.
+  function notes(texte) {
+    return String(texte ?? '')
+      .replace(/<br[ \t]*\/?>|&lt;br[ \t]*\/?&gt;/gi, '\n')
+      .replace(/^([ \t]*)•[ \t\u00a0]+/gm, '$1- ')
+      .replace(/^([ \t]*[-+*])\u00a0/gm, '$1 ');
+  }
+
+  function renduNotes(texte) {
+    return html`<div class="texte cr">${Hub.ui.brut(Hub.markdown.rendreMarkdown(notes(texte)))}</div>`;
+  }
+
   function participantsResume(ctx, iid) {
     const ps = ctx.rel.index().participantsParInteraction.get(iid) || [];
     return ps.filter((p) => p.Cote !== 'Cluster' && p.Structure).map((p) => ctx.rel.nomStructure(p.Structure));
@@ -26,7 +39,7 @@
     let its = ctx.db.lignes('interactions').filter((i) => !i.Archive);
     if (periode.jours) its = its.filter((i) => typeof i.Date === 'number' && ctx.now - i.Date <= periode.jours * Hub.J);
     if (type) its = its.filter((i) => i.Type === type);
-    if (q) its = its.filter((i) => Hub.contient([i.Objet, i.Compte_rendu, i.Suites, ...participantsResume(ctx, i.id)].join(' '), q));
+    if (q) its = its.filter((i) => Hub.contient([i.Objet, notes(i.Compte_rendu), notes(i.Suites), ...participantsResume(ctx, i.id)].join(' '), q));
     its.sort((a, b) => (b.Date || 0) - (a.Date || 0) || b.id - a.id);
     // Regroupement par mois, du plus récent au plus ancien.
     const mois = new Map();
@@ -65,8 +78,8 @@
         <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
       <div class="grille-2 large-gauche">
         <div>
-          ${section('Compte rendu', i.Compte_rendu ? html`<div class="texte cr">${Hub.ui.brut(Hub.markdown.rendreMarkdown(i.Compte_rendu))}</div>` : vide('Pas de compte rendu.'))}
-          ${i.Suites || i.Prochaine_echeance ? section('Suites', html`${i.Suites ? html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(i.Suites))}</div>` : ''}${i.Prochaine_echeance ? html`<p class="meta">Prochaine échéance : ${Hub.formatDate(i.Prochaine_echeance)} (${Hub.formatJourRelatif(i.Prochaine_echeance, ctx.now)})</p>` : ''}`) : ''}
+          ${section('Compte rendu', i.Compte_rendu ? renduNotes(i.Compte_rendu) : vide('Pas de compte rendu.'))}
+          ${i.Suites || i.Prochaine_echeance ? section('Suites', html`${i.Suites ? renduNotes(i.Suites) : ''}${i.Prochaine_echeance ? html`<p class="meta">Prochaine échéance : ${Hub.formatDate(i.Prochaine_echeance)} (${Hub.formatJourRelatif(i.Prochaine_echeance, ctx.now)})</p>` : ''}`) : ''}
           ${section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length })}
         </div>
         <div>

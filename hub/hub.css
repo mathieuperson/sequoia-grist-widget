@@ -228,6 +228,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .texte td, .texte th { border: 1px solid var(--bord); padding: 4px 8px; }
 .texte blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--bord); color: var(--texte-2); }
 .texte pre { background: var(--surface-2); padding: 10px; border-radius: 8px; overflow-x: auto; }
+.texte.cr {font-size:14px;line-height:1.6;color:#293d5b;overflow-x:auto}
+.texte.cr :is(p,ul,ol,blockquote,pre,table) {margin-block:0 12px}
+.texte.cr :is(ul,ol) {padding-inline-start:1.4em}
+.texte.cr li {padding-inline-start:4px}
+.texte.cr li+li {margin-top:8px}
+.texte.cr li::marker {color:var(--accent);font-weight:700}
+.texte.cr :is(h1,h2,h3,h4,h5,h6) {font-size:1.08em;line-height:1.35;color:var(--encre);margin:18px 0 7px}
+.texte.cr :is(strong,b) {color:var(--encre)}
+.texte.cr > :first-child {margin-top:0}
+.texte.cr > :last-child,.texte.cr li > :last-child {margin-bottom:0}
 
 /* ---------- Entonnoir ---------- */
 .kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }

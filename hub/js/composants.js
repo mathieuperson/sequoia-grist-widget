@@ -72,6 +72,8 @@
 
 
   const symbolesSections = {
+    'Compte rendu':'bulle', 'Suites':'cible', 'Tâches liées':'coche',
+    'Partenaires':'institution', 'Cluster':'reseau', 'Autres participants':'personne',
     'À propos':'livre', 'Objectif du projet':'cible', 'Présentation de la chaire':'livre',
     'Personnes':'personne', 'Coordonnées':'personne', 'Acteurs':'personne', 'Parties prenantes':'personne',
     'Composantes':'institution', 'Sites':'institution', 'Rattachements':'reseau', 'Relations':'reseau',
