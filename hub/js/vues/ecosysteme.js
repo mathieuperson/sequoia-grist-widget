@@ -226,6 +226,7 @@
           ${f.rattachements.length ? section('Rattachements', html`<ul class="liste-simple">${f.rattachements.map(({ rattachement: r, structure: s }) => html`<li>${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : '—'}<span class="meta">${[r.Type_lien, r.Fonction, r.Date_debut ? 'depuis le ' + Hub.formatDate(r.Date_debut) : '', r.Date_fin ? "jusqu'au " + Hub.formatDate(r.Date_fin) : ''].filter(Boolean).join(' · ')}</span></li>`)}</ul>`) : ''}
           ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune tâche ouverte.' })) : ''}
           ${f.projets.length ? section('Projets', listeProjets(ctx,f.projets)) : ''}
+          ${Hub.technologies ? Hub.technologies.liees(ctx,'Porteurs',p.id) : ''}
           ${p.Commentaire ? section('Commentaire', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(p.Commentaire))}</div>`) : ''}
         </div>
       </div>`;
