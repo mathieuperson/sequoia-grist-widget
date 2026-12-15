@@ -363,7 +363,7 @@
     return html`<button type="button" class="btn primaire" data-action="editer-fiche" data-table="${table}" data-id="${r.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Éditer</button>`;
   }
 
-  const fiches={projets:'le projet',opportunites:'l’opportunité',structures:'la structure',personnes:'le contact',interactions:'l’interaction',taches:'la tâche'};
+  const fiches={technologies:'la brique technologique',projets:'le projet',opportunites:'l’opportunité',structures:'la structure',personnes:'le contact',interactions:'l’interaction',taches:'la tâche'};
   const annexes={personnes:[['coordonnees','Personne','Coordonnée'],['rattachements','Personne','Rattachement']],
     structures:[['sites','Structure','Site']],interactions:[['participants','Interaction','Participant']],
     projets:[['partiesPrenantes','Projet','Partie prenante']],opportunites:[['acteursOpportunites','Opportunite','Acteur']]};
@@ -469,6 +469,19 @@
             catch{return ['Vérifiez l’adresse HTTP ou HTTPS.'];}
           }
           const futur={...row,...patch};
+          if(k==='technologies'){
+            if(patch.Thematiques){
+              const ids=new Set(patch.Thematiques);
+              for(const id of ids){
+                const t=ctx.db.parId('thematiques',id);
+                if(!t||!/^P[1-3](\.\d+)?$/.test(t.Code))return ['Sélectionnez uniquement les piliers et axes de la feuille de route.'];
+                if(t.Parent)ids.add(t.Parent);
+              }
+              patch.Thematiques=[...ids];
+            }
+            if(futur.TRL!=null&&(!Number.isInteger(futur.TRL)||futur.TRL<1||futur.TRL>9))return ['Le TRL doit être compris entre 1 et 9.'];
+            if(futur.Alignement_indicatif_sur_3!=null&&![1,2,3].includes(futur.Alignement_indicatif_sur_3))return ['Vérifiez le score d’alignement.'];
+          }
           for(const suffixe of ['','_prevue','_reelle']){
             const a='Date_debut'+suffixe,b='Date_fin'+suffixe;
             if((a in patch||b in patch)&&futur[a]&&futur[b]&&futur[a]>futur[b])return ['La fin précède le début.'];
@@ -508,6 +521,7 @@
     if(statut&&motif)statut.addEventListener('change',()=>{motif.hidden=statut.value===r.Statut;});
   }
   const ACTIONS = {
+    'import-veille': ctx=>Hub.veille.importer(ctx),
     'editer-fiche': editerFiche,
     'basculer-tache': basculerTache,
     'tache': (ctx,d)=>d.id?editerFiche(ctx,{table:'taches',id:d.id}):formulaireTache(ctx,d),

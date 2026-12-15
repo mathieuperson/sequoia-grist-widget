@@ -9,6 +9,7 @@
   const Hub = (racine.Hub = racine.Hub || {});
 
   const TABLES = {
+    technologies: { candidats: ['Technologies'], signature: ['UID','Nom','Type','Thematiques','Opportunites','ID_externe'] },
     structures: { candidats: ['Hub_Structures', 'Structures'], signature: ['UID', 'Nom', 'Nature'] },
     personnes: { candidats: ['Personnes'], signature: ['UID', 'Nom'] },
     sites: { candidats: ['Sites'], signature: ['UID', 'Structure'] },

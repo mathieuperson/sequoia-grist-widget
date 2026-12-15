@@ -404,6 +404,7 @@
       const {visible}=Hub.perimetre(ctx);
       ajouter(db.lignes('structures').filter(s=>visible('structures',s.id)), 'Structure', (s) => `ecosysteme/structure/${s.id}`, (s) => s.Nom || '', (s) => [s.Sigle, ...(s.Alias || [])].filter(Boolean).join(' '));
       ajouter(db.lignes('personnes').filter(p=>visible('personnes',p.id)), 'Personne', (p) => `ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne, () => '');
+      if(Hub.technologies)ajouter(Hub.technologies.catalogue(ctx),'Brique',t=>Hub.technologies.chemin(ctx)+t.id,t=>t.Nom,t=>[t.Type,t.ID_externe].join(' · '));
       ajouter(db.lignes('opportunites'), 'Opportunité', (o) => `projets/opportunite/${o.id}`, (o) => o.Titre || '', (o) => o.Statut || '');
       ajouter(db.lignes('projets'), 'Projet', (p) => `projets/projet/${p.id}`, (p) => p.Titre || '', (p) => p.Acronyme || '');
       ajouter(db.lignes('interactions'), 'Interaction', i => 'interactions/'+i.id, i=>i.Objet||'', i=>i.Type);

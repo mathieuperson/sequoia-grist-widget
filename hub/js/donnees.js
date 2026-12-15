@@ -10,7 +10,7 @@
   class ErreurDonnees extends Error {}
 
   // Tables dans lesquelles le widget a le droit d'écrire (refus par défaut).
-  const ECRITURE = ['structures','sites','coordonnees','interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
+  const ECRITURE = ['technologies','structures','sites','coordonnees','interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
   // Colonnes que le widget n'écrit jamais : identité, traçabilité, calculs.
   const PROTEGEES = ['id', 'UID', 'Date_creation', 'Date_maj', 'Source', 'ID_externe', 'manualSort'];
 
@@ -188,7 +188,54 @@
       }
       return definitions.get(k);
     }
-    return { colonnesEdition, etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
+    // Import métier explicite. Aucun nom de table, de colonne ou de formule ne vient du fichier.
+    async function importerVeille(tech, pistes) {
+      await charger();
+      for (const k of ['opportunites','historiqueOpportunites','thematiques','missions']) {
+        if (!disponible(k)) throw new ErreurDonnees('Table indisponible : '+k);
+      }
+      const tables=await source.listTables();
+      if (!tables || !tables.includes('Sources') || etat.physiques.opportunites!=='Hub_Opportunites' ||
+          (tables.includes('Technologies') && !disponible('technologies')))
+        throw new ErreurDonnees('Schéma du Hub incompatible ou accès insuffisant.');
+      const sources=enregistrements(await source.fetchTable('Sources'));
+      const lot=Hub.veille.preparer({lignes,parId},tech,pistes,sources);
+      const actions=[];
+      if (!tables.includes('Technologies')) {
+        const col=(id,type='Text',opts={})=>({id,type,isFormula:false,...opts});
+        const choix=(id,choices)=>col(id,'Choice',{widgetOptions:JSON.stringify({choices})});
+        const ref=(id,t)=>col(id,'RefList:'+t);
+        const calcul=(id,formula)=>col(id,'Text',{isFormula:true,formula});
+        actions.push(['AddTable','Technologies',[
+          col('Nom'),choix('Type',['Logiciel','Jeu de données','Brevet','Modèle IA','Démonstrateur','Autre']),
+          calcul('Piliers', '", ".join(sorted(set(t.Code.split(".")[0] for t in $Thematiques if (t.Code or "").startswith("P"))))'),
+          calcul('Axes', '", ".join(sorted(t.Code for t in $Thematiques if "." in (t.Code or "")))'),
+          ref('Thematiques','Thematiques'),choix('Validation_scientifique',['À confirmer','Validé','À revoir']),
+          col('Justification_rattachement'),col('Description'),col('Porteurs_source'),col('Structures_source'),
+          col('URL_source','Text',{widgetOptions:'{"widget":"HyperLink"}'}),col('Type_lien'),col('Note_verification'),
+          col('Alignement_indicatif_sur_3','Int'),col('Licence'),col('Famille_brevet'),
+          choix('Statut_valorisation',['À qualifier','En qualification','En maturation','Transféré','Sans suite']),
+          ref('Opportunites','Hub_Opportunites'),ref('Projets','Projets'),ref('Porteurs','Personnes'),
+          ref('Structures_detentrices','Hub_Structures'),ref('Secteurs_potentiels','Secteurs'),
+          col('TRL','Int'),col('Propriete_intellectuelle'),ref('Documents','Documents'),
+          col('Date_recensement','Date'),col('Document_source'),col('Source','Ref:Sources'),col('ID_externe'),
+          col('UID','Text',{formula:'UUID()',recalcWhen:0}),
+          col('Date_creation','DateTime:Europe/Paris',{formula:'NOW()',recalcWhen:0}),
+          col('Date_maj','DateTime:Europe/Paris',{formula:'NOW()',recalcWhen:2}),
+          {...choix('Confidentialite',['Public','Interne','Restreint','Confidentiel']),formula:'"Interne"'},col('Archive','Bool')
+        ]]);
+      }
+      if (!tables.includes('Technologies')) actions.push(['ModifyColumn','Technologies','Date_maj',{recalcWhen:2}]);
+      if (lot.source) actions.push(['AddRecord','Sources',-1,lot.source]);
+      lot.opportunites.forEach(({id,champs,historique})=>{
+        actions.push(['AddRecord','Hub_Opportunites',id,champs],
+          ['AddRecord','Historique_statuts_opportunites',null,historique]);
+      });
+      for(const row of lot.briques) actions.push(['AddRecord','Technologies',null,row]);
+      await source.applyUserActions(actions);
+      await charger();
+    }
+    return { importerVeille, colonnesEdition, etat, charger, lignes, parId, disponible, manquantes, executer, creer, modifier, choix, abonner };
   }
 
   Hub.ErreurDonnees = ErreurDonnees;
