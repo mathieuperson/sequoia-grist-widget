@@ -65,7 +65,7 @@
       const date=H.ui.champVersDate(t.Date_recensement);
       verifier(Number.isFinite(date)&&H.jourDate(date)===t.Date_recensement&&['1','2','3'].includes(t.Alignement_indicatif_sur_3)
         && t.Type&&/^https:\/\//i.test(t.URL_source)&&t.Statut_qualification==='À qualifier'&&t.Validation_scientifique==='À confirmer','Vérifiez les données de '+id);
-      const row={...commun,ID_externe:id,Alignement_indicatif_sur_3:Number(t.Alignement_indicatif_sur_3),
+      const row={...commun,TRL:null,ID_externe:id,Alignement_indicatif_sur_3:Number(t.Alignement_indicatif_sur_3),
         Date_recensement:date,Thematiques:['L',p.id,...(a?[a.id]:[])],Opportunites:['L'],Statut_valorisation:t.Statut_qualification};
       for(const field of ['Nom','Type','Famille_brevet','Porteurs_source','Structures_source','Description','Licence',
         'Type_lien','URL_source','Document_source','Note_verification','Justification_rattachement','Validation_scientifique'])
