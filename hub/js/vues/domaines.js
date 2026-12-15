@@ -40,14 +40,15 @@
   // Les contacts de suivi ne sont ni des titulaires ni des partenaires institutionnels.
   // Le filtre des prospects limite la liste des structures, pas les rôles
   // déjà affichés dans la fiche d’un projet accessible à cet utilisateur.
-  function repereProjet(ctx,p) {
+  function repereProjet(ctx,p,genre='projet') {
     const [domaine,type]=classement(ctx,p);
     const partenaire=domaine==='Innovation';
     if (!partenaire && !chaire(type) && !chaire(p.Type) && !p.Type_chaire) return null;
     const table=partenaire?'structures':'personnes';
     const roles=partenaire?['partenaire']:['titulaire','co-titulaire','porteur','porteuse'];
     const acteurs=new Map();
-    for (const a of ctx.rel.ficheProjet(p.id)?.parties || []) {
+    const participations=genre==='projet'?ctx.rel.ficheProjet(p.id)?.parties:ctx.rel.ficheOpportunite(p.id)?.acteurs;
+    for (const a of participations || []) {
       const id=partenaire?a.Structure:a.Personne;
       if (a.Archive || !id || !roles.includes(H.normaliser(a.Role))) continue;
       const r=ctx.db.parId(table,id);
@@ -248,9 +249,7 @@
       </section>`;
   }};
   const groupes = [
-    ['projets','Projets','projets/projet/',x=>x.Titre,'cible'],
     ['structures','Structures','ecosysteme/structure/',x=>x.Nom,'institution'],
-    ['opportunites','Opportunités','projets/opportunite/',x=>x.Titre,'lien'],
     ['personnes','Personnes','ecosysteme/personne/',H.relations.nomPersonne,'personne'],
     ['interactions','Interactions','interactions/',x=>x.Objet,'bulle']
   ];
@@ -296,16 +295,16 @@
     const rang=k=>ordre.includes(k)?ordre.indexOf(k):ordre.length;
     return [...m].sort(([a],[b])=>rang(a)-rang(b)||H.comparerFr(a,b));
   }
-  function classementProjet(ctx,p) {
-    const repere=repereProjet(ctx,p);
+  function classementDossier(ctx,p,genre) {
+    const repere=repereProjet(ctx,p,genre);
     const [domaine]=classement(ctx,p);
     const s=ctx.db.parId('missions',p.Sous_mission);
-    if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,repere,domaine,mission:libelle(s.Nom),sous:''};
+    if(s?.Niveau===1&&!industrielle(ctx,p)) return {p,genre,repere,domaine,mission:libelle(s.Nom),sous:''};
     const m=ctx.db.parId('missions',s?.Parent||p.Mission);
-    return {p,repere,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
+    return {p,genre,repere,domaine,mission:libelle(m?.Nom)||'Mission à préciser',
       sous:industrielle(ctx,p)?'Chaires industrielles':libelle(s?.Nom)||'Sous-mission à préciser'};
   }
-  function projetsTheme(ctx,lignes) {
+  function dossiersTheme(lignes) {
     const ordre=['Recherche','Innovation','Formation','Événementiel','Opérations'];
     const symboles=['etincelle','lien','livre','bulle','graphe'];
     const domaines=regrouper(lignes,x=>x.domaine,ordre);
@@ -313,7 +312,9 @@
       <summary>${icone(symboles[ordre.indexOf(d)]||'cible',18)}${d}<small>${projets.length}</small></summary>
       ${regrouper(projets,x=>x.mission).map(([m,ms])=>regrouper(ms,x=>x.sous).map(([s,ss])=>html`
         <div class="th-mission">${s?html`<span>${m}</span>${icone('suivant',14)}<strong>${s}</strong>`:html`<strong>${m}</strong>`}<small>${ss.length}</small></div>
-        <div class="th-projets">${ss.map(({p,repere})=>lien('projets/projet/'+p.id,html`<span>${titreProjet(p,repere)}</span>${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
+        <div class="th-projets">${ss.map(({p,genre,repere})=>lien('projets/'+genre+'/'+p.id,html`
+          <span>${H.ui.badge(genre==='projet'?'Projet':'Opportunité','th-type-'+genre)}${titreProjet(p,repere)}</span>
+          ${p.Statut?H.ui.badgeStatut(p.Statut):''}${icone('suivant',14)}`,'th-projet'))}</div>`))}
     </details>`);
   }
   function structuresTheme(lignes,famille,q) {
@@ -341,19 +342,26 @@
     const sous=enfants(liste,t);
     const ids=new Set([t.id,...sous.map(x=>x.id)]);
     const {visible}=H.perimetre(ctx);
-    const resultats=groupes.map(([table,label,url,titre,symbole])=>{
-      const lignes=actifs(ctx,table).filter(x=>visible(table,x.id)&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k)))
-        .sort((a,b)=>H.comparerFr(titre(a)||'',titre(b)||''));
-      return {table,label,url,titre,symbole,lignes};
-    }).filter(g=>['projets','structures'].includes(g.table)||g.lignes.length);
+    const rattaches=table=>actifs(ctx,table).filter(x=>visible(table,x.id)&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k)));
+    const projetsDuTheme=rattaches('projets');
+    const idsProjets=new Set(projetsDuTheme.map(p=>p.id));
+    const opportunites=rattaches('opportunites').filter(o=>!(o.Projets||[]).some(id=>idsProjets.has(id)));
+    const dossiers=[
+      ...projetsDuTheme.map(p=>classementDossier(ctx,p,'projet')),
+      ...opportunites.map(o=>classementDossier(ctx,o,'opportunite'))
+    ].sort((a,b)=>H.comparerFr(a.p.Titre||'',b.p.Titre||''));
+    const resultats=[{table:'dossiers',label:'Projets et opportunités',symbole:'cible',lignes:dossiers},
+      ...groupes.map(([table,label,url,titre,symbole])=>({
+        table,label,url,titre,symbole,lignes:rattaches(table).sort((a,b)=>H.comparerFr(titre(a)||'',titre(b)||''))
+      })).filter(g=>g.table==='structures'||g.lignes.length)];
     if(H.technologies){
       const lignes=H.technologies.catalogue(ctx).filter(x=>Array.isArray(x.Thematiques)&&x.Thematiques.some(id=>ids.has(id)));
       if(lignes.length)resultats.push({table:'technologies',label:'Briques technologiques',url:H.technologies.chemin(ctx),titre:x=>x.Nom,symbole:'etincelle',lignes});
     }
     const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
     const q=etat.q||'';
-    const projets=g.table==='projets',structures=g.table==='structures';
-    const lignes=projets?g.lignes.map(p=>classementProjet(ctx,p)).filter(x=>H.contient([x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
+    const vueDossiers=g.table==='dossiers',structures=g.table==='structures';
+    const lignes=vueDossiers?g.lignes.filter(x=>H.contient([x.genre==='projet'?'Projet':'Opportunité',x.p.Statut,x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
       g.lignes.filter(x=>H.contient(g.titre(x)||'',q));
     const axes=parent?enfants(liste,parent):sous;
     return html`<div class="th ${ton(parent||t)}">
@@ -363,11 +371,11 @@
       ${axes.length?html`<details class="th-choix"><summary>${parent?'Changer d’axe':'Axes du pilier · '+axes.length}</summary><div class="th-axes">${axes.map(axeLien)}</div></details>`:''}</header>
       ${t.Description?html`<details class="th-description"><summary>Présentation</summary><p>${t.Description}</p></details>`:''}
       <div class="th-onglets">${resultats.map(x=>html`<button type="button" aria-pressed="${String(x===g)}" data-etat-filtre="${x.table}">${icone(x.symbole,16)}${x.label}<small>${x.lignes.length}</small></button>`)}</div>
-      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${projets?'Projet, porteur, partenaire, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
+      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${vueDossiers?'Titre, porteur, partenaire, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
         ${H.filtreProspects(ctx)}</div>
       ${sous.length?html`<p class="th-note">Axes du pilier inclus · chaque fiche est comptée une seule fois.</p>`:''}
-      ${structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun projet lié à cette thématique.') :
-        projets?projetsTheme(ctx,lignes):html`<ul class="ex-resultats">${lignes.map(x=>html`<li>${lien(g.url+x.id,g.titre(x)||'Sans titre')}</li>`)}</ul>`}
+      ${structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun dossier lié à cette thématique.') :
+        vueDossiers?dossiersTheme(lignes):html`<ul class="ex-resultats">${lignes.map(x=>html`<li>${lien(g.url+x.id,g.titre(x)||'Sans titre')}</li>`)}</ul>`}
       ${pilier(t)?html`<p>${lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier')}</p>`:''}
     </div>`;
   }};

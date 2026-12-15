@@ -6,27 +6,48 @@
   const refs=(ctx,k,ids)=>(Array.isArray(ids)?ids:[]).map(id=>ctx.db.parId(k,id)).filter(t=>t&&!t.Archive);
   const themes=(ctx,t)=>refs(ctx,'thematiques',t.Thematiques).filter(v=>/^P[1-3](\.\d+)?$/.test(v.Code));
   const nom=p=>H.relations.nomPersonne(p);
-  const cle=v=>String(v||'').trim().normalize('NFC').replace(/\s+/g,' ').toLocaleLowerCase('fr');
+  const cle=v=>H.normaliser(v).replace(/\s+/g,' ');
   const porteurs=(ctx,t)=>refs(ctx,'personnes',t.Porteurs);
-  function correspondances(ctx,t){
-    const inscrits=new Set(porteurs(ctx,t).map(p=>p.id));
-    const auteurs=String(t.Porteurs_source||'').split(/[;,·\n]+|\s+et\s+/i).map(cle).filter(Boolean);
-    const personnes=ctx.db.lignes('personnes').filter(p=>!p.Archive), resultat=new Map();
-    for(const auteur of auteurs){
-      const candidats=personnes.filter(p=>[cle(nom(p)),cle([p.Prenom,p.Nom].filter(Boolean).join(' ')),cle([p.Nom,p.Prenom].filter(Boolean).join(' '))].includes(auteur));
-      if(candidats.length===1&&!inscrits.has(candidats[0].id))resultat.set(candidats[0].id,candidats[0]);
-    }
-    return [...resultat.values()];
-  }
   const contact=p=>lien('ecosysteme/personne/'+p.id,nom(p));
-  function auteurs(ctx,t,detail=false){
-    const lies=porteurs(ctx,t), proposes=correspondances(ctx,t);
-    return html`
-      ${lies.length?html`<div class="porteurs">${H.ui.icone('personne',15)}<strong>Porteurs CRM</strong> ${lies.map(contact)}</div>`:''}
-      ${t.Porteurs_source?html`<div class="porteurs">${H.ui.icone('personne',15)}<strong>Auteurs / porteurs cités</strong> <span>${t.Porteurs_source}</span></div>`:''}
-      ${proposes.length?html`<div class="porteurs"><strong>Contacts possibles (à confirmer)</strong> ${proposes.map(contact)}</div>`:''}
-      ${!lies.length&&!t.Porteurs_source?html`<p class="meta">Auteurs / porteurs non renseignés</p>`:''}
-      ${detail?html`<p class="meta">Utilisez « Éditer » → Porteurs pour confirmer ou compléter le rattachement CRM. Les auteurs cités ne sont pas nécessairement les porteurs de la technologie.</p>`:''}`;
+  function citations(texte, separateur) {
+    return [...new Set(String(texte||'').split(separateur).map(v=>v.trim()).filter(Boolean))];
+  }
+  function personneCitee(p, citation) {
+    const auteur=cle(citation).replace(/\s+et al\.?$/,'');
+    const prenom=cle(p.Prenom), famille=cle(p.Nom);
+    if(auteur===cle(nom(p))) return true;
+    if(!prenom || !famille) return false;
+    return [prenom+' '+famille, famille+' '+prenom, prenom[0]+'. '+famille].includes(auteur);
+  }
+  function partiesPrenantes(ctx,t) {
+    const lignes=[];
+    function groupe(table,ids,mentions,role,citation,correspond,libelle,route,visuel) {
+      const inscrits=refs(ctx,table,ids);
+      const annuaire=ctx.db.lignes(table).filter(p=>!p.Archive);
+      function ligne(p,texte,precision) {
+        lignes.push(html`<li><span class="crm-identite">${p?visuel(p):H.ui.icone(table==='personnes'?'personne':'institution',22)}
+          <span>${p?lien('ecosysteme/'+route+'/'+p.id,libelle(p)):texte}<small>${precision}</small></span></span></li>`);
+      }
+      inscrits.forEach(p=>ligne(p,'',role));
+      for(const texte of mentions){
+        const candidats=annuaire.filter(p=>correspond(p,texte));
+        const p=candidats.length===1?candidats[0]:null;
+        if(p && inscrits.some(r=>r.id===p.id)) continue;
+        ligne(p,texte,p?citation+' · '+texte+' · Correspondance CRM à confirmer':citation);
+      }
+    }
+    groupe('personnes',t.Porteurs,citations(t.Porteurs_source,/[;,·\n]+|\s+et\s+(?!al\b)/i),
+      'Porteur référencé','Auteur ou porteur cité',personneCitee,nom,'personne',p=>H.ui.avatar(nom(p),'petit'));
+    groupe('structures',t.Structures_detentrices,citations(t.Structures_source,/[;·\n]+/),
+      'Structure détentrice','Structure citée',(s,v)=>[s.Nom,s.Sigle,...(Array.isArray(s.Alias)?s.Alias:[])].some(n=>n&&cle(n)===cle(v)),
+      H.relations.nomStructure,'structure',s=>H.ui.logoStructure(s,'petit'));
+    return section('Parties prenantes',lignes.length?html`<ul class="liste-simple">${lignes}</ul>`:vide('Aucune partie prenante renseignée.'),
+      {actions:lien('ecosysteme/personnes','Annuaire des contacts')});
+  }
+  function auteurs(ctx,t){
+    const lies=porteurs(ctx,t);
+    return html`${lies.length?html`<div class="porteurs">${H.ui.icone('personne',15)}<strong>Porteurs</strong> ${lies.map(contact)}</div>`:''}
+      ${t.Porteurs_source?html`<div class="porteurs"><strong>Auteurs / porteurs cités</strong> ${t.Porteurs_source}</div>`:''}`;
   }
   function balises(ctx,t){
     const ids=new Set(themes(ctx,t).map(v=>v.id));
@@ -69,20 +90,34 @@
       const items=refs(ctx,k,ids);
       return items.length?section(titre,html`<ul class="liste-simple">${items.map(r=>html`<li>${lien(url+r.id,r.Titre)} ${badgeStatut(r.Statut)}</li>`)}</ul>`):'';
     };
-    return html`<p class="ariane">${retour} › ${t.ID_externe}</p>
-      <header class="fiche-tete"><div><h2>${t.Nom}</h2><p>${t.Type} · ${t.Statut_valorisation}</p></div>${H.actions.boutonEdition('technologies',t)}</header>
-      ${section('Porteurs et auteurs',html`${auteurs(ctx,t,true)}${t.Structures_source?html`<p><strong>Structures citées :</strong> ${t.Structures_source}</p>`:''}`)}
-      ${section('Présentation',html`<p>${t.Description}</p>
-        ${t.TRL?html`<p>TRL ${t.TRL}</p>`:''}${t.Licence?html`<p>Licence · ${t.Licence}</p>`:''}
-        ${t.Propriete_intellectuelle?html`<p>${t.Propriete_intellectuelle}</p>`:''}`)}
-      ${section('Feuille de route scientifique',html`<p>${t.Validation_scientifique} · Alignement indicatif ${t.Alignement_indicatif_sur_3||'–'}/3</p>
-        ${balises(ctx,t)}
-        ${themesLies.some(v=>v.Parent)?'':html`<p>Axe à préciser</p>`}<p>${t.Justification_rattachement}</p>`)}
-      ${dossiers('Opportunités','opportunites',t.Opportunites,'projets/opportunite/')}
-      ${dossiers('Projets','projets',t.Projets,'projets/projet/')}
-      ${section('Source et vérifications',html`<p>${t.Document_source}</p>
-        ${/^https:\/\//i.test(t.URL_source)?html`<a href="${t.URL_source}" target="_blank" rel="noopener noreferrer">${t.Type_lien||'Consulter la source'} ↗</a>`:''}
-        ${t.Note_verification?html`<p>${t.Note_verification}</p>`:''}`)}`;
+    const avecAxe=themesLies.some(v=>v.Parent && v.Actif!==false);
+    const score=t.Alignement_indicatif_sur_3;
+    const source=/^https:\/\//i.test(t.URL_source)?t.URL_source:'';
+    return html`<nav class="ariane" aria-label="Fil d’Ariane">${retour} ${t.ID_externe?html` › ${t.ID_externe}`:''}</nav>
+      <header class="fiche-tete"><div class="fiche-titre"><h2>${t.Nom}</h2>
+        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)}</p>
+        ${balises(ctx,t)}</div><div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}</div></header>
+      <div class="crm-colonnes"><div>
+        ${partiesPrenantes(ctx,t)}
+        ${t.Description?section('Présentation de la technologie',html`<p class="texte">${t.Description}</p>`):''}
+        ${dossiers('Opportunités','opportunites',t.Opportunites,'projets/opportunite/')}
+        ${dossiers('Projets','projets',t.Projets,'projets/projet/')}
+      </div><div>
+        ${section('Feuille de route scientifique',html`
+          ${H.ui.badge(t.Validation_scientifique,'discret')}
+          ${score!=null && score!==''?html`<p>Alignement indicatif <strong>${score}/3</strong></p>`:''}
+          ${avecAxe?'':html`<p class="meta">Axe à préciser</p>`}
+          ${t.Justification_rattachement?html`<p>${t.Justification_rattachement}</p>`:''}`)}
+        ${t.TRL || t.Licence || t.Propriete_intellectuelle || t.Famille_brevet?section('Maturité et propriété intellectuelle',html`
+          ${t.TRL?html`<p>Niveau de maturité · TRL ${t.TRL}</p>`:''}
+          ${t.Licence?html`<p>Licence · ${t.Licence}</p>`:''}
+          ${t.Famille_brevet?html`<p>Famille de brevets · ${t.Famille_brevet}</p>`:''}
+          ${t.Propriete_intellectuelle?html`<p>${t.Propriete_intellectuelle}</p>`:''}`):''}
+        ${t.Document_source || source || t.Note_verification?section('Source et vérifications',html`
+          ${t.Document_source?html`<p>${t.Document_source}</p>`:''}
+          ${source?html`<a class="lien" href="${source}" target="_blank" rel="noopener noreferrer">${t.Type_lien||'Consulter la source'} ↗</a>`:''}
+          ${t.Note_verification?html`<p>${t.Note_verification}</p>`:''}`):''}
+      </div></div>`;
   }
   function liees(ctx,col,id){
     const rows=catalogue(ctx).filter(t=>Array.isArray(t[col])&&t[col].includes(id));

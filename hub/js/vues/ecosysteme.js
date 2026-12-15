@@ -180,6 +180,7 @@
         </div>
         <div>
           ${f.personnes.length ? section('Personnes', html`<ul class="liste-simple">${f.personnes.map(({ personne: p, rattachement: r }) => html`<li>${avatar(Hub.relations.nomPersonne(p), 'petit')} ${lien(`ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne(p))}${r.Fonction ? html`<span class="meta">${r.Fonction}</span>` : ''}</li>`)}</ul>`, { nombre: f.personnes.length }) : ''}
+          ${Hub.technologies?.liees(ctx,'Structures_detentrices',s.id)}
           ${f.enfants.length ? section('Composantes', html`<ul class="liste-simple">${f.enfants.map((e) => html`<li>${logoStructure(e, 'petit')} ${lien(`ecosysteme/structure/${e.id}`, e.Nom)} ${chips(e.Categories || [])}</li>`)}</ul>`, { nombre: f.enfants.length }) : ''}
           ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { sansStructures: true, vide: 'Aucune tâche ouverte.' }), { nombre: ouvertes.length }) : ''}
           ${f.relations.length ? section('Relations', html`<ul class="liste-simple">${f.relations.map(({ relation: r, autre }) => html`<li>${r.Type_relation || 'Relation'}${autre ? html` · ${lien(`ecosysteme/structure/${autre.id}`, autre.Nom)}` : ''} ${badge(r.Statut, 'discret')}${r.Date_debut ? html`<span class="meta">depuis le ${Hub.formatDate(r.Date_debut)}</span>` : ''}</li>`)}</ul>`) : ''}
