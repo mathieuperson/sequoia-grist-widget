@@ -196,8 +196,9 @@
         zone.hidden = false; zone.textContent = err && err.message ? err.message : 'Enregistrement impossible.'; bouton.disabled = false;
       }
     });
-    const premier = form.querySelector('input, textarea, select');
-    if (premier) premier.focus();
+    // Premier champ réellement saisissable (un input caché ne prend pas le focus,
+    // qui resterait alors derrière la modale), sinon le bouton Fermer.
+    (focalisables(form).find((e) => e.matches('input, textarea, select')) || fond.querySelector('[data-fermer]')).focus();
     return fond;
   }
 
