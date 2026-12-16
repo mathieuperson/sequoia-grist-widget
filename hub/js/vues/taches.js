@@ -18,7 +18,7 @@
       <button type="button" class="case" data-action="basculer-tache" data-id="${t.id}" aria-label="${fait ? 'Rouvrir' : 'Marquer comme réalisée'}" aria-pressed="${fait}">${fait ? icone('coche', 14) : ''}</button>
       <div class="tache-corps">
         <button type="button" class="tache-titre" data-action="tache" data-id="${t.id}">${t.Titre || 'Sans titre'}</button>
-        <div class="tache-meta">${Hub.actions.boutonEdition("taches",t)}${t.Statut === 'En attente' ? html`<span class="etat etat-critique">En attente</span>` : ''}${badgePriorite(t.Priorite === 'Normale' ? '' : t.Priorite)}${contexte.length ? html`<span class="contexte">${contexte}</span>` : ''}</div>
+        <div class="tache-meta">${Hub.actions.boutonEdition("taches",t,true)}${t.Statut === 'En attente' ? html`<span class="etat etat-critique">En attente</span>` : ''}${badgePriorite(t.Priorite === 'Normale' ? '' : t.Priorite)}${contexte.length ? html`<span class="contexte">${contexte}</span>` : ''}</div>
       </div>
       <span class="echeance">${t.Echeance ? html`<span title="${Hub.formatDate(t.Echeance)}">${Hub.formatJourRelatif(t.Echeance, ctx.now)}</span>` : ''}</span>
     </li>`;

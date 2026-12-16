@@ -60,4 +60,9 @@ assert.ok(inter.indexOf('Prochaine échéance') < inter.indexOf('Envoyer la conv
 assert.equal((entete(inter).match(/class="btn primaire"/g) || []).length, 1);
 const sansTache = String(H.vues.interactions.rendre(ctx, ['2'], {}));
 assert.ok(sansTache.indexOf('</i>Compte rendu') < sansTache.indexOf('</i>Tâches liées'), 'sans tâche, le bloc vide reste après le compte rendu');
+// Fiche interaction : « Tâche de suivi » ; les lignes de tâches ont un « Éditer » discret et nommé.
+assert.match(actions(inter), /data-action="tache" data-interaction="1"[^>]*>.*Tâche de suivi<\/button>/s);
+const ligne = /<li class="tache[^"]*">(.*?)<\/li>/s.exec(inter)[1];
+assert.match(ligne, /class="btn petit discret" data-action="editer-fiche" data-table="taches" data-id="1" aria-label="Éditer la tâche « Relancer la société Gamma »"/);
+assert.ok(!/btn primaire/.test(ligne), 'pas de primaire dans une ligne de tâche');
 console.log('hub-fiches-entetes : OK');
