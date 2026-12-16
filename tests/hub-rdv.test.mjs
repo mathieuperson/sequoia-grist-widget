@@ -32,7 +32,8 @@ assert.ok(!c['Dernier échange'].includes('Comité de suivi'), 'un rendez-vous f
 assert.match(texte(c['Dernier échange']), /02\/12\/2026 · il y a 14 j · Réunion Suites Envoyer la convention signée Planifier le comité de suivi/);
 // À venir : rendez-vous planifié, échéance annoncée et tâche ouverte, cliquables.
 assert.match(c['À venir'], /href="#\/interactions\/10">Comité de suivi de la thèse<\/a>/);
-assert.match(texte(c['À venir']), /Échéance annoncée 20\/12\/2026 · dans 4 j/);
+assert.match(c['À venir'], /<a class="lien" href="#\/interactions\/1">Échéance annoncée · Réunion de lancement de la thèse<\/a>/, 'l’échéance dit de quel échange elle vient');
+assert.match(texte(c['À venir']), /Échéance annoncée · Réunion de lancement de la thèse 20\/12\/2026 · dans 4 j/);
 assert.match(c['À venir'], /<button type="button" class="lien-bouton" data-action="tache" data-id="12">Préparer la démonstration pour Gamma<\/button>/);
 // Dossiers actifs : opportunité et projet, avec statut.
 assert.match(c['Dossiers actifs'], /href="#\/projets\/opportunite\/2">/);

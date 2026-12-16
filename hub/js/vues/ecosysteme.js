@@ -316,7 +316,7 @@
       : html`<p class="ap-vide">Aucun échange enregistré.</p>`;
     const avenir = [
       r.prochain ? html`<li>${icone('calendrier', 13)} ${lien(`interactions/${r.prochain.id}`, r.prochain.Objet || 'Rendez-vous')}<small>${Hub.formatDate(r.prochain.Date, { utc: false })} · ${Hub.formatJourRelatif(Hub.aujourdhuiDate(r.prochain.Date), now)}</small></li>` : '',
-      echeance ? html`<li>${icone('alerte', 13)} ${lien(`interactions/${echeance.id}`, 'Échéance annoncée')}<small>${Hub.formatDate(echeance.Prochaine_echeance)} · ${Hub.formatJourRelatif(echeance.Prochaine_echeance, now)}</small></li>` : '',
+      echeance ? html`<li>${icone('alerte', 13)} ${lien(`interactions/${echeance.id}`, `Échéance annoncée · ${echeance.Objet || 'échange sans objet'}`)}<small>${Hub.formatDate(echeance.Prochaine_echeance)} · ${Hub.formatJourRelatif(echeance.Prochaine_echeance, now)}</small></li>` : '',
       ...r.taches.slice(0, 3).map((t) => {
         const n = Hub.joursJusqua(t.Echeance, now);
         return html`<li class="${n !== null && n < 0 ? 'rdv-retard' : ''}">${icone('coche', 13)} <button type="button" class="lien-bouton" data-action="tache" data-id="${t.id}">${t.Titre || 'Sans titre'}</button>${t.Echeance ? html`<small>${Hub.formatJourRelatif(t.Echeance, now)}</small>` : t.Statut === 'En attente' ? html`<small>en attente</small>` : ''}</li>`;
