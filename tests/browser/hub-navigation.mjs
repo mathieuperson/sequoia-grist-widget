@@ -57,6 +57,17 @@ const seul = await directe.evaluate(() => [...document.querySelectorAll('#hub-pa
 assert.deepEqual(seul, [['parcours-parent', 'Structures', 'Remonter à Structures', '#/ecosysteme/structures']]);
 await directe.close();
 
+// Le titre d'historique d'une brique est son nom, pas le pré-remplissage de son bouton « Tâche ».
+await aller('innovation/mission/21/brique/1');
+await aller('innovation/mission/21');
+assert.deepEqual((await parcours()).map((x) => x.texte), ['Retour · Bibliothèque de compression de modèles']);
+await aller('innovation/mission/21/brique/1');
+await p.click('#hub-contenu .fiche-actions [data-action="tache"]'); await p.waitForSelector('.modale');
+assert.equal(await p.inputValue('.modale input[name="Titre"]'), 'Brique · Bibliothèque de compression de modèles : ', 'titre de tâche pré-rempli');
+
+await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+assert.equal(await p.locator('.modale').count(), 0, 'modale de tâche fermée');
+
 // ---- Focus clavier : restauré après re-rendu ----
 const actif = () => p.evaluate(() => {
   const a = document.activeElement;

@@ -132,7 +132,7 @@
                avec la structure détentrice, et son titre nomme la brique. Pas d'« Interaction » ici :
                la structure détentrice est côté Cluster, elle n'est pas un partenaire de l'échange. */''}
           <button type="button" class="btn" data-action="tache" data-mission="${sm?.id||''}" data-domaine="innovation"
-            data-structure="${structures.find(a=>a.id)?.id||''}" data-titre="${'Brique · '+t.Nom+' : '}">${H.ui.icone('plus',16)} Tâche</button></div></header>
+            data-structure="${structures.find(a=>a.id)?.id||''}" data-titre-tache="${'Brique · '+t.Nom+' : '}">${H.ui.icone('plus',16)} Tâche</button></div></header>
       ${H.vues.outilsEcosysteme.apercu(ctx,{themes:t.Thematiques,groupes:[
         {titre:'Porteurs',acteurs:porteurs,vide:'Porteur à renseigner'},
         {titre:'Structures détentrices',acteurs:structures,vide:'Structure à renseigner'}]})}

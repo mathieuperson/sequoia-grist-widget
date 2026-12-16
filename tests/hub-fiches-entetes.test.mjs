@@ -48,7 +48,9 @@ assert.match(actions(fiches['projet CIFRE']), /data-action="interaction" data-pr
 assert.match(actions(fiches['opportunité à convertir']), /class="btn" data-action="lier-projet"/);
 assert.match(actions(fiches['opportunité liée à un projet']), /<a class="btn" href="#\/projets\/projet\/3">Ouvrir le projet<\/a>/);
 // Brique : la tâche est rangée dans la sous-mission des briques, avec la structure détentrice et un titre qui la nomme.
-assert.match(actions(fiches['brique']), /data-action="tache" data-mission="21" data-domaine="innovation"\s+data-structure="3" data-titre="Brique · Bibliothèque de compression de modèles : "/);
+assert.match(actions(fiches['brique']), /data-action="tache" data-mission="21" data-domaine="innovation"\s+data-structure="3" data-titre-tache="Brique · Bibliothèque de compression de modèles : "/);
+// Aucun attribut data-titre nu : titreVue (app.js) ne lit que data-titre-vue.
+for (const [nom, page] of Object.entries(fiches)) assert.ok(!/ data-titre=/.test(page), nom + ' : pas de data-titre ambigu');
 
 // Fiche interaction : suites et échéance avant le compte rendu, tâches liées avant le compte rendu quand il y en a.
 const inter = String(H.vues.interactions.rendre(ctx, ['1'], {}));

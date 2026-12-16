@@ -274,11 +274,13 @@
       return null;
     }
 
-    // Titre d'un écran pour l'historique : data-titre de la vue s'il existe,
+    // Titre d'un écran pour l'historique : data-titre-vue de la vue s'il existe,
     // sinon le texte propre du premier h2 (sans compteur ni sigle).
     function titreVue(route, defaut) {
       if (route.espace === 'monespace') return 'Mon espace';
-      const declare = el.contenu.querySelector('[data-titre]')?.dataset.titre;
+      // Seul data-titre-vue déclare un titre de page : les autres data-titre-*
+      // (ex. data-titre-tache) pré-remplissent des formulaires.
+      const declare = el.contenu.querySelector('[data-titre-vue]')?.dataset.titreVue;
       if (declare) return declare;
       if (el.contenu.querySelector('[data-carte-ecosysteme]')) return 'Écosystème · Carte';
       const h2 = el.contenu.querySelector('h2')?.cloneNode(true);
