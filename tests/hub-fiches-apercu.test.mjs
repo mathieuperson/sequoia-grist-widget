@@ -22,7 +22,7 @@ const tables = {
     {id:3,Code:'P2.1',Parent:2,Nom_FR:'IA pour la cybersécurité'},{id:4,Code:'P1.5',Parent:1,Nom_FR:'Interaction humain–IA'}],
   domaines: [{id:1,Nom:'Recherche'},{id:2,Nom:'Innovation'}],
   missions: [{id:10,Nom:'Chaires',Parent:11,Niveau:2},{id:11,Nom:'Recherche académique',Niveau:1,Domaine:1},{id:20,Code:'SM-07',Nom:'Valorisation et transfert',Niveau:1}],
-  personnes: [{id:1,Prenom:'Anne',Nom:'Titulaire'},{id:2,Prenom:'Paul',Nom:'Industriel'},{id:3,Prenom:'Léa',Nom:'Encadrante'}],
+  personnes: [{id:1,Prenom:'Anne',Nom:'Titulaire'},{id:2,Prenom:'Paul',Nom:'Industriel'},{id:3,Prenom:'Léa',Nom:'Encadrante',Labellise_SequoIA:true}],
   structures: [{id:1,Nom:'Entreprise X'},{id:2,Nom:'Équipe Y'}],
   technologies: [{id:1,Nom:'Brique Z',Type:'Brevet',Porteurs:[3],Structures_detentrices:[2],Thematiques:[4],URL_source:'https://hal.science/hal-00000001',Type_lien:'Notice HAL'},
     {id:2,Nom:'Brique citée',Type:'Logiciel',Porteurs_source:'P. Industriel',URL_source:'https://hal.science/hal-00000002',Type_lien:'Article HAL'},{id:3,Nom:'Sans lien',URL_source:'javascript:alert(1)'}],
@@ -97,5 +97,14 @@ const cat = String(H.technologies.liste(ctx,{}));
 assert.match(cat,/data-etat-genre="Brevet" aria-pressed="false">.*Brevets <span class="compte">1/s);
 assert.match(cat,/type-brique type-logiciel/);
 assert.doesNotMatch(String(H.technologies.liste(ctx,{genre:'Brevet'})),/Brique citée/);
+
+// Chercheurs labellisés : badge sur la fiche, repère dans l'aperçu, filtre de l'annuaire.
+assert.match(String(H.vues.ecosysteme.rendre(ctx,['personne','3'],{})),/Chercheur labellisé SequoIA/);
+assert.doesNotMatch(String(H.vues.ecosysteme.rendre(ctx,['personne','2'],{})),/badge labellise/);
+assert.match(String(H.vues.projets.rendre(ctx,['projet','2'],{})),/personne\/3"[^>]*>[^<]*<\/a><i class="ap-label"/);
+const annuaire = String(H.vues.ecosysteme.rendre(ctx,['personnes'],{labellises:'oui'}));
+assert.match(annuaire,/data-etat-labellises checked/);
+assert.match(annuaire,/personne\/3"/);
+assert.doesNotMatch(annuaire,/personne\/2"/);
 
 console.log('fiches-apercu : OK');

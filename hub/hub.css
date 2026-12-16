@@ -1139,3 +1139,9 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .filtres-type button {display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tb-bord,var(--trait));background:white;color:var(--tb-texte,var(--texte));border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .filtres-type button[aria-pressed=true] {background:var(--tb-fond,var(--clair));box-shadow:inset 0 0 0 1px var(--tb-texte,var(--accent))}
 .filtres-type button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+/* Chercheurs labellisés SequoIA : badge sur les fiches et l'annuaire, repère dans les aperçus. */
+.badge.labellise {display:inline-flex;align-items:center;gap:4px;background:#efe7ff;color:#5b2fa5;border:1px solid #d9c8fb;font-weight:650}
+.crm-identite .badge.labellise {font-size:10.5px;padding:0 6px;vertical-align:1px}
+.ap-acteur .ap-nom {display:inline;white-space:normal}
+.ap-label {display:inline-flex;margin-left:5px;color:#6b3fb8;vertical-align:-1px}
