@@ -812,6 +812,9 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 #hub .recherche-globale:focus-within {background:white;border-color:var(--anneau)}
 #hub-recherche:focus {outline:none}
 #hub-contenu {background:var(--fond)}
+/* Zone de contenu et titres focalisés par script (cibles de lecture, tabindex=-1) : pas
+   d’anneau. Le focus visible reste réservé aux éléments interactifs (règle :focus-visible). */
+#hub-contenu:focus,#hub-contenu:focus-visible,#hub-contenu [tabindex="-1"]:not(a,button,input,select,textarea):focus {outline:none}
 #hub-contenu h2 {letter-spacing:-.025em}
 #hub-contenu :is(.bloc,.wiki-tuile,.ex-carte,.rx-detail,.pf-liste>details,.ds-carte) {border-color:var(--trait);box-shadow:var(--ombre);border-radius:13px}
 #hub-contenu .btn {border-radius:8px;font-weight:560}

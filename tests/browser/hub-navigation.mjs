@@ -86,6 +86,14 @@ await aller('ecosysteme/structure/4');
 await p.focus('#hub-contenu .ariane a[href="#/ecosysteme/structures"]');
 await p.keyboard.press('Enter'); await p.waitForTimeout(300);
 assert.notEqual((await actif()).zone, 'body', 'contenu : jamais de retour sur <body>');
+// Pas de cadre autour de la zone de contenu ni du titre focalisé par script.
+for (const sel of ['#hub-contenu', '#hub-contenu h2']) {
+  await p.evaluate((s) => { const e = document.querySelector(s); if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '-1'); e.focus(); }, sel);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none', sel + ' : pas d’anneau');
+}
+await aller('innovation');
+await p.keyboard.press('Tab');
+assert.equal(await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'solid', 'les contrôles gardent l’anneau');
 // Rechargement des données (Grist) sans navigation : le bouton focalisé est retrouvé.
 await aller('projets/opportunite/3');
 await p.focus('#hub-contenu [data-action="tache"]');
