@@ -57,7 +57,13 @@
   const pluriel = (n, s, p) => `${n} ${n > 1 ? p || s + 's' : s}`;
   const LIGNES = {
     taches: (ctx, t) => Hub.vues.outilsTaches.ligneTache(ctx, t),
-    dossiers: (ctx, u) => html`<li>${lien(u.route, u.r.Titre || 'Sans titre')} ${etiquettes(u.e)}<span class="meta">${u.type === 'projet' ? 'Projet' : 'Opportunité'} · ${u.e.prochaine ? `prochaine action : ${u.e.prochaine.Titre}` : 'aucune action ouverte'}</span></li>`,
+    // Ce qui bloque d'abord (la tâche « En attente »), sinon la prochaine action :
+    // la première chose à savoir, ouverte en édition d'un clic.
+    dossiers: (ctx, u) => {
+      const tache = (t) => html`<button type="button" class="lien-bouton" data-action="tache" data-id="${t.id}">${t.Titre || 'Sans titre'}</button>`;
+      const suite = u.e.bloque ? html`bloqué par : ${tache(u.e.bloque)}` : u.e.prochaine ? html`prochaine action : ${tache(u.e.prochaine)}` : 'aucune action ouverte';
+      return html`<li>${lien(u.route, u.r.Titre || 'Sans titre')} ${etiquettes(u.e)}<span class="meta">${u.type === 'projet' ? 'Projet' : 'Opportunité'} · ${suite}</span></li>`;
+    },
     statuts: (ctx, o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')} <button type="button" class="btn petit" data-action="statut-opportunite" data-id="${o.id}">Fixer le statut</button></li>`,
     relances: (ctx, r) => html`<li>${lien(`ecosysteme/structure/${r.structure.id}`, r.structure.Nom)}<span class="meta">${r.jours === null ? 'aucun échange enregistré' : `dernier échange il y a ${r.jours} j`} · ${r.opportunites.map((o, i) => html`${i ? ', ' : ''}${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre', 'lien discret')}`)}</span></li>`,
     opportunites: (ctx, o) => {

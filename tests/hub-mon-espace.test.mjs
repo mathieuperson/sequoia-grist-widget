@@ -43,6 +43,10 @@ assert.match(String(H.vues.monespace.rendre(ctx, ['liste', 'aujourdhui'])), /Rie
 assert.match(String(H.vues.monespace.rendre(ctx, ['liste', 'inconnue'])), /Cette liste n’existe pas/);
 // La liste des relances nomme la structure et ses opportunités, cliquables.
 assert.match(String(H.vues.monespace.rendre(ctx, ['liste', 'relances'])), /href="#\/ecosysteme\/structure\/6">Epsilon Numérique<\/a>.*aucun échange enregistré.*href="#\/projets\/opportunite\/3"/s);
+// Dossier bloqué : la tâche en attente est nommée et s'ouvre d'un clic (revue cycle 2).
+const critique = String(H.vues.monespace.rendre(ctx, ['liste', 'critiques']));
+assert.match(critique, /Opportunité · bloqué par : <button type="button" class="lien-bouton" data-action="tache" data-id="10">Attendre l’avis du service juridique<\/button>/);
+assert.ok(!critique.includes('aucune action ouverte'), 'plus de contradiction « Bloqué » / « aucune action ouverte »');
 // Le résumé ne compte que le critique.
 assert.match(accueil, /1 dossier à débloquer/);
 
