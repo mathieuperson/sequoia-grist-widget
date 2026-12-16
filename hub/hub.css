@@ -1214,3 +1214,26 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .a-surveiller summary {cursor:pointer;font-size:13px;font-weight:600;color:var(--texte-2);display:flex;align-items:center;gap:4px}
 .a-surveiller summary small {font-weight:400}
 .a-surveiller[open] summary {margin-bottom:4px}
+/* Bandeau « Préparer le RDV » : compact, lisible sans défilement à 640 px. */
+.rdv {margin:0 0 14px;padding:10px 12px 12px;border:1px solid var(--trait,#dfe3ec);border-radius:13px;background:#f8fbfa;box-shadow:var(--ombre)}
+.rdv-titre {display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--vert-fonce)}
+.rdv-grille {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+.rdv-case {background:white;border:1px solid var(--sep);border-radius:10px;padding:8px 10px;min-width:0;font-size:12.5px}
+.rdv-case h4 {display:flex;align-items:center;gap:4px;margin:0 0 5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5a6b85}
+.rdv-case ul {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rdv-case li {position:relative;overflow-wrap:anywhere}
+.rdv-case li small {color:var(--texte-2);margin-left:5px}
+/* Ligne avec pictogramme : le picto en marge, la date sous le titre. */
+.rdv-case li:has(> .ico) {padding-left:19px}
+.rdv-case li > .ico {position:absolute;left:0;top:2px;color:var(--texte-2)}
+.rdv-case li:has(> .ico) small {display:block;margin-left:0}
+.rdv-case p {margin:0}
+.rdv-objet {font-weight:600}
+.rdv-etiquette {margin-top:5px !important;font-size:11px;font-weight:700;color:var(--vert-fonce)}
+.rdv-case ul.rdv-suites {gap:2px}
+.rdv-suites li::before {content:'→';color:var(--vert-fonce);margin-right:2px}
+.rdv-case li.rdv-plus::before {content:none}
+.rdv-retard small {color:var(--alerte);font-weight:600}
+.lien-bouton {border:0;background:none;padding:0;font:inherit;color:var(--vert);font-weight:500;text-align:left;cursor:pointer}
+.lien-bouton:hover {text-decoration:underline}
+@media (min-width:560px){.rdv-dernier {grid-column:span 2}}

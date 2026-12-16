@@ -36,7 +36,7 @@
       { id: 1, Nom: 'Université Exemple', Sigle: 'UEX', Nature: 'Académique', Categories: ['Établissement'] },
       { id: 2, Nom: 'Laboratoire Alpha', Sigle: 'LALPHA', Nature: 'Recherche', Categories: ['Laboratoire'] },
       { id: 3, Nom: 'Équipe Beta', Sigle: 'BETA', Nature: 'Recherche', Categories: ['Équipe'] },
-      { id: 4, Nom: 'Société Gamma Systèmes', Sigle: 'GAMMA', Nature: 'Economique', Taille: 'PME' },
+      { id: 4, Nom: 'Société Gamma Systèmes', Sigle: 'GAMMA', Nature: 'Economique', Taille: 'PME', Thematiques: [5] },
       { id: 5, Nom: 'Delta Océan Technologies', Sigle: 'DELTA', Nature: 'Economique', Taille: 'ETI' },
       { id: 6, Nom: 'Epsilon Numérique', Sigle: 'EPSI', Nature: 'Economique', Taille: 'TPE' },
     ],
