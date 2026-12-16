@@ -49,7 +49,8 @@
     const s = a.type === 'structure' && a.id ? ctx.db.parId('structures', a.id) : null;
     const visuel = s ? logoStructure(s, 'petit') : a.type === 'personne' && a.id ? avatar(a.nom, 'petit')
       : html`<span class="avatar petit ap-cite">${icone(a.type === 'structure' ? 'institution' : 'personne', 13)}</span>`;
-    const nom = a.id ? lien(`ecosysteme/${a.type}/${a.id}`, a.nom, 'ap-nom') : html`<span class="ap-nom">${a.nom}</span>`;
+    const lab = a.type === 'personne' && a.id && ctx.db.parId('personnes', a.id)?.Labellise_SequoIA;
+    const nom = a.id ? html`${lien(`ecosysteme/${a.type}/${a.id}`, a.nom, 'ap-nom')}${lab ? html`<i class="ap-label" title="Chercheur labellisé SequoIA">${icone('etincelle', 11)}</i>` : ''}` : html`<span class="ap-nom">${a.nom}</span>`;
     const detail = [a.role, a.note].filter(Boolean).join(' · ');
     return html`<li class="ap-acteur${a.id ? '' : ' non-relie'}">${visuel}<span>${nom}${detail ? html`<small>${detail}</small>` : ''}</span></li>`;
   }
@@ -163,10 +164,12 @@
     };
   }
 
+  // Chercheur labellisé par le Cluster (colonne Personnes.Labellise_SequoIA).
+  const badgeLabellise = (p, court) => (p && p.Labellise_SequoIA ? html`<span class="badge labellise" title="Chercheur labellisé SequoIA">${icone('etincelle', 12)} ${court ? 'Labellisé' : 'Chercheur labellisé SequoIA'}</span>` : '');
   function personneLigne(p) {
     const fonction = p.st.find((s) => s.fonction)?.fonction;
     return html`<span class="crm-identite">${avatar(p.nom, 'petit')}
-      <span>${lien(`ecosysteme/personne/${p.p.id}`, p.nom)}${fonction ? html`<small>${fonction}</small>` : ''}</span></span>`;
+      <span>${lien(`ecosysteme/personne/${p.p.id}`, p.nom)} ${badgeLabellise(p.p, true)}${fonction ? html`<small>${fonction}</small>` : ''}</span></span>`;
   }
   const structureLigne = (s) => html`<span class="crm-identite">${logoStructure(s, 'petit')}
     <span>${lien(`ecosysteme/structure/${s.id}`, s.Nom || 'Sans nom')}${s.Sigle && s.Sigle !== s.Nom ? html`<small>${s.Sigle}</small>` : ''}</span></span>`;
@@ -214,12 +217,15 @@
       const its = ctx.rel.interactionsPersonne(p.id);
       return { p, nom: Hub.relations.nomPersonne(p), st, nbInteractions: its.length, dernier: its.length ? its[0].Date : null };
     });
+    const labellises = lignes.filter((x) => x.p.Labellise_SequoIA).length;
+    if (etat.labellises === 'oui') lignes = lignes.filter((x) => x.p.Labellise_SequoIA);
     if (q) lignes = lignes.filter((x) => Hub.contient([x.nom, ...x.st.map((s) => s.nom + ' ' + (s.fonction || ''))].join(' '), q));
     lignes.sort(etat.tri === 'recent' ? (a, b) => (b.dernier || 0) - (a.dernier || 0) : (a, b) => Hub.comparerFr(a.p.Nom, b.p.Nom) || Hub.comparerFr(a.p.Prenom, b.p.Prenom));
     const page = pagination(lignes.length, etat.periode);
     return html`${annuaire('Contacts', pluriel(lignes.length, 'contact'), 'Nom, structure, fonction…', html`
       ${Hub.filtreProspects(ctx)}
       <select data-etat-tri aria-label="Tri"><option value="nom">Tri : nom</option><option value="recent" ${etat.tri === 'recent' ? 'selected' : ''}>Tri : dernier échange</option></select>
+      ${labellises ? html`<label class="bascule"><input type="checkbox" data-etat-labellises ${etat.labellises === 'oui' ? 'checked' : ''}> Chercheurs labellisés <small>${labellises}</small></label>` : ''}
     `, lignes.length ? html`<table class="tableau crm-table"><thead><tr><th>Contact et fonction</th><th>Structures</th><th class="num">Échanges</th><th>Dernier échange</th></tr></thead><tbody>
       ${lignes.slice(page.start, page.end).map((x) => html`<tr data-route="ecosysteme/personne/${x.p.id}">
         <td>${personneLigne(x)}</td>
@@ -309,7 +315,7 @@
         ${avatar(nom, 'grand')}
         <div class="fiche-titre"><h2>${nom}</h2>
           <p>${f.rattachements.map(({ rattachement: r, structure: s }, i) => html`${i ? ' · ' : ''}${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : ''}${r.Fonction ? html` <small>(${r.Fonction})</small>` : ''}`)}</p>
-          <p>${badgeConfidentialite(p.Confidentialite)}${liens.map((l) => html`<a class="lien" href="${l.url}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} ${l.label}</a> `)}</p>
+          <p>${badgeLabellise(p)}${badgeConfidentialite(p.Confidentialite)}${liens.map((l) => html`<a class="lien" href="${l.url}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} ${l.label}</a> `)}</p>
           ${thematiques(ctx, p.Thematiques)}</div>
         <div class="fiche-actions">${Hub.actions.boutonEdition('personnes',p)}
           <button type="button" class="btn" data-action="interaction" data-personne="${p.id}">${icone('bulle', 16)} Interaction</button>
