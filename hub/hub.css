@@ -987,6 +987,9 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .qui-raisons {margin:3px 0 0;font-size:12px;color:var(--texte-2);line-height:1.45}
 .qui-raison a {color:var(--teinte);font-weight:550}
 .qui-raison a:hover,.qui-nom:hover {text-decoration:underline}
+/* Revue cycle 3 · dossier clos : même lien, ton atténué et mention « (clos · statut) ». */
+.qui-raison em {font-style:normal;color:var(--texte-2)}
+.qui-dossierClos a {color:#5a6b85;font-weight:500}
 @container(max-width:670px){.th-piliers {grid-template-columns:1fr}.th-principal {min-height:0}.th-onglets button {padding:8px 5px;gap:5px}}
 
 /* Le parcours reste accessible au-dessus du défilement de la vue. */

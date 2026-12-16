@@ -41,7 +41,8 @@ assert.match(p, /Déduit de règles explicites/);
 assert.match(p, /data-etat-genre="personnes">Personnes <small>4<\/small>/);
 assert.match(p, /data-etat-genre="structures">Structures <small>2<\/small>/);
 assert.match(p, /data-etat-source="structure">Rattachement à une structure de l’axe <small>4<\/small>/);
-assert.match(p, /data-etat-source="dossier">Projet ou opportunité de l’axe <small>4<\/small>/);
+assert.match(p, /data-etat-source="dossier">Projet ou opportunité en cours <small>4<\/small>/);
+assert.ok(!/data-etat-source="dossierClos"/.test(p), 'aucun dossier clos sur le banc : source masquée');
 // Tout est cliquable : la fiche et la raison.
 assert.match(p, /href="#\/ecosysteme\/personne\/5">Léa Essai<\/a>[\s\S]*?via l’équipe <a class="lien" href="#\/ecosysteme\/structure\/3">BETA<\/a>/);
 assert.match(p, /href="#\/ecosysteme\/personne\/2">Jules Fictif<\/a>[\s\S]*?via la structure <a class="lien" href="#\/ecosysteme\/structure\/4">GAMMA<\/a><\/span> · <span class="qui-raison qui-dossier">via le projet <a class="lien" href="#\/projets\/projet\/1">/);
@@ -53,6 +54,17 @@ assert.deepEqual(noms(page(ctx, 5, { source: 'dossier' })), ['Camille Exemple', 
 assert.deepEqual(noms(page(ctx, 5, { q: 'Essai' })), ['Léa Essai']);
 assert.match(page(ctx, 5, { source: 'brique' }), /Aucune fiche pour ce filtre/);
 assert.ok(!/data-etat-source="brique"/.test(p), 'une source sans fiche n’encombre pas les filtres');
+// Revue cycle 3 : le projet CIFRE passe en « Terminé » (copie du banc). Il compte toujours,
+// mais à part : mention dans la raison, source « clos », source « en cours » masquée (vide).
+const banc = globalThis.TABLES_FICTIVES;
+const cClos = contexte({ ...banc, projets: banc.projets.map((x) => (x.id === 1 ? { ...x, Statut: 'Terminé' } : x)) });
+const pClos = page(cClos, 5);
+assert.match(pClos, /via le projet <a class="lien" href="#\/projets\/projet\/1">Thèse CIFRE sur la détection d’anomalies<\/a> <em>\(clos · terminé\)<\/em>/);
+assert.match(pClos, /data-etat-source="dossierClos">Projet ou opportunité clos <small>4<\/small>/);
+assert.ok(!/data-etat-source="dossier"/.test(pClos), 'source « en cours » vide : masquée');
+assert.equal(H.exploration.quiTravaille(cClos, new Set([5])).personnes.length, 4, 'les dossiers clos comptent toujours');
+// Compteurs de la page Thématiques : le total, clos compris.
+assert.match(String(H.vues.sciences.rendre(cClos, [])), /href="#\/sciences\/5"[^>]*>[\s\S]*?<small class="th-compteurs">1 dossier · 4 personnes · 2 structures<\/small>/);
 // Le pilier englobe ses axes.
 assert.equal(H.exploration.quiTravaille(ctx, new Set([2, 5])).personnes.length, 4);
 
@@ -81,10 +93,15 @@ const T = {
   interactions: [{ id: 1, Objet: 'Réunion', Thematiques: [2] }],
   participants: [{ id: 1, Interaction: 1, Personne: 2 }],
 };
+// Une personne qui ne tient qu'à une opportunité abandonnée passe après les autres.
+T.opportunites.push({ id: 3, Titre: 'Opportunité abandonnée', Statut: 'Abandonnée', Thematiques: [2] });
+T.acteursOpportunites.push({ id: 3, Opportunite: 3, Personne: 3, Role: 'Contact partenaire' });
 const c2 = contexte(T);
 const q2 = H.exploration.quiTravaille(c2, new Set([2]));
-assert.deepEqual(q2.personnes.map((x) => [x.fiche.id, x.raisons.map((r) => r.texte + (r.nom ? ' ' + r.nom : ''))]).sort(),
-  [[1, ['via l’équipe EQ']], [5, ['via l’opportunité Opportunité de l’axe']], [6, ['via la brique Brique de l’axe']]]);
+assert.deepEqual(q2.personnes.map((x) => [x.fiche.id, x.raisons.map((r) => r.texte + (r.nom ? ' ' + r.nom : '') + (r.mention ? ' ' + r.mention : ''))]).sort(),
+  [[1, ['via l’équipe EQ']], [3, ['via l’opportunité Opportunité abandonnée (clos · abandonnée)']], [5, ['via l’opportunité Opportunité de l’axe']], [6, ['via la brique Brique de l’axe']]]);
+assert.equal(q2.personnes.at(-1).fiche.id, 3, 'seulement par un dossier clos : en dernier');
+assert.deepEqual(q2.personnes.at(-1).sources, ['dossierClos']);
 assert.deepEqual(q2.structures.map((x) => x.fiche.Sigle || x.fiche.Nom).sort(), ['EQ', 'Entreprise de la brique'], 'structure archivée exclue');
 assert.equal(q2.personnes.find((x) => x.fiche.id === 6).raisons[0].route.endsWith('/brique/1'), true, 'la brique est cliquable');
 const vide = String(H.vues.sciences.rendre(contexte({ thematiques: T.thematiques }), ['2'], { filtre: 'qui' }));

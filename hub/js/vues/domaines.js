@@ -370,12 +370,16 @@
   //                 propagation aux sous-structures ni aux structures mères) ;
   //  3. dossier / brique : partie prenante d'un projet, acteur d'une
   //                 opportunité, porteur ou détenteur d'une brique qui porte l'axe.
+  //                 Un dossier clos compte (l'expérience est réelle) mais à part :
+  //                 source « dossierClos », mention « (clos · terminé) », et la
+  //                 fiche qui ne tient qu'à lui passe après les autres.
   // Les participations aux échanges ne comptent pas : être dans une réunion
   // ne dit rien d'une compétence.
   const SOURCES_QUI=[
     ['theme','Thématique de la fiche'],
     ['structure','Rattachement à une structure de l’axe'],
-    ['dossier','Projet ou opportunité de l’axe'],
+    ['dossier','Projet ou opportunité en cours'],
+    ['dossierClos','Projet ou opportunité clos'],
     ['brique','Brique technologique de l’axe']
   ];
   function quiTravaille(ctx,ids){
@@ -404,7 +408,12 @@
       if(s&&r.Personne&&enCours(r))ajouter('personnes',r.Personne,{source:'structure',texte:'via '+genreS(s),nom:nomS(s),route:'ecosysteme/structure/'+s.id});
     }
     // 3. Dossiers et briques qui portent l'axe.
-    const viaDossier=(genre,d,route)=>({source:'dossier',texte:'via '+genre,nom:d.Titre||d.Acronyme||'Sans titre',route});
+    // Clos : projet terminé, clôturé, annulé ou abandonné ; opportunité concrétisée, abandonnée ou close sans projet.
+    const PROJETS_CLOS=['Terminé','Clôturé','Annulé','Abandonné'];
+    const clos=(genre,d)=>genre==='le projet'?PROJETS_CLOS.includes(d.Statut):(H.schema?.STATUTS_OPPORTUNITE_CLOS||['Concrétisée','Abandonnée','Clôturée sans projet']).includes(d.Statut);
+    const viaDossier=(genre,d,route)=>clos(genre,d)
+      ?{source:'dossierClos',texte:'via '+genre,nom:d.Titre||d.Acronyme||'Sans titre',route,mention:'(clos · '+String(d.Statut).toLowerCase()+')'}
+      :{source:'dossier',texte:'via '+genre,nom:d.Titre||d.Acronyme||'Sans titre',route};
     for(const pp of ctx.db.lignes('partiesPrenantes')){
       const p=ctx.db.parId('projets',pp.Projet);
       if(pp.Archive||!porte(p))continue;
@@ -427,10 +436,14 @@
     }
     const {visible}=H.perimetre(ctx);
     const nom=x=>x.table==='personnes'?H.relations.nomPersonne(x.fiche):x.fiche.Nom||x.fiche.Sigle||'';
-    // Les fiches qui cumulent le plus de règles d'abord, puis par nom.
+    // Les fiches qui ne tiennent qu'à des dossiers clos passent après les autres ;
+    // puis celles qui cumulent le plus de règles, puis par nom. Dans une fiche,
+    // les raisons « closes » viennent en dernier.
+    const seulementClos=x=>x.sources.every(k=>k==='dossierClos');
     const ordre=liste=>liste.filter(x=>visible(x.table,x.fiche.id))
-      .map(x=>({...x,sources:SOURCES_QUI.map(([k])=>k).filter(k=>x.raisons.some(y=>y.source===k))}))
-      .sort((a,b)=>b.sources.length-a.sources.length||H.comparerFr(nom(a),nom(b)));
+      .map(x=>({...x,raisons:[...x.raisons.filter(r=>r.source!=='dossierClos'),...x.raisons.filter(r=>r.source==='dossierClos')],
+        sources:SOURCES_QUI.map(([k])=>k).filter(k=>x.raisons.some(y=>y.source===k))}))
+      .sort((a,b)=>Number(seulementClos(a))-Number(seulementClos(b))||b.sources.length-a.sources.length||H.comparerFr(nom(a),nom(b)));
     return {personnes:ordre([...fiches.personnes.values()]),structures:ordre([...fiches.structures.values()])};
   }
   function vueQui(ctx,qui,etat){
@@ -443,7 +456,7 @@
     const lignes=parGenre.filter(x=>(!source||x.sources.includes(source))&&H.contient([nom(x),x.fiche.Sigle,...x.raisons.map(r=>r.nom)].join(' '),q));
     const compte=(n)=>html`<small>${n}</small>`;
     const bouton=(attr,valeur,actif,libelle,n)=>html`<button type="button" aria-pressed="${String(actif)}" data-etat-${attr}="${valeur}">${libelle} ${compte(n)}</button>`;
-    const raison=r=>r.route?html`<span class="qui-raison qui-${r.source}">${r.texte} ${lien(r.route,r.nom)}</span>`:html`<span class="qui-raison qui-${r.source}">${r.texte}</span>`;
+    const raison=r=>r.route?html`<span class="qui-raison qui-${r.source}">${r.texte} ${lien(r.route,r.nom)}${r.mention?html` <em>${r.mention}</em>`:''}</span>`:html`<span class="qui-raison qui-${r.source}">${r.texte}</span>`;
     const ligne=x=>{
       const route=(x.table==='personnes'?'ecosysteme/personne/':'ecosysteme/structure/')+x.fiche.id;
       const visibles=x.raisons.slice(0,3),reste=x.raisons.length-visibles.length;
