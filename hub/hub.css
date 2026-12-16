@@ -794,7 +794,7 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .nav-groupe {margin:0;padding:0 0 7px;flex:none}
 .nav-groupe+.nav-groupe {border-top:1px solid #e8edf5}
 /* Pilotage, Mon espace et Wiki restent visibles quand un domaine est déplié. */
-.nav-pied {position:sticky;bottom:0;z-index:1;background:white;box-shadow:0 18px 0 white}
+.nav-pied {position:sticky;bottom:0;z-index:1;background:white;box-shadow:0 -10px 12px -12px #0f284140,0 18px 0 white}
 .nav-groupe .ex-rubrique {margin:13px 10px 6px;letter-spacing:.14em;font-size:10px;color:#65758d}
 #hub-nav .nav-entree {display:flex;align-items:center;gap:10px;padding:6px 9px;margin:1px 0;min-height:39px;border-radius:9px;font-weight:530;font-size:13px;box-shadow:none}
 .nav-entree i {display:grid;place-items:center;flex:none;width:26px;height:26px;background:var(--clair);color:var(--accent);border-radius:8px}
