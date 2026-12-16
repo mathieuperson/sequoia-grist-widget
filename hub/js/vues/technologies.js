@@ -48,8 +48,9 @@
   function auteurs(ctx,t){
     const {porteurs,structures}=acteurs(ctx,t);
     const noms=l=>l.map((a,i)=>html`${i?', ':''}${a.id?lien('ecosysteme/'+a.type+'/'+a.id,a.nom):html`<span class="non-relie">${a.nom}</span>`}`);
-    return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)} ${noms(porteurs)}</div>`:''}
-      ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)} ${noms(structures)}</div>`:''}`;
+    // Un seul élément par ligne : .porteurs est en flex, sinon chaque virgule deviendrait un élément espacé.
+    return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)}<span>${noms(porteurs)}</span></div>`:''}
+      ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)}<span>${noms(structures)}</span></div>`:''}`;
   }
   // Lien vers la publication (notice HAL, article, dépôt de données). Les liens « Article HAL »
   // et « CV HAL » ne pointent pas sur la notice de la ressource elle-même : on le signale.
@@ -63,6 +64,16 @@
     return html`<p class="lien-source"><a href="${url}" target="_blank" rel="noopener noreferrer">${H.ui.icone('lien',14)}
       <strong>${type}</strong> <span>${url.replace(/^https:\/\/(www\.)?/,'')}</span> ↗</a>
       ${indirect?html`<small>Lien indirect : pas la notice de la ressource</small>`:''}</p>`;
+  }
+  // Type de brique : pastille colorée avec icône, repérable d'un coup d'œil (cartes, fiche, filtres).
+  const TYPES={'logiciel':['code','Logiciel','Logiciels'],'jeu de donnees':['donnees','Jeu de données','Jeux de données'],
+    'brevet':['brevet','Brevet','Brevets'],'modele ia':['etincelle','Modèle IA','Modèles IA'],
+    'demonstrateur':['cible','Démonstrateur','Démonstrateurs']};
+  const infoType=v=>TYPES[H.normaliser(v||'')]||['livre',v||'Type à préciser',v||'Type à préciser'];
+  const classeType=v=>'type-'+(H.normaliser(v||'autre').replace(/[^a-z0-9]+/g,'-'));
+  function pastilleType(v,grand){
+    const [ico,libelle]=infoType(v);
+    return html`<span class="type-brique ${classeType(v)}${grand?' grand':''}">${H.ui.icone(ico,grand?16:13)}${libelle}</span>`;
   }
   function balises(ctx,t){
     const ids=new Set(themes(ctx,t).map(v=>v.id));
@@ -82,13 +93,16 @@
     return section('Catalogue',html`
       <div class="th-outils">
         <input type="search" class="recherche-locale" data-etat-brique aria-label="Rechercher une brique" placeholder="Nom, équipe, porteur…" value="${e.brique||''}">
-        <select data-etat-genre aria-label="Type de brique">${options(types,e.genre,'Tous les types')}</select>
         <select data-etat-axe aria-label="Pilier ou axe">${options([...codes,'À préciser'],e.axe,'Tous les piliers et axes')}</select>
       </div>
+      ${types.length>1?html`<div class="filtres-type" role="group" aria-label="Type de brique">
+        <button type="button" data-etat-genre="" aria-pressed="${String(!e.genre)}">Tous <span class="compte">${ts.length}</span></button>
+        ${types.map(v=>html`<button type="button" class="${classeType(v)}" data-etat-genre="${v}" aria-pressed="${String(e.genre===v)}">${H.ui.icone(infoType(v)[0],14)}${infoType(v)[2]} <span class="compte">${ts.filter(t=>t.Type===v).length}</span></button>`)}
+      </div>`:''}
       ${ts.length?html`<p class="meta">${rows.length} sur ${ts.length} · ${rows.filter(t=>!avecAxe(t)).length} sans axe précisé · ${rows.filter(t=>t.Validation_scientifique!=='Validé').length} rattachements à vérifier</p>`:''}
       ${rows.length?html`<div class="liste-chaires">${rows.map(t=>html`<article class="carte-chaire">
-        <header>${lien(chemin(ctx)+t.id,t.Nom,'nom-chaire')}${badgeStatut(t.Statut_valorisation)}</header>
-        <span class="meta">${t.Type}</span>
+        <header>${pastilleType(t.Type)}${badgeStatut(t.Statut_valorisation)}</header>
+        ${lien(chemin(ctx)+t.id,t.Nom,'nom-chaire')}
         ${auteurs(ctx,t)}
         ${t.Description?html`<p class="sujet-chaire">${t.Description}</p>`:''}
         <footer>${balises(ctx,t)}${avecAxe(t)?'':html`<span class="meta">Axe à préciser</span>`}${lienSource(t,true)}</footer>
@@ -107,8 +121,8 @@
     const {porteurs,structures}=acteurs(ctx,t);
     const aRattacher=[...porteurs,...structures].filter(a=>!a.id||a.note).length;
     return html`<nav class="ariane" aria-label="Fil d’Ariane">${retour} ${t.ID_externe?html` › ${t.ID_externe}`:''}</nav>
-      <header class="fiche-tete"><div class="fiche-titre"><h2>${t.Nom}</h2>
-        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}</p>
+      <header class="fiche-tete"><div class="fiche-titre">${pastilleType(t.Type,true)}<h2>${t.Nom}</h2>
+        <p>${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}${t.Famille_brevet&&t.Famille_brevet!==t.Nom?H.ui.badge('Famille · '+t.Famille_brevet,'discret'):''}</p>
         ${lienSource(t)}</div>
         <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}</div></header>
       ${H.vues.outilsEcosysteme.apercu(ctx,{themes:t.Thematiques,groupes:[

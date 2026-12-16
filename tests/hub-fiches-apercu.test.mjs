@@ -24,8 +24,8 @@ const tables = {
   missions: [{id:10,Nom:'Chaires',Parent:11,Niveau:2},{id:11,Nom:'Recherche académique',Niveau:1,Domaine:1},{id:20,Code:'SM-07',Nom:'Valorisation et transfert',Niveau:1}],
   personnes: [{id:1,Prenom:'Anne',Nom:'Titulaire'},{id:2,Prenom:'Paul',Nom:'Industriel'},{id:3,Prenom:'Léa',Nom:'Encadrante'}],
   structures: [{id:1,Nom:'Entreprise X'},{id:2,Nom:'Équipe Y'}],
-  technologies: [{id:1,Nom:'Brique Z',Porteurs:[3],Structures_detentrices:[2],Thematiques:[4],URL_source:'https://hal.science/hal-00000001',Type_lien:'Notice HAL'},
-    {id:2,Nom:'Brique citée',Porteurs_source:'P. Industriel',URL_source:'https://hal.science/hal-00000002',Type_lien:'Article HAL'},{id:3,Nom:'Sans lien',URL_source:'javascript:alert(1)'}],
+  technologies: [{id:1,Nom:'Brique Z',Type:'Brevet',Porteurs:[3],Structures_detentrices:[2],Thematiques:[4],URL_source:'https://hal.science/hal-00000001',Type_lien:'Notice HAL'},
+    {id:2,Nom:'Brique citée',Type:'Logiciel',Porteurs_source:'P. Industriel',URL_source:'https://hal.science/hal-00000002',Type_lien:'Article HAL'},{id:3,Nom:'Sans lien',URL_source:'javascript:alert(1)'}],
   projets: [
     {id:1,Titre:'Chaire IA',Type:'Chaire',Thematiques:[1,4],Statut:'En cours',URL:'https://exemple.fr/chaire'},
     {id:2,Titre:'Thèse CIFRE',Type:'CIFRE',Thematiques:[3],Statut:'En cours'},
@@ -90,5 +90,12 @@ const sansLien = String(H.technologies.fiche(ctx,3));
 assert.match(sansLien,/Lien de publication à renseigner/);
 assert.doesNotMatch(sansLien,/javascript:/);
 assert.match(String(H.technologies.liste(ctx,{})),/href="https:\/\/hal\.science\/hal-00000002"[^>]*>HAL ↗/);
+
+// Type de brique visible : pastille sur la fiche et les cartes, filtres en boutons avec compte.
+assert.match(String(H.technologies.fiche(ctx,1)),/type-brique type-brevet grand/);
+const cat = String(H.technologies.liste(ctx,{}));
+assert.match(cat,/data-etat-genre="Brevet" aria-pressed="false">.*Brevets <span class="compte">1/s);
+assert.match(cat,/type-brique type-logiciel/);
+assert.doesNotMatch(String(H.technologies.liste(ctx,{genre:'Brevet'})),/Brique citée/);
 
 console.log('fiches-apercu : OK');

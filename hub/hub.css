@@ -1125,3 +1125,17 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .lien-source a:hover span {text-decoration-thickness:2px}
 .lien-source small {display:block;margin-top:2px;color:#8a5a00}
 .lien-source.vide-source {color:#8a96aa;font-style:italic}
+
+/* Briques : type (logiciel, brevet, données…) en pastille colorée, repérable d'un coup d'œil. */
+.type-brique {display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 7px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.01em;background:var(--tb-fond,#eef1f6);color:var(--tb-texte,#45556e);border:1px solid var(--tb-bord,#dde3ec)}
+.type-brique.grand {font-size:13px;padding:4px 11px 4px 9px;margin-bottom:6px}
+.type-logiciel {--tb-fond:#e6efff;--tb-texte:#1d4fb8;--tb-bord:#c5d8ff}
+.type-brevet {--tb-fond:#fff1dc;--tb-texte:#8a4b00;--tb-bord:#f6d6a4}
+.type-jeu-de-donnees {--tb-fond:#dff5ef;--tb-texte:#0b6650;--tb-bord:#b5e6d8}
+.type-modele-ia {--tb-fond:#efe7ff;--tb-texte:#5b2fa5;--tb-bord:#d9c8fb}
+.type-demonstrateur {--tb-fond:#fde8ef;--tb-texte:#9b1f4b;--tb-bord:#f5c3d4}
+.carte-chaire .type-brique+.badge {margin-left:auto}
+.filtres-type {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.filtres-type button {display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tb-bord,var(--trait));background:white;color:var(--tb-texte,var(--texte));border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+.filtres-type button[aria-pressed=true] {background:var(--tb-fond,var(--clair));box-shadow:inset 0 0 0 1px var(--tb-texte,var(--accent))}
+.filtres-type button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
