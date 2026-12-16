@@ -39,7 +39,7 @@
         description: 'Tâches ouvertes dont l’échéance est dépassée, les plus anciennes d’abord.', vide: 'Aucune tâche en retard.' },
       aujourdhui: { titre: 'Tâches du jour', court: "aujourd'hui", type: 'taches', items: g.aujourdhui,
         description: 'Tâches ouvertes à échéance aujourd’hui.', vide: 'Rien à échéance aujourd’hui.' },
-      semaine: { titre: 'Tâches des 7 prochains jours', court: '7 prochains jours', type: 'taches', items: g.semaine,
+      semaine: { titre: 'Tâches des 7 prochains jours', court: '7 prochains jours', retour: 'Tâches à 7 jours', type: 'taches', items: g.semaine,
         description: 'Tâches ouvertes à échéance de demain à J+7.', vide: 'Rien d’ici 7 jours.' },
       critiques: { titre: 'Dossiers qui coincent', court: 'dossiers qui coincent', type: 'dossiers', items: urgences.filter((u) => u.e.gravite === 'critique'),
         description: 'Opportunités et projets actifs bloqués (tâche « En attente ») ou dont l’échéance est dépassée, les plus urgents d’abord.', vide: 'Aucun dossier bloqué ni en retard.' },
@@ -95,7 +95,7 @@
   // avec le nombre (le même que la tuile), critère en clair, puis la liste.
   function pageListe(ctx, { etapes, cle, liste, complement }) {
     return html`${Hub.ui.ariane(etapes, liste.titre)}
-      <header class="liste-tete" data-titre-vue="${liste.titre}"><h2>${liste.titre} <span class="compte">${liste.items.length}</span></h2>
+      <header class="liste-tete" data-titre-vue="${liste.titre}"${liste.retour ? html` data-titre-court="${liste.retour}"` : ''}><h2>${liste.titre} <span class="compte">${liste.items.length}</span></h2>
         ${liste.description ? html`<p class="sous-titre">${liste.description}</p>` : ''}${complement || ''}</header>
       <section class="bloc liste-page"><div class="bloc-corps">${rendreItems(ctx, liste, cle)}</div></section>`;
   }

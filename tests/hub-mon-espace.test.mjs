@@ -34,7 +34,7 @@ for (const t of ts) {
   const page = String(H.vues.monespace.rendre(ctx, t.route.split('/').slice(1)));
   assert.equal(lignes(page), t.n, t.label + ' : la liste a autant de lignes que la tuile');
   assert.match(page, /<nav class="ariane"[^>]*><ol><li><a class="lien" href="#\/monespace">Mon espace<\/a><\/li>/, t.label + ' : retour à Mon espace');
-  assert.match(page, /<header class="liste-tete" data-titre-vue="[^"]+"><h2>[^<]+ <span class="compte">\d+<\/span><\/h2>/, t.label + ' : titre explicite et nombre');
+  assert.match(page, /<header class="liste-tete" data-titre-vue="[^"]+"(?: data-titre-court="[^"]+")?><h2>[^<]+ <span class="compte">\d+<\/span><\/h2>/, t.label + ' : titre explicite et nombre');
 }
 const n = Object.fromEntries(ts.map((t) => [t.route.split('/').pop(), t.n]));
 assert.deepEqual(n, { retard: 1, aujourdhui: 0, semaine: 2, critiques: 1, surveiller: 5, statuts: 0, relances: 1 });
