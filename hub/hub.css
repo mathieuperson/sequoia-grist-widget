@@ -1145,3 +1145,39 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .crm-identite .badge.labellise {font-size:10.5px;padding:0 6px;vertical-align:1px}
 .ap-acteur .ap-nom {display:inline;white-space:normal}
 .ap-label {display:inline-flex;margin-left:5px;color:#6b3fb8;vertical-align:-1px}
+
+/* Formulaires d'édition simplifiés : champs utiles en rangées, listes de liens éditables. */
+.modale.modale-large {width:min(760px,100%)}
+.f-fiche {display:flex;flex-direction:column;gap:12px}
+.f-rangee {display:grid;gap:10px}
+.f-rangee.f-2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+.f-rangee.f-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){.f-rangee.f-2,.f-rangee.f-3 {grid-template-columns:1fr}}
+.modale-corps .f-champ {display:flex;flex-direction:column;gap:4px;min-width:0}
+.f-label {font-size:12px;font-weight:600;color:var(--texte-2)}
+.modale-corps .f-champ input,.modale-corps .f-champ select,.modale-corps .f-champ textarea,.f-ligne input,.f-ligne select {width:100%;min-width:0;font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--bord);border-radius:7px;background:white;color:var(--texte)}
+.modale-corps .f-champ textarea {resize:vertical}
+.modale-corps .f-bascule {flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--texte)}
+.f-puces {display:flex;flex-wrap:wrap;gap:6px}
+.modale-corps .f-puces label {display:inline-flex;flex-direction:row;gap:0;font-weight:500}
+.f-puces input {position:absolute;opacity:0;pointer-events:none}
+.f-puces span {padding:5px 11px;border:1px solid var(--bord);border-radius:999px;font-size:12.5px;color:var(--texte);cursor:pointer;background:white}
+.f-puces input:checked+span {background:var(--vert-clair);border-color:var(--accent,#1f6b3f);color:var(--vert-fonce);font-weight:650}
+.f-puces input:focus-visible+span {outline:2px solid var(--accent,#1f6b3f);outline-offset:2px}
+.f-liste {border-top:1px solid var(--bord);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.f-liste h3 {display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:700;color:var(--texte)}
+.f-aide {margin:-4px 0 0;font-size:12px;color:var(--texte-2)}
+.f-lignes {display:flex;flex-direction:column;gap:6px}
+.f-ligne {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 30px;gap:6px;align-items:center}
+.f-ligne:not(:has(> :nth-child(3))) {grid-template-columns:minmax(0,1fr) 30px}
+.f-ligne.retiree {opacity:.55}
+.f-ligne.retiree input,.f-ligne.retiree select {text-decoration:line-through}
+.f-retirer {width:30px;height:30px;font-size:17px;line-height:1;color:var(--texte-2)}
+.f-retirer:hover {color:var(--danger,#b3261e);background:#fdecea}
+.f-ajouter {align-self:flex-start}
+.choix-unique {position:relative;min-width:0}
+.choix-unique .choix-saisie {width:100%}
+.f-replie {border-top:1px solid var(--bord);padding-top:10px}
+.f-replie summary {cursor:pointer;font-size:13px;font-weight:650;color:var(--texte-2);display:flex;align-items:center;gap:6px}
+.f-replie[open] summary {margin-bottom:10px}
+.f-motif {margin-top:4px}
