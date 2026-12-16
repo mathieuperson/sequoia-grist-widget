@@ -362,9 +362,10 @@
       rendre();
     });
     conteneur.addEventListener('click', (e) => {
-      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode]');
+      // button[data-etat-genre] : filtres par type présentés en boutons (catalogue des briques).
+      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode],button[data-etat-genre]');
       if (bouton && el.contenu.contains(bouton)) {
-        const attr = bouton.hasAttribute('data-etat-filtre') ? 'filtre' : 'periode';
+        const attr = bouton.hasAttribute('data-etat-filtre') ? 'filtre' : bouton.hasAttribute('data-etat-periode') ? 'periode' : 'genre';
         if (bouton.matches('.rx-noeud,.th-onglets button')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();
