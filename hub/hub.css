@@ -1237,3 +1237,22 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .lien-bouton {border:0;background:none;padding:0;font:inherit;color:var(--vert);font-weight:500;text-align:left;cursor:pointer}
 .lien-bouton:hover {text-decoration:underline}
 @media (min-width:560px){.rdv-dernier {grid-column:span 2}}
+/* Indicateurs COPIL */
+.ind-barre {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.ind-barre .segment {min-height:28px}
+.ind-groupe {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--texte)}
+.ind-groupe small {font-weight:400;color:var(--texte-2)}
+.ind-piliers-scroll {overflow-x:auto}
+.ind-piliers th[scope=row] {font-weight:500;color:var(--texte);background:none;border-bottom:1px solid var(--sep);font-size:13px}
+.ind-piliers tbody tr,.ind-piliers tfoot tr {cursor:default}
+.ind-piliers tfoot th,.ind-piliers tfoot td {font-weight:700;border-bottom:0;background:var(--surface-2)}
+.ind-piliers td.num a {display:inline-block;min-width:24px;font-weight:700}
+.ind-piliers .chip {margin-right:4px}
+.ind-piliers .pilier-P1 {background:#ede5ff;color:#5b21a1}
+.ind-piliers .pilier-P2 {background:#dcecff;color:#114d99}
+.ind-piliers .pilier-P3 {background:#d9f5e7;color:#096043}
+.ind-sans {font-style:italic;color:var(--texte-2)}
+.copie-repli {margin:0 0 14px}
+.copie-repli textarea {width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--bord-champ,#7f8ca0);border-radius:7px;padding:8px}
+.mois-h {display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:2.3em}
+.annee-h {font-size:10px;font-weight:600;color:var(--texte)}

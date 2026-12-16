@@ -143,6 +143,7 @@
       if (espace === 'projets' && vue === 'opportunite') return ['projets', 'Opportunités'];
       if (espace === 'projets' && vue === 'projet') return ['projets/portefeuille', 'Projets'];
       if (espace === 'interactions' && vue) return ['interactions', 'Interactions'];
+      if (espace === 'pilotage' && vue) return ['pilotage', 'Indicateurs'];
       return ['activites', 'Pilotage'];
     }
     if (!vue) return null;
@@ -391,6 +392,8 @@
     function focusActuel() {
       const a = document.activeElement;
       const attr = [...a.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
+      // Bouton bascule (aria-pressed) : on retrouve le même choix, pas le premier du groupe.
+      if (attr && a.hasAttribute('aria-pressed')) return { selecteur: `[${attr}="${CSS.escape(a.getAttribute(attr))}"]` };
       if (attr) return { selecteur: `[${attr}]`, debut: a.selectionStart, fin: a.selectionEnd };
       const selecteur = Hub.ui.signature(a);
       return selecteur ? { selecteur } : null;

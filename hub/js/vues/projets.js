@@ -201,7 +201,7 @@
       </div>`;
   }
 
-  Hub.vues.outilsDossiers = { actionsSuivi };
+  Hub.vues.outilsDossiers = { actionsSuivi, natureDossier };
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     apres(contenu) {

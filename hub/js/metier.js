@@ -202,6 +202,76 @@
     };
   }
 
+  // ---- Périodes des indicateurs COPIL ----
+  // Bornes en jours calendaires de Paris : le COPIL raisonne en année civile
+  // ou en trimestre, pas en fenêtres glissantes. fin = maintenant (on ne
+  // compte jamais un échange planifié comme réalisé). debut null = sans limite.
+  const PERIODES = [
+    { cle: '30j', label: '30 jours' },
+    { cle: 'trimestre', label: 'Trimestre' },
+    { cle: 'annee', label: 'Année civile' },
+    { cle: 'tout', label: 'Depuis le début' },
+  ];
+  function periode(cle, now) {
+    const t = typeof now === 'number' ? now : Hub.maintenant();
+    const [a, m] = Hub.jourCle(t).split('-').map(Number);
+    const minuit = (iso) => Hub.minuitParis(Date.parse(iso + 'T00:00:00Z') / 1000);
+    if (cle === 'trimestre') {
+      const q = Math.floor((m - 1) / 3);
+      return { cle, label: `T${q + 1} ${a}`, debut: minuit(`${a}-${String(q * 3 + 1).padStart(2, '0')}-01`), fin: t };
+    }
+    if (cle === 'annee') return { cle, label: `Année ${a}`, debut: minuit(`${a}-01-01`), fin: t };
+    if (cle === 'tout') return { cle, label: 'Depuis le début', debut: null, fin: t };
+    return { cle: '30j', label: '30 derniers jours', debut: t - 30 * Hub.J, fin: t };
+  }
+  const dansPeriode = (date, p) => typeof date === 'number' && date <= p.fin && (p.debut === null || date >= p.debut);
+  // Série pour l'histogramme : un point par mois de la période (par année au-delà
+  // de 24 mois), en ne comptant que les dates de la période : la somme des
+  // barres est égale au total affiché dans la tuile.
+  function seriePeriode(dates, p) {
+    const valides = dates.filter((d) => dansPeriode(d, p));
+    const mois = (d) => Hub.jourCle(d).slice(0, 7);
+    const debut = p.debut !== null ? mois(p.debut) : valides.length ? valides.map(mois).sort()[0] : mois(p.fin);
+    const [a0, m0] = debut.split('-').map(Number), [a1, m1] = mois(p.fin).split('-').map(Number);
+    const n = (a1 - a0) * 12 + (m1 - m0) + 1;
+    const parAn = n > 24;
+    const cles = parAn ? Array.from({ length: a1 - a0 + 1 }, (_, i) => String(a0 + i))
+      : Array.from({ length: n }, (_, i) => { const k = a0 * 12 + m0 - 1 + i; return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`; });
+    const serie = cles.map((cle) => ({ cle, valeur: 0 }));
+    const index = new Map(cles.map((c, i) => [c, i]));
+    valides.forEach((d) => { const i = index.get(parAn ? mois(d).slice(0, 4) : mois(d)); if (i !== undefined) serie[i].valeur++; });
+    return { pas: parAn ? 'annee' : 'mois', serie };
+  }
+
+  // ---- Piliers P1, P2, P3 ----
+  // Pilier d'une liste de thématiques : le code « P2 » ou « P2.1 », sinon on
+  // remonte les parents (thématique fine rangée sous un axe).
+  const CODES_PILIERS = ['P1', 'P2', 'P3'];
+  function piliers(ids, parId) {
+    const res = new Set();
+    (ids || []).forEach((id) => {
+      let t = parId(id);
+      for (let i = 0; t && i < 6; i++) {
+        const m = /^(P[1-3])(\.|$)/.exec(t.Code || '');
+        if (m) { res.add(m[1]); break; }
+        t = t.Parent ? parId(t.Parent) : null;
+      }
+    });
+    return CODES_PILIERS.filter((c) => res.has(c));
+  }
+  // Répartition d'objets par pilier. Un objet sur deux piliers compte dans
+  // chacun (multi le dit) ; « sans » rassemble les objets sans pilier.
+  function repartitionPiliers(objets, piliersDe) {
+    const r = { P1: [], P2: [], P3: [], sans: [], total: objets.length, multi: 0 };
+    objets.forEach((o) => {
+      const ps = piliersDe(o);
+      if (!ps.length) r.sans.push(o);
+      if (ps.length > 1) r.multi++;
+      ps.forEach((c) => r[c].push(o));
+    });
+    return r;
+  }
+
   // ---- Validation des saisies (avant écriture) ----
   function validerTache(champs) {
     const err = [];
@@ -221,5 +291,6 @@
     SEUILS, HORIZONS, ETATS, horizonTache, grouperTaches, trierTaches, basculerTache, tacheOuverte, rangPriorite,
     etats, etatsOpportunite, etatsProjet, opportuniteActive, projetActif,
     colonnesEntonnoir, relances, indicateurs, montantEstime, totalMontants, serieMensuelle, compter, validerTache, validerInteraction,
+    PERIODES, periode, dansPeriode, seriePeriode, CODES_PILIERS, piliers, repartitionPiliers,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
