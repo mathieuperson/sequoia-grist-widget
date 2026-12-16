@@ -51,6 +51,19 @@
     return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)} ${noms(porteurs)}</div>`:''}
       ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)} ${noms(structures)}</div>`:''}`;
   }
+  // Lien vers la publication (notice HAL, article, dépôt de données). Les liens « Article HAL »
+  // et « CV HAL » ne pointent pas sur la notice de la ressource elle-même : on le signale.
+  const INDIRECTS=['article hal','cv hal'];
+  function lienSource(t,compact){
+    const url=/^https:\/\//i.test(t.URL_source||'')?t.URL_source:'';
+    if(!url) return compact?'':html`<p class="lien-source vide-source">${H.ui.icone('lien',14)} Lien de publication à renseigner</p>`;
+    const type=t.Type_lien||'Publication';
+    const indirect=INDIRECTS.includes(H.normaliser(type));
+    if(compact) return html`<a class="site-chaire" href="${url}" target="_blank" rel="noopener noreferrer">${/hal/i.test(type)?'HAL':type} ↗</a>`;
+    return html`<p class="lien-source"><a href="${url}" target="_blank" rel="noopener noreferrer">${H.ui.icone('lien',14)}
+      <strong>${type}</strong> <span>${url.replace(/^https:\/\/(www\.)?/,'')}</span> ↗</a>
+      ${indirect?html`<small>Lien indirect : pas la notice de la ressource</small>`:''}</p>`;
+  }
   function balises(ctx,t){
     const ids=new Set(themes(ctx,t).map(v=>v.id));
     for(const v of themes(ctx,t)){
@@ -78,7 +91,7 @@
         <span class="meta">${t.Type}</span>
         ${auteurs(ctx,t)}
         ${t.Description?html`<p class="sujet-chaire">${t.Description}</p>`:''}
-        <footer>${balises(ctx,t)}${avecAxe(t)?'':html`<span class="meta">Axe à préciser</span>`}</footer>
+        <footer>${balises(ctx,t)}${avecAxe(t)?'':html`<span class="meta">Axe à préciser</span>`}${lienSource(t,true)}</footer>
       </article>`)}</div>`:vide(ts.length?'Aucune brique pour cette sélection.':'Aucune brique recensée.')}`,
       {nombre:ts.length,actions});
   }
@@ -91,14 +104,13 @@
       return items.length?section(titre,html`<ul class="liste-simple">${items.map(r=>html`<li>${lien(url+r.id,r.Titre)} ${badgeStatut(r.Statut)}</li>`)}</ul>`,{nombre:items.length}):'';
     };
     const score=t.Alignement_indicatif_sur_3;
-    const source=/^https:\/\//i.test(t.URL_source)?t.URL_source:'';
     const {porteurs,structures}=acteurs(ctx,t);
     const aRattacher=[...porteurs,...structures].filter(a=>!a.id||a.note).length;
     return html`<nav class="ariane" aria-label="Fil d’Ariane">${retour} ${t.ID_externe?html` › ${t.ID_externe}`:''}</nav>
       <header class="fiche-tete"><div class="fiche-titre"><h2>${t.Nom}</h2>
-        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}</p></div>
-        <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}
-          ${source?html`<a class="btn" href="${source}" target="_blank" rel="noopener noreferrer">${t.Type_lien||'Source'} ↗</a>`:''}</div></header>
+        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}</p>
+        ${lienSource(t)}</div>
+        <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}</div></header>
       ${H.vues.outilsEcosysteme.apercu(ctx,{themes:t.Thematiques,groupes:[
         {titre:'Porteurs',acteurs:porteurs,vide:'Porteur à renseigner'},
         {titre:'Structures détentrices',acteurs:structures,vide:'Structure à renseigner'}]})}
