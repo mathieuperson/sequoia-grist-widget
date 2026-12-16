@@ -93,6 +93,12 @@ assert.deepEqual(familles, [
   ['Partenaires', ['relances']],
 ], 'trois familles, dans l’ordre, chacune avec ses tuiles');
 
+// ---- 4. Cartes de mission : la description ne répète pas les sous-missions ----
+const innovation = String(H.vues.innovation.rendre(ctx, [], {}));
+assert.ok(!innovation.includes('<small>Stages · CIFRE · Projets collaboratifs'), 'description masquée quand les sous-missions sont listées');
+assert.match(innovation, /title="Stages · CIFRE · Projets collaboratifs"/, 'mais toujours lisible au survol');
+assert.match(innovation, /aria-label="Sous-missions de Recherche partenariale"><li><a class="lien" href="#\/innovation\/mission\/11">CIFRE<\/a>/);
+
 // ---- 5. Bandeau RDV : cases vides regroupées sur une ligne ----
 const T4 = { ...globalThis.TABLES_FICTIVES };
 const rdvContact = String(H.vues.ecosysteme.rendre(contexte(T4), ['personne', '3'], {}));

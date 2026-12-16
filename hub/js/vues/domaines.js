@@ -157,8 +157,12 @@
   // en contenir d'autres.
   const cartesMissions = (cle, racines, sous) => html`<div class="wiki-tuiles">${racines.map((m) => {
     const enfants = m.origine ? [] : sous.filter((s) => s.Parent === m.id && s.id !== m.id);
-    const detail = m.origine ? 'En commun avec Formation' : m.Description || '';
-    return html`<div class="wiki-tuile tuile-mission">${lien(cle + '/mission/' + m.id, html`<span class="wiki-tuile-icone">${icone(m.origine ? 'lien' : 'cible', 21)}</span><span class="wiki-tuile-texte"><strong>${m.Nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'tuile-mission-lien')}
+    // La description répète souvent les sous-missions listées juste dessous :
+    // elle n'est affichée (sur 2 lignes au plus) que sans sous-mission, et
+    // reste lisible au survol.
+    const detail = m.origine ? 'En commun avec Formation' : enfants.length ? '' : m.Description || '';
+    const survol = !m.origine && enfants.length && m.Description ? html` title="${m.Description}"` : '';
+    return html`<div class="wiki-tuile tuile-mission"><a class="tuile-mission-lien" href="#/${cle}/mission/${m.id}"${survol}><span class="wiki-tuile-icone">${icone(m.origine ? 'lien' : 'cible', 21)}</span><span class="wiki-tuile-texte"><strong>${m.Nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span></a>
       ${enfants.length ? html`<ul class="tuile-sous" aria-label="Sous-missions de ${m.Nom}">${enfants.map((e) => html`<li>${lien(cle + '/mission/' + e.id, e.Nom)}</li>`)}</ul>` : ''}</div>`;
   })}</div>`;
   function presentationCluster() {

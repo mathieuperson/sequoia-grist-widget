@@ -1320,3 +1320,5 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 @container (max-width:700px) {.rdv-grille :is(.rdv-dernier,.rdv-avenir) {grid-column:1/-1}}
 .rdv-vides {margin:8px 2px 0;font-size:12px;line-height:1.5;color:var(--texte-2)}
 .rdv-vides strong {font-weight:600;color:#5a6b85}
+/* Cycle 3 · Cartes de mission : description sur 2 lignes au plus (et seulement sans sous-mission). */
+.tuile-mission .wiki-tuile-texte small {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--texte-2)}
