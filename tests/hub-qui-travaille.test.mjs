@@ -52,6 +52,7 @@ assert.deepEqual(noms(page(ctx, 5, { genre: 'personnes', source: 'structure' }))
 assert.deepEqual(noms(page(ctx, 5, { source: 'dossier' })), ['Camille Exemple', 'Jules Fictif', 'Équipe Beta', 'Société Gamma Systèmes']);
 assert.deepEqual(noms(page(ctx, 5, { q: 'Essai' })), ['Léa Essai']);
 assert.match(page(ctx, 5, { source: 'brique' }), /Aucune fiche pour ce filtre/);
+assert.ok(!/data-etat-source="brique"/.test(p), 'une source sans fiche n’encombre pas les filtres');
 // Le pilier englobe ses axes.
 assert.equal(H.exploration.quiTravaille(ctx, new Set([2, 5])).personnes.length, 4);
 

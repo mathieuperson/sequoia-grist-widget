@@ -454,7 +454,8 @@
       </div>
       <div class="th-filtres qui-sources" role="group" aria-label="Source de la déduction">
         ${bouton('source','',!source,'Toutes les sources',parGenre.length)}
-        ${SOURCES_QUI.map(([k,l])=>bouton('source',k,source===k,l,parGenre.filter(x=>x.sources.includes(k)).length))}
+        ${SOURCES_QUI.map(([k,l])=>[k,l,parGenre.filter(x=>x.sources.includes(k)).length]).filter(([k,,n])=>n||source===k)
+          .map(([k,l,n])=>bouton('source',k,source===k,l,n))}
       </div>
       ${lignes.length?html`<ul class="qui-liste" data-liste="qui">${lignes.map(ligne)}</ul>`:vide(q||source||genre?'Aucune fiche pour ce filtre.':'Personne n’est encore relié à cet axe par une règle explicite.')}
     </div>`;

@@ -977,6 +977,7 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .th :is(.th-principal,.th-axe) small.th-compteurs {display:block;margin:4px 0 0;font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--texte-2)}
 .qui-regles {max-width:75ch}
 .th .qui-sources {margin-top:-4px}
+.th-filtres button small {font-size:11.5px;font-weight:650;color:inherit;opacity:.8}
 .qui-liste {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
 .qui-ligne {display:flex;gap:9px;align-items:flex-start;padding:10px 12px;background:white;border:1px solid var(--trait);border-radius:11px;font-size:13px;min-width:0}
 .qui-ligne>svg {color:var(--teinte);margin-top:2px}
