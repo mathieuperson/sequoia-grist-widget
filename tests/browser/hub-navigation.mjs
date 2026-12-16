@@ -24,35 +24,38 @@ for (const nom of ['Pilotage', 'Mon espace', 'Wiki']) {
 }
 assert.equal(await p.locator('#hub-nav .nav-branche .nav-branche').count(), 0, 'aucun troisième niveau');
 
-// ---- « Retour » : l'historique devient secondaire, jamais « Bonsoir » ----
+// ---- « ← Retour · <page précédente> » en texte visible, jamais « Bonsoir » ----
 let pc = await parcours();
-assert.deepEqual(pc.map((x) => x.classe), ['parcours-histo'], 'espace : pas de parent, seulement l’historique');
-assert.equal(pc[0].label, 'Page précédente : Mon espace');
-assert.equal(pc[0].texte, '', 'bouton-icône');
+assert.deepEqual(pc.map((x) => [x.classe, x.texte]), [['parcours-retour', 'Retour · Mon espace']], 'retour visible, sans parent ni →');
 
 await aller('ecosysteme/structures');
 await aller('ecosysteme/structure/4');
 pc = await parcours();
-const parent = pc.find((x) => x.classe === 'parcours-parent');
-assert.equal(parent.texte, 'Structures', 'libellé = destination');
-assert.equal(parent.href, '#/ecosysteme/structures');
-assert.match(pc[0].label, /^Page précédente : Structures$/, 'titre d’historique sans compteur');
+assert.deepEqual(pc.map((x) => [x.classe, x.texte]), [['parcours-retour', 'Retour · Structures']], 'titre d’historique sans compteur ; pas de lien parent quand l’historique existe');
 assert.equal(await p.getAttribute('#hub-nav a[title="Structures"]', 'aria-current'), 'true');
 
-// Le parent d'une fiche ouverte depuis une mission est la mission.
-await aller('innovation/mission/11');
-await aller('projets/projet/1');
+// Parcours le plus fréquent : structure → interaction → Retour, à la même position de lecture.
+await p.evaluate(() => { document.querySelector('#hub-contenu').scrollTop = 120; });
+const position = await p.evaluate(() => document.querySelector('#hub-contenu').scrollTop);
+assert.ok(position > 0, 'la fiche défile');
+await p.click('#hub-contenu a[href="#/interactions/1"]'); await p.waitForTimeout(300);
 pc = await parcours();
-assert.equal(pc.find((x) => x.classe === 'parcours-parent').texte, 'CIFRE');
-await aller('interactions/1');
+assert.deepEqual(pc.map((x) => x.texte), ['Retour · Société Gamma Systèmes']);
+await p.click('.parcours-retour'); await p.waitForTimeout(350);
+assert.equal(await p.evaluate(() => location.hash), '#/ecosysteme/structure/4', 'Retour ramène à la structure');
+assert.equal(await p.evaluate(() => document.querySelector('#hub-contenu').scrollTop), position, 'position de lecture reprise');
 pc = await parcours();
-assert.equal(pc.find((x) => x.classe === 'parcours-parent').texte, 'Interactions');
-for (const x of pc) assert.ok(!/Bonsoir|\d+$/.test(x.label || x.texte), 'libellés fiables : ' + x.label);
+assert.deepEqual(pc.map((x) => x.classe), ['parcours-retour', 'parcours-histo'], '→ seulement quand une page suivante existe');
+assert.equal(pc[1].label, 'Page suivante : Réunion de lancement de la thèse');
+for (const x of pc) assert.ok(!/Bonsoir|\d+$/.test(x.label || x.texte), 'libellés fiables : ' + (x.label || x.texte));
 
-// Le parent mène bien à la liste.
-await p.click('.parcours-parent');
-await p.waitForTimeout(250);
-assert.equal(await p.evaluate(() => location.hash), '#/interactions');
+// Sans historique (fiche ouverte directement), seul le parent est proposé, avec « ↑ », pas « ‹ ».
+const directe = await b.newPage({ viewport: { width: 880, height: 560 } });
+directe.on('pageerror', (e) => errs.push(e.message));
+await directe.goto(PAGE + '#/ecosysteme/structure/4'); await directe.waitForSelector('.fiche-tete');
+const seul = await directe.evaluate(() => [...document.querySelectorAll('#hub-parcours :is(a,button)')].map((x) => [x.className, x.textContent.trim(), x.getAttribute('aria-label'), x.getAttribute('href')]));
+assert.deepEqual(seul, [['parcours-parent', 'Structures', 'Remonter à Structures', '#/ecosysteme/structures']]);
+await directe.close();
 
 // ---- Focus clavier : restauré après re-rendu ----
 const actif = () => p.evaluate(() => {

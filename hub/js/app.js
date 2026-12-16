@@ -287,14 +287,21 @@
       const titre = texte || defaut;
       return route.espace === 'cluster' && route.params.length ? 'Relations · ' + titre : titre;
     }
-    // Barre de parcours : historique (← →) en boutons secondaires, puis le
-    // parent logique, libellé par sa destination.
+    // Barre de parcours. Le retour suit l'historique réel et l'annonce en
+    // texte visible (« ← Retour · <page précédente> ») : c'est le geste le plus
+    // fréquent (structure → interaction → structure), et la position de lecture
+    // est reprise. « → » n'apparaît que s'il existe une page suivante. Le
+    // parent hiérarchique est déjà dans le fil d'Ariane : il ne s'affiche ici
+    // que sans historique (fiche ouverte directement), avec une flèche « ↑ »
+    // pour ne pas ressembler à un retour.
     function afficherParcours(route, contexte, titre) {
       const precedent = visites[index - 1], suivant = visites[index + 1];
-      const parent = parentLogique(ctx, contexte, precedent?.adresse);
-      const histo = (pas, cible, nom) => cible ? html`<button type="button" class="parcours-histo" data-pas="${pas}" title="${nom} : ${cible.titre}" aria-label="${nom} : ${cible.titre}">${icone(pas < 0 ? 'precedent' : 'avancer', 17)}</button>` : '';
-      parcours.innerHTML = String(html`${histo(-1, precedent, 'Page précédente')}${histo(1, suivant, 'Page suivante')}${parent ? html`<a class="parcours-parent" href="#/${parent[0]}" title="Remonter à ${parent[1]}" aria-label="Remonter à ${parent[1]}">${icone('retour', 16)}<span>${parent[1]}</span></a>` : ''}`);
-      parcours.hidden = !parent && !precedent && !suivant;
+      const parent = !precedent && parentLogique(ctx, contexte, null);
+      const retour = precedent ? html`<button type="button" class="parcours-retour" data-pas="-1" title="Retour · ${precedent.titre}">${icone('precedent', 17)}<span>Retour · ${precedent.titre}</span></button>` : '';
+      const avancer = suivant ? html`<button type="button" class="parcours-histo" data-pas="1" title="Page suivante : ${suivant.titre}" aria-label="Page suivante : ${suivant.titre}">${icone('avancer', 17)}</button>` : '';
+      const monter = parent ? html`<a class="parcours-parent" href="#/${parent[0]}" title="Remonter à ${parent[1]}" aria-label="Remonter à ${parent[1]}">${icone('monter', 16)}<span>${parent[1]}</span></a>` : '';
+      parcours.innerHTML = String(html`${retour}${avancer}${monter}`);
+      parcours.hidden = !retour && !avancer && !monter;
       visites[index].titre = titreVue(route, titre);
     }
     parcours.addEventListener('click', e => {
@@ -326,7 +333,7 @@
       // rechargement Grist) : on note où était le focus pour le remettre ensuite.
       const actif = document.activeElement;
       const focusNav = el.nav.contains(actif) ? actif.getAttribute('href') : null;
-      const focusParcours = parcours.contains(actif) ? (actif.classList.contains('parcours-parent') ? '.parcours-parent' : `[data-pas="${actif.dataset.pas}"]`) : null;
+      const focusParcours = parcours.contains(actif) ? (actif.dataset.pas ? `[data-pas="${actif.dataset.pas}"]` : '.parcours-parent') : null;
       const focusPerdu = derniereRoute !== null && (actif === document.body || (el.contenu.contains(actif) && actif !== el.contenu));
       const contexte = contexteNavigation(ctx, route);
       conteneur.dataset.espace = contexte.espace;

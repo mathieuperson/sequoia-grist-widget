@@ -981,11 +981,12 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   font:600 13px/1.2 var(--police);cursor:pointer;text-decoration:none;text-align:left;
 }
 .parcours svg {flex:none;stroke-width:2.2}
-/* Historique : boutons-icônes secondaires ; le parent logique reste le contrôle principal. */
-.parcours .parcours-histo {padding:4px;background:transparent;color:#425673}
+/* « ← Retour · page » est le contrôle principal ; « → » et « ↑ parent » restent discrets. */
+.parcours :is(.parcours-histo,.parcours-parent) {background:transparent;color:#425673}
+.parcours .parcours-histo {padding:4px}
 .parcours :is(button,a):hover {background:var(--clair);color:var(--accent)}
 .parcours span,.titre-ecran h1,.titre-ecran span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.parcours span {max-width:clamp(85px,14vw,200px)}
+.parcours span {max-width:clamp(120px,26vw,280px)}
 .titre-ecran {display:block}
 .titre-ecran span {display:block;font-size:12px}
 #hub .recherche-globale {width:clamp(160px,24vw,380px);flex-shrink:0}
@@ -1022,7 +1023,7 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   #hub .barre-haut {gap:8px}
 }
 @media (max-width:780px) {
-  .parcours span {max-width:90px}
+  .parcours span {max-width:150px}
   #hub .recherche-globale {width:165px}
 }
 @media (max-width:700px) {
