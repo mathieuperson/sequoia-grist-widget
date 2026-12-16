@@ -100,6 +100,13 @@
       <section class="bloc liste-page"><div class="bloc-corps">${rendreItems(ctx, liste, cle)}</div></section>`;
   }
 
+  // Tuiles groupées par famille (comme aux Indicateurs) : une famille ne se
+  // coupe jamais en deux rangées, quelle que soit la largeur.
+  const FAMILLES = [
+    ['taches', 'Tâches', ['retard', 'aujourdhui', 'semaine']],
+    ['dossiers', 'Dossiers', ['critiques', 'surveiller', 'statuts']],
+    ['partenaires', 'Partenaires', ['relances']],
+  ];
   Hub.vues.monespace = {
     id: 'monespace', titre: 'Mon espace', icone: 'maison',
     rendre(ctx, params) {
@@ -134,7 +141,7 @@
             <button type="button" class="btn primaire" data-action="tache">${icone('plus', 16)} Tâche</button>
           </div>
         </div>
-        <div class="kpis">${['retard', 'aujourdhui', 'semaine', 'critiques', 'surveiller', 'statuts', 'relances'].map(tuile)}</div>
+        <div class="me-familles">${FAMILLES.map(([id, titre, cles]) => html`<section class="me-famille" aria-labelledby="me-${id}"><h3 class="ind-groupe" id="me-${id}">${titre}</h3><div class="kpis me-tuiles">${cles.map(tuile)}</div></section>`)}</div>
         <div class="grille-2">
           <div>
             ${section('À faire', html`${Hub.vues.outilsTaches.saisieRapide()}${aFaire.length ? html`<ul class="taches">${aFaire.map((t) => ligneTache(ctx, t))}</ul>` : vide('Rien à faire dans les 7 prochains jours.')}

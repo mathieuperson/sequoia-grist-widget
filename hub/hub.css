@@ -1304,3 +1304,13 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .ligne-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .ligne-actions .btn.petit {min-height:26px;padding:2px 8px;gap:4px;font-weight:550}
 .ligne-actions .btn.petit svg {color:var(--accent)}
+/* Cycle 3 · Tuiles de Mon espace en trois familles (Tâches, Dossiers, Partenaires) :
+   une colonne par famille, des tuiles en ligne (chiffre puis libellé) ; plus de rangée orpheline. */
+.me-familles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px 14px;margin:0 0 18px;align-items:start}
+.me-famille {min-width:0}
+.me-famille .ind-groupe {margin:0 0 6px}
+#hub-contenu .me-tuiles {display:grid;grid-template-columns:1fr;gap:6px;margin:0}
+.me-tuiles .kpi {padding:7px 12px}
+.me-tuiles .kpi a {display:flex;align-items:center;gap:10px;min-height:30px}
+.me-tuiles .kpi strong {flex:none;min-width:1.5em;font-size:21px;line-height:1}
+.me-tuiles .kpi strong + span {line-height:1.25}

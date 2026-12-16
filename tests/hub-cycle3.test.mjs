@@ -84,4 +84,13 @@ assert.match(L('relances'), /data-action="tache" data-structure="6" data-opportu
 // Les boutons portent un nom accessible explicite.
 assert.match(surveiller, /aria-label="Nouvelle tâche · Apprentissage frugal pour capteurs"/);
 
+const accueil = String(H.vues.monespace.rendre(ctx, []));
+const familles = [...accueil.matchAll(/<section class="me-famille" aria-labelledby="(me-[a-z]+)"><h3 class="ind-groupe" id="\1">([^<]+)<\/h3><div class="kpis me-tuiles">([\s\S]*?)<\/div><\/section>/g)]
+  .map((m) => [m[2], [...m[3].matchAll(/href="#\/monespace\/liste\/([a-z]+)"/g)].map((x) => x[1])]);
+assert.deepEqual(familles, [
+  ['Tâches', ['retard', 'aujourdhui', 'semaine']],
+  ['Dossiers', ['critiques', 'surveiller', 'statuts']],
+  ['Partenaires', ['relances']],
+], 'trois familles, dans l’ordre, chacune avec ses tuiles');
+
 console.log('hub-cycle3 : OK');
