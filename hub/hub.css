@@ -90,7 +90,10 @@ main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 .kpi strong { display: block; font-size: 24px; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .kpi:has(a):hover { border-color: var(--pilier-secu); }
 .kpis.compacts .kpi strong { font-size: 16px; }
-.kpi span { color: var(--texte-2); font-size: 12px; }
+.kpi strong + span { color: var(--texte-2); font-size: 12px; }
+/* Montant 0 ou vide : « Non estimé », discret, à la taille de la valeur. */
+.non-estime { color: var(--texte-2); font-weight: 500; font-style: italic; }
+.non-estimes { display: block; font-size: inherit; }
 .kpi-alerte strong { color: var(--alerte); }
 .kpi-attention strong { color: var(--attention); }
 .grille-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }

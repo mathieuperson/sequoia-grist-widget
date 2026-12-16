@@ -17,7 +17,8 @@
     return html`<article class="carte-opp" data-route="projets/opportunite/${o.id}">
       <header>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')}${badgePriorite(o.Priorite === 'Normale' ? '' : o.Priorite)}</header>
       ${partenaires.length ? html`<p class="meta">${partenaires.slice(0, 3).join(', ')}${partenaires.length > 3 ? '…' : ''}</p>` : ''}
-      <p class="meta">${nomsDispositifs(ctx, o.Dispositifs).join(', ')}${typeof o.Montant_estime === 'number' ? html` · <strong>${Hub.formatMontant(o.Montant_estime, o.Devise)}</strong>` : ''}</p>
+      <p class="meta">${[nomsDispositifs(ctx, o.Dispositifs).join(', '), Hub.metier.montantEstime(o) === null ? Hub.ui.montant(o) : html`<strong>${Hub.ui.montant(o)}</strong>`]
+        .filter((x) => String(x)).map((x, i) => html`${i ? ' · ' : ''}${x}`)}</p>
       ${etiquettes(e)}
       ${e.prochaine ? html`<p class="prochaine">→ ${e.prochaine.Titre}</p>` : ''}
     </article>`;
@@ -29,12 +30,11 @@
     if (q) ops = ops.filter((o) => Hub.contient([o.Titre, o.Commentaire, ...ctx.rel.partenairesOpportunite(o.id).map((s) => s.Nom + ' ' + (s.Sigle || ''))].join(' '), q));
     const cols = Hub.metier.colonnesEntonnoir(ops, etat.clos === 'oui');
     const actives = ops.filter(Hub.metier.opportuniteActive);
-    const montant = actives.reduce((n, o) => n + (typeof o.Montant_estime === 'number' ? o.Montant_estime : 0), 0);
     return html`<div class="barre-outils">
         <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher une opportunité ou un partenaire…" value="${q}">
         <label class="bascule"><input type="checkbox" data-etat-clos ${etat.clos === 'oui' ? 'checked' : ''}> Afficher les opportunités closes</label>
       </div>
-      <div class="kpis compacts">${kpi(actives.length, 'opportunités actives')}${kpi(Hub.formatMontant(montant) || '0 €', 'montant estimé en cours')}${kpi(ops.filter((o) => !o.Statut).length, 'statuts à fixer', { ton: ops.some((o) => !o.Statut) ? 'attention' : '' })}</div>
+      <div class="kpis compacts">${kpi(actives.length, 'opportunités actives')}${Hub.ui.kpiMontants(actives, 'montant estimé en cours')}${kpi(ops.filter((o) => !o.Statut).length, 'statuts à fixer', { ton: ops.some((o) => !o.Statut) ? 'attention' : '' })}</div>
       <div class="kanban">${cols.map((c) => html`<section class="colonne col-${c.groupe} ${c.items.length ? '' : 'col-vide'}">
         <header>${badgeStatut(c.statut)}<span class="compte">${c.items.length}</span></header>
         ${c.groupe === 'revue' ? html`<p class="aide">Statut historique non converti : à qualifier.</p>` : ''}
@@ -136,7 +136,7 @@
       ${inaccessible ? html`<p class="bandeau attention">Un projet est déjà référencé mais sa fiche est archivée ou inaccessible. Vérifiez le lien dans Grist avant toute nouvelle création.</p>` : ''}
       ${!o.Statut ? html`<p class="bandeau attention">${icone('alerte', 16)} Statut historique non converti au modèle V1 : à qualifier. Un projet ne sera créé que si la concrétisation est établie.</p>` : ''}
       <div class="kpis compacts">
-        ${kpi(typeof o.Montant_estime === 'number' ? Hub.formatMontant(o.Montant_estime, o.Devise) : '—', 'montant estimé')}
+        ${kpi(Hub.ui.montant(o), 'montant estimé')}
         ${kpi(o.Echeance ? Hub.formatDate(o.Echeance) : '—', 'échéance')}
         ${kpi(o.Date_debut_collaboration ? Hub.formatDate(o.Date_debut_collaboration) : '—', 'début de collaboration')}
         ${kpi(o.Sous_mission ? (Hub.domaines.industrielle(ctx,o)?'Chaires industrielles':Hub.domaines.libelle(ctx.rel.libelle('missions', o.Sous_mission))) : '—', 'sous-mission')}

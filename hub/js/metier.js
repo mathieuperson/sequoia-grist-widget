@@ -172,13 +172,26 @@
     });
     return serie;
   }
+  // Montant estimé d'une opportunité. Grist met 0 par défaut dans une colonne
+  // numérique et la reprise du CRM a écrit 0 pour « inconnu » : 0 ou vide
+  // signifie « non estimé », jamais « 0 € ». Renvoie le montant (> 0) ou null.
+  function montantEstime(o) {
+    const v = o && o.Montant_estime;
+    return typeof v === 'number' && isFinite(v) && v > 0 ? v : null;
+  }
+  // Total des montants estimés ; les dossiers non estimés sont comptés à part.
+  function totalMontants(ops) {
+    let total = 0, nonEstimes = 0;
+    (ops || []).forEach((o) => { const v = montantEstime(o); if (v === null) nonEstimes++; else total += v; });
+    return { total, nonEstimes };
+  }
   function indicateurs(src, now) {
     const o = Object.assign({ opportunites: [], interactions: [], taches: [], projets: [] }, src);
     const actives = o.opportunites.filter(opportuniteActive);
-    const montantPipeline = actives.reduce((n, x) => n + (typeof x.Montant_estime === 'number' ? x.Montant_estime : 0), 0);
+    const { total: montantPipeline, nonEstimes: montantsNonEstimes } = totalMontants(actives);
     const g = grouperTaches(o.taches, now);
     return {
-      opportunites: { total: o.opportunites.length, actives: actives.length, aRevoir: o.opportunites.filter((x) => !x.Statut).length, parStatut: compter(o.opportunites, 'Statut'), montantPipeline },
+      opportunites: { total: o.opportunites.length, actives: actives.length, aRevoir: o.opportunites.filter((x) => !x.Statut).length, parStatut: compter(o.opportunites, 'Statut'), montantPipeline, montantsNonEstimes },
       interactions: { total: o.interactions.length, trenteJours: o.interactions.filter((i) => typeof i.Date === 'number' && now - i.Date <= 30 * Hub.J && i.Date <= now).length, parMois: serieMensuelle(o.interactions.map((i) => i.Date), now, 12), parType: compter(o.interactions, 'Type') },
       taches: { ouvertes: o.taches.filter(tacheOuverte).length, retard: g.retard.length, semaine: g.aujourdhui.length + g.semaine.length, realisees30: o.taches.filter((t) => t.Statut === 'Réalisée' && typeof t.Date_realisation === 'number' && now - t.Date_realisation <= 30 * Hub.J).length },
       projets: { total: o.projets.length, actifs: o.projets.filter(projetActif).length, parStatut: compter(o.projets, 'Statut') },
@@ -203,6 +216,6 @@
   Hub.metier = {
     SEUILS, HORIZONS, ETATS, horizonTache, grouperTaches, trierTaches, basculerTache, tacheOuverte, rangPriorite,
     etats, etatsOpportunite, etatsProjet, opportuniteActive, projetActif,
-    colonnesEntonnoir, relances, indicateurs, serieMensuelle, compter, validerTache, validerInteraction,
+    colonnesEntonnoir, relances, indicateurs, montantEstime, totalMontants, serieMensuelle, compter, validerTache, validerInteraction,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

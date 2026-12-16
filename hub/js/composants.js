@@ -103,6 +103,17 @@
       <header class="bloc-tete"><h3>${symbole ? html`<i class="repere repere-${symbole}">${icone(symbole,16)}</i>` : ''}${titre}${typeof o.nombre === 'number' ? html` <span class="compte">${o.nombre}</span>` : ''}</h3>${o.actions || ''}</header>
       <div class="bloc-corps">${contenu}</div></section>`;
   }
+  // Montant estimé affiché : « Non estimé » (discret) quand il vaut 0 ou est vide.
+  const montant = (o) => {
+    const v = Hub.metier.montantEstime(o);
+    return v === null ? html`<span class="non-estime">Non estimé</span>` : Hub.formatMontant(v, o.Devise);
+  };
+  // Total d'une liste d'opportunités et mention des dossiers ignorés (non estimés).
+  function kpiMontants(ops, label, opts) {
+    const { total, nonEstimes } = Hub.metier.totalMontants(ops);
+    return kpi(total ? Hub.formatMontant(total) : html`<span class="non-estime">Non estimé</span>`,
+      html`${label}${nonEstimes ? html`<small class="non-estimes">hors ${nonEstimes} non estimé${nonEstimes > 1 ? 's' : ''}</small>` : ''}`, opts);
+  }
   function kpi(valeur, label, opts) {
     const o = opts || {};
     return html`<div class="kpi ${o.ton ? 'kpi-' + o.ton : ''}">${o.route ? html`<a href="#/${o.route}">` : ''}<strong>${valeur}</strong><span>${label}</span>${o.route ? brut('</a>') : ''}</div>`;
@@ -205,6 +216,6 @@
 
   Hub.ui = {
     html, brut, icone, lien, vide, ariane, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
-    section, kpi, toast, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
+    section, kpi, kpiMontants, montant, toast, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
