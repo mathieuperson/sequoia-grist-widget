@@ -39,7 +39,9 @@ for(const id of [1,2]){
 assert.match(theme(3,{filtre:'opportunites'}),/href="#\/projets\/opportunite\/1"/);
 assert.doesNotMatch(theme(2,{q:'Non liée'}),/href="#\/projets\/projet\/1"/);
 const fiche=String(H.technologies.fiche(ctx,1));
-assert.match(fiche,/Parties prenantes/);
+assert.match(fiche,/fiche-apercu/);
+assert.match(fiche,/Porteurs/);
+assert.match(fiche,/Structures détentrices/);
 assert.match(fiche,/pilier-P1/);
 assert.match(fiche,/P1\.1/);
 assert.match(fiche,/Porteur référencé/);

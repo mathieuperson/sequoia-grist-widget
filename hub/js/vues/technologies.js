@@ -19,35 +19,37 @@
     if(!prenom || !famille) return false;
     return [prenom+' '+famille, famille+' '+prenom, prenom[0]+'. '+famille].includes(auteur);
   }
-  function partiesPrenantes(ctx,t) {
-    const lignes=[];
-    function groupe(table,ids,mentions,role,citation,correspond,libelle,route,visuel) {
-      const inscrits=refs(ctx,table,ids);
-      const annuaire=ctx.db.lignes(table).filter(p=>!p.Archive);
-      function ligne(p,texte,precision) {
-        lignes.push(html`<li><span class="crm-identite">${p?visuel(p):H.ui.icone(table==='personnes'?'personne':'institution',22)}
-          <span>${p?lien('ecosysteme/'+route+'/'+p.id,libelle(p)):texte}<small>${precision}</small></span></span></li>`);
-      }
-      inscrits.forEach(p=>ligne(p,'',role));
-      for(const texte of mentions){
-        const candidats=annuaire.filter(p=>correspond(p,texte));
-        const p=candidats.length===1?candidats[0]:null;
-        if(p && inscrits.some(r=>r.id===p.id)) continue;
-        ligne(p,texte,p?citation+' · '+texte+' · Correspondance CRM à confirmer':citation);
-      }
+  // Porteurs ou structures détentrices : références CRM d'abord, puis les mentions de la veille,
+  // rapprochées de l'annuaire seulement quand un seul nom correspond.
+  function mentions(ctx,table,ids,textes,correspond,libelle,roleRef,roleCite) {
+    const type=table==='personnes'?'personne':'structure';
+    const inscrits=refs(ctx,table,ids);
+    const annuaire=ctx.db.lignes(table).filter(p=>!p.Archive);
+    const res=inscrits.map(p=>({type,id:p.id,nom:libelle(p),role:roleRef}));
+    for(const texte of textes){
+      const candidats=annuaire.filter(p=>correspond(p,texte));
+      const p=candidats.length===1?candidats[0]:null;
+      if(p && res.some(r=>r.id===p.id)) continue;
+      res.push(p?{type,id:p.id,nom:libelle(p),role:roleCite,note:(cle(texte)===cle(libelle(p))?'':texte+' · ')+'Correspondance CRM à confirmer'}
+        :{type,id:null,nom:texte,role:roleCite+' · à rattacher au CRM'});
     }
-    groupe('personnes',t.Porteurs,citations(t.Porteurs_source,/[;,·\n]+|\s+et\s+(?!al\b)/i),
-      'Porteur référencé','Auteur ou porteur cité',personneCitee,nom,'personne',p=>H.ui.avatar(nom(p),'petit'));
-    groupe('structures',t.Structures_detentrices,citations(t.Structures_source,/[;·\n]+/),
-      'Structure détentrice','Structure citée',(s,v)=>[s.Nom,s.Sigle,...(Array.isArray(s.Alias)?s.Alias:[])].some(n=>n&&cle(n)===cle(v)),
-      H.relations.nomStructure,'structure',s=>H.ui.logoStructure(s,'petit'));
-    return section('Parties prenantes',lignes.length?html`<ul class="liste-simple">${lignes}</ul>`:vide('Aucune partie prenante renseignée.'),
-      {actions:lien('ecosysteme/personnes','Annuaire des contacts')});
+    return res;
   }
+  function acteurs(ctx,t) {
+    return {
+      porteurs:mentions(ctx,'personnes',t.Porteurs,citations(t.Porteurs_source,/[;,·\n]+|\s+et\s+(?!al\b)/i),
+        personneCitee,nom,'Porteur référencé','Auteur ou porteur cité'),
+      structures:mentions(ctx,'structures',t.Structures_detentrices,citations(t.Structures_source,/[;·\n]+/),
+        (s,v)=>[s.Nom,s.Sigle,...(Array.isArray(s.Alias)?s.Alias:[])].some(n=>n&&cle(n)===cle(v)),
+        H.relations.nomStructure,'Structure détentrice','Structure citée'),
+    };
+  }
+  // Carte du catalogue : mêmes noms cliquables que sur la fiche, mentions non reliées en clair.
   function auteurs(ctx,t){
-    const lies=porteurs(ctx,t);
-    return html`${lies.length?html`<div class="porteurs">${H.ui.icone('personne',15)}<strong>Porteurs</strong> ${lies.map(contact)}</div>`:''}
-      ${t.Porteurs_source?html`<div class="porteurs"><strong>Auteurs / porteurs cités</strong> ${t.Porteurs_source}</div>`:''}`;
+    const {porteurs,structures}=acteurs(ctx,t);
+    const noms=l=>l.map((a,i)=>html`${i?', ':''}${a.id?lien('ecosysteme/'+a.type+'/'+a.id,a.nom):html`<span class="non-relie">${a.nom}</span>`}`);
+    return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)} ${noms(porteurs)}</div>`:''}
+      ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)} ${noms(structures)}</div>`:''}`;
   }
   function balises(ctx,t){
     const ids=new Set(themes(ctx,t).map(v=>v.id));
@@ -75,7 +77,6 @@
         <header>${lien(chemin(ctx)+t.id,t.Nom,'nom-chaire')}${badgeStatut(t.Statut_valorisation)}</header>
         <span class="meta">${t.Type}</span>
         ${auteurs(ctx,t)}
-        ${t.Structures_source?html`<div class="meta">${t.Structures_source}</div>`:''}
         ${t.Description?html`<p class="sujet-chaire">${t.Description}</p>`:''}
         <footer>${balises(ctx,t)}${avecAxe(t)?'':html`<span class="meta">Axe à préciser</span>`}</footer>
       </article>`)}</div>`:vide(ts.length?'Aucune brique pour cette sélection.':'Aucune brique recensée.')}`,
@@ -85,38 +86,40 @@
     const t=ctx.db.parId('technologies',Number(id));
     const retour=lien(base(ctx),'Briques technologiques');
     if(!t||t.Archive)return html`${retour}${vide('Brique indisponible.')}`;
-    const themesLies=themes(ctx,t);
     const dossiers=(titre,k,ids,url)=>{
       const items=refs(ctx,k,ids);
-      return items.length?section(titre,html`<ul class="liste-simple">${items.map(r=>html`<li>${lien(url+r.id,r.Titre)} ${badgeStatut(r.Statut)}</li>`)}</ul>`):'';
+      return items.length?section(titre,html`<ul class="liste-simple">${items.map(r=>html`<li>${lien(url+r.id,r.Titre)} ${badgeStatut(r.Statut)}</li>`)}</ul>`,{nombre:items.length}):'';
     };
-    const avecAxe=themesLies.some(v=>v.Parent && v.Actif!==false);
     const score=t.Alignement_indicatif_sur_3;
     const source=/^https:\/\//i.test(t.URL_source)?t.URL_source:'';
+    const {porteurs,structures}=acteurs(ctx,t);
+    const aRattacher=[...porteurs,...structures].filter(a=>!a.id||a.note).length;
     return html`<nav class="ariane" aria-label="Fil d’Ariane">${retour} ${t.ID_externe?html` › ${t.ID_externe}`:''}</nav>
       <header class="fiche-tete"><div class="fiche-titre"><h2>${t.Nom}</h2>
-        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)}</p>
-        ${balises(ctx,t)}</div><div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}</div></header>
+        <p>${H.ui.badge(t.Type,'discret')} ${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}</p></div>
+        <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}
+          ${source?html`<a class="btn" href="${source}" target="_blank" rel="noopener noreferrer">${t.Type_lien||'Source'} ↗</a>`:''}</div></header>
+      ${H.vues.outilsEcosysteme.apercu(ctx,{themes:t.Thematiques,groupes:[
+        {titre:'Porteurs',acteurs:porteurs,vide:'Porteur à renseigner'},
+        {titre:'Structures détentrices',acteurs:structures,vide:'Structure à renseigner'}]})}
+      ${aRattacher?html`<p class="ap-rattacher">${aRattacher} mention${aRattacher>1?'s':''} de la veille à relier au CRM · ${lien('ecosysteme/personnes','Annuaire des contacts')} · ${lien('ecosysteme/structures','Annuaire des structures')}</p>`:''}
       <div class="crm-colonnes"><div>
-        ${partiesPrenantes(ctx,t)}
         ${t.Description?section('Présentation de la technologie',html`<p class="texte">${t.Description}</p>`):''}
         ${dossiers('Opportunités','opportunites',t.Opportunites,'projets/opportunite/')}
         ${dossiers('Projets','projets',t.Projets,'projets/projet/')}
       </div><div>
-        ${section('Feuille de route scientifique',html`
-          ${H.ui.badge(t.Validation_scientifique,'discret')}
-          ${score!=null && score!==''?html`<p>Alignement indicatif <strong>${score}/3</strong></p>`:''}
-          ${avecAxe?'':html`<p class="meta">Axe à préciser</p>`}
+        ${section('Rattachement scientifique',html`
+          <dl class="champs"><dt>Validation</dt><dd>${t.Validation_scientifique||'—'}</dd>
+          ${score!=null && score!==''?html`<dt>Alignement indicatif</dt><dd><strong>${score}/3</strong></dd>`:''}</dl>
           ${t.Justification_rattachement?html`<p>${t.Justification_rattachement}</p>`:''}`)}
-        ${t.TRL || t.Licence || t.Propriete_intellectuelle || t.Famille_brevet?section('Maturité et propriété intellectuelle',html`
-          ${t.TRL?html`<p>Niveau de maturité · TRL ${t.TRL}</p>`:''}
-          ${t.Licence?html`<p>Licence · ${t.Licence}</p>`:''}
-          ${t.Famille_brevet?html`<p>Famille de brevets · ${t.Famille_brevet}</p>`:''}
-          ${t.Propriete_intellectuelle?html`<p>${t.Propriete_intellectuelle}</p>`:''}`):''}
-        ${t.Document_source || source || t.Note_verification?section('Source et vérifications',html`
+        ${section('Maturité et propriété intellectuelle',html`<dl class="champs">
+          <dt>TRL</dt><dd>${t.TRL||'À évaluer'}</dd>
+          ${t.Licence?html`<dt>Licence</dt><dd>${t.Licence}</dd>`:''}
+          ${t.Famille_brevet?html`<dt>Famille de brevets</dt><dd>${t.Famille_brevet}</dd>`:''}</dl>
+          ${t.Propriete_intellectuelle?html`<p>${t.Propriete_intellectuelle}</p>`:''}`)}
+        ${t.Document_source || t.Note_verification?section('Source et vérifications',html`
           ${t.Document_source?html`<p>${t.Document_source}</p>`:''}
-          ${source?html`<a class="lien" href="${source}" target="_blank" rel="noopener noreferrer">${t.Type_lien||'Consulter la source'} ↗</a>`:''}
-          ${t.Note_verification?html`<p>${t.Note_verification}</p>`:''}`):''}
+          ${t.Note_verification?html`<p class="meta">${t.Note_verification}</p>`:''}`):''}
       </div></div>`;
   }
   function liees(ctx,col,id){

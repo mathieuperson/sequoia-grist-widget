@@ -27,7 +27,9 @@
   }
   function pageOfficielle(p,compact=false) {
     if (!urlValide(p.URL)) return '';
-    return html`<a class="${compact?'site-chaire':'btn primaire'}" href="${p.URL}" aria-label="Page officielle de ${p.Titre || 'la chaire'} ↗" target="_blank" rel="noopener noreferrer">${compact?'Site officiel':'Page officielle de '+(p.Titre || 'la chaire')} ↗</a>`;
+    // compact : 'carte' (lien discret des cartes), 'bouton' (actions de la fiche) ou faux (bouton pleine largeur).
+    const classe = compact==='bouton' ? 'btn' : compact ? 'site-chaire' : 'btn primaire';
+    return html`<a class="${classe}" href="${p.URL}" aria-label="Page officielle de ${p.Titre || 'la chaire'} ↗" target="_blank" rel="noopener noreferrer">${compact?'Site officiel':'Page officielle de '+(p.Titre || 'la chaire')} ↗</a>`;
   }
   function infos(p) {
     return html`<div class="barre-outils liens-chaire">
@@ -46,17 +48,19 @@
     const groupes = titres.map(()=>[]);
     toutes.forEach(p=>{
       const contacts = ctx.rel.ficheProjet(p.id).parties.filter(a=>!a.Archive && a.Personne && !ctx.db.parId('personnes',a.Personne)?.Archive);
+      // Mêmes repères que la fiche : personnes porteuses, puis structures partenaires cliquables.
+      const partenaires = H.vues.outilsEcosysteme.camps(ctx.rel.ficheProjet(p.id).parties).partenaires.filter(a=>a.type==='structure');
       const sujets = (p.Thematiques||[]).map(id=>ctx.db.parId('thematiques',id)).filter(t=>t && !t.Archive);
       const texte = [p.Titre,p.Type_chaire,titres[types.indexOf(p.Type_chaire)],p.Description,p.Statut,...contacts.map(c=>c._acteur.nom),...sujets.flatMap(t=>[t.Code,t.Nom_FR,t.Nom_EN])];
       if (!H.contient(texte.join(' '),etat.q)) return null;
       const index=types.indexOf(p.Type_chaire);
-      const piliers=(p.Thematiques||[]).filter(id=>/^P[123]$/.test(ctx.db.parId('thematiques',id)?.Code));
       const titre = p.Description?.split(/\n/)[0] || '';
       groupes[index<0?3:index].push(html`<article class="carte-chaire">
         <header>${lien('projets/projet/'+p.id,p.Titre||'Chaire sans titre','nom-chaire')}${badgeStatut(p.Statut)}</header>
         ${titre ? html`<p class="sujet-chaire">${titre}</p>` : ''}
         ${contacts.length?html`<div class="porteurs">${H.ui.icone('personne',15)}${contacts.map(a=>lien('ecosysteme/personne/'+a.Personne,a._acteur.nom))}</div>`:''}
-        <footer>${H.vues.outilsEcosysteme.thematiques(ctx,piliers)}${pageOfficielle(p,true)}</footer>
+        ${partenaires.length?html`<div class="porteurs">${H.ui.icone('institution',15)}${partenaires.map(a=>lien('ecosysteme/structure/'+a.id,a.nom))}</div>`:''}
+        <footer>${H.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}${pageOfficielle(p,true)}</footer>
       </article>`);
     });
     const fiches=groupes.map((g,i)=>g.length ? html`<section class="groupe-chaire"><h3>${titres[i]} <small>${g.length}</small></h3><div class="liste-chaires">${g}</div></section>` : null).filter(Boolean);
@@ -120,5 +124,5 @@
     H.ui.activerSelecteurs(zone);
   }
   H.actions.ACTIONS.chaire = creer;
-  H.chaires = {infos,catalogue,chaires,contexte,estChaire};
+  H.chaires = {infos,pageOfficielle,catalogue,chaires,contexte,estChaire};
 })(typeof window !== 'undefined' ? window.Hub : globalThis.Hub);
