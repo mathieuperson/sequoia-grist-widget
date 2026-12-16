@@ -122,6 +122,6 @@
   }
   H.reseau = {groupes,ref};
   H.vues.cluster = {titre:'Carte des relations',icone:'reseau',rendre(ctx,params=[],etat={}) {
-    return params[0]==='missions' ? html`<p class="ariane">${lien('cluster','Carte des relations')} › Le Cluster</p>${H.presentationCluster()}` : carte(ctx,params,etat);
+    return params[0]==='missions' ? html`${H.ui.ariane([['cluster','Carte des relations']],'Le Cluster')}${H.presentationCluster()}` : carte(ctx,params,etat);
   }};
 })(typeof window !== 'undefined' ? window.Hub : globalThis.Hub);

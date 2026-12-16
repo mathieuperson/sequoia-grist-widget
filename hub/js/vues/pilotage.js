@@ -26,7 +26,7 @@
       const statuts = Object.entries(ind.opportunites.parStatut).map(([label, valeur]) => ({ label: label === '(non renseigné)' ? '' : label, valeur }))
         .sort((a, b) => (ordre.indexOf(a.label) + 1 || 0) - (ordre.indexOf(b.label) + 1 || 0));
       const montants = {};
-      ctx.db.lignes('opportunites').forEach((o) => { if (typeof o.Montant_estime === 'number') montants[o.Statut || ''] = (montants[o.Statut || ''] || 0) + o.Montant_estime; });
+      ctx.db.lignes('opportunites').forEach((o) => { const v = Hub.metier.montantEstime(o); if (v !== null) montants[o.Statut || ''] = (montants[o.Statut || ''] || 0) + v; });
       const parType = Object.entries(ind.interactions.parType).map(([label, valeur]) => ({ label, valeur })).sort((a, b) => b.valeur - a.valeur);
       // Activité par sous-mission (interactions des 12 derniers mois).
       const parSM = {};
@@ -34,7 +34,7 @@
       return html`
         <div class="kpis">
           ${kpi(ind.opportunites.actives, 'opportunités actives', { route: 'projets' })}
-          ${kpi(Hub.formatMontant(ind.opportunites.montantPipeline) || '0 €', 'montant estimé en cours')}
+          ${Hub.ui.kpiMontants(ctx.db.lignes('opportunites').filter(Hub.metier.opportuniteActive), 'montant estimé en cours')}
           ${kpi(ind.interactions.trenteJours, 'interactions sur 30 jours', { route: 'interactions' })}
           ${kpi(ind.taches.ouvertes, 'tâches ouvertes', { route: 'taches' })}
           ${kpi(ind.taches.retard, 'tâches en retard', { ton: ind.taches.retard ? 'alerte' : '', route: 'taches' })}

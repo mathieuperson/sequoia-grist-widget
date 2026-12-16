@@ -41,6 +41,9 @@
     fermer: 'M6 6l12 12M18 6L6 18',
     retour: 'M15 18l-6-6 6-6',
     suivant: 'M9 18l6-6-6-6',
+    precedent: 'M19 12H5m6-6-6 6 6 6',
+    avancer: 'M5 12h14m-6-6 6 6-6 6',
+    monter: 'M12 19V5m-6 6 6-6 6 6',
     lien: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     cadenas: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
     alerte: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
@@ -55,6 +58,13 @@
 
   const lien = (route, texte, classe) => html`<a class="${classe || 'lien'}" href="#/${route}">${texte}</a>`;
   const vide = (texte) => html`<p class="vide">${texte}</p>`;
+  // Fil d'Ariane commun à toutes les vues : étapes cliquables [route, libellé],
+  // puis la page courante, non cliquable et annoncée comme telle. Le séparateur
+  // « › » est posé en CSS : aucun séparateur orphelin possible.
+  function ariane(etapes, courant) {
+    const pas = (etapes || []).filter((e) => e && e[1]);
+    return html`<nav class="ariane" aria-label="Fil d’Ariane"><ol>${pas.map(([route, label]) => html`<li>${lien(route, label)}</li>`)}${courant ? html`<li aria-current="page" title="${courant}">${courant}</li>` : ''}</ol></nav>`;
+  }
 
   // Couleur d'un statut : classe stable dérivée du libellé.
   const classeStatut = (s) => 'st-' + Hub.normaliser(s || 'aucun').replace(/[^a-z0-9]+/g, '-');
@@ -94,6 +104,17 @@
       <header class="bloc-tete"><h3>${symbole ? html`<i class="repere repere-${symbole}">${icone(symbole,16)}</i>` : ''}${titre}${typeof o.nombre === 'number' ? html` <span class="compte">${o.nombre}</span>` : ''}</h3>${o.actions || ''}</header>
       <div class="bloc-corps">${contenu}</div></section>`;
   }
+  // Montant estimé affiché : « Non estimé » (discret) quand il vaut 0 ou est vide.
+  const montant = (o) => {
+    const v = Hub.metier.montantEstime(o);
+    return v === null ? html`<span class="non-estime">Non estimé</span>` : Hub.formatMontant(v, o.Devise);
+  };
+  // Total d'une liste d'opportunités et mention des dossiers ignorés (non estimés).
+  function kpiMontants(ops, label, opts) {
+    const { total, nonEstimes } = Hub.metier.totalMontants(ops);
+    return kpi(total ? Hub.formatMontant(total) : html`<span class="non-estime">Non estimé</span>`,
+      html`${label}${nonEstimes ? html`<small class="non-estimes">hors ${nonEstimes} non estimé${nonEstimes > 1 ? 's' : ''}</small>` : ''}`, opts);
+  }
   function kpi(valeur, label, opts) {
     const o = opts || {};
     return html`<div class="kpi ${o.ton ? 'kpi-' + o.ton : ''}">${o.route ? html`<a href="#/${o.route}">` : ''}<strong>${valeur}</strong><span>${label}</span>${o.route ? brut('</a>') : ''}</div>`;
@@ -111,19 +132,56 @@
     minuterie = setTimeout(() => el.classList.remove('visible'), 2800);
   }
 
+  // ---- Focus clavier ----
+  // Sélecteur qui retrouve « le même » contrôle après un re-rendu : les vues
+  // réécrivent leur HTML, l'élément focalisé est alors détruit puis recréé.
+  const echapperCss = (v) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&'));
+  function signature(el) {
+    if (!el || !el.tagName || el === document.body) return null;
+    if (el.id) return '#' + echapperCss(el.id);
+    const attrs = [...el.attributes].filter((a) => a.name.startsWith('data-') || (el.tagName === 'A' && a.name === 'href') || a.name === 'name');
+    if (!attrs.length) return null;
+    return el.tagName.toLowerCase() + attrs.map((a) => `[${a.name}="${echapperCss(a.value)}"]`).join('');
+  }
+  const FOCALISABLES = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+  const focalisables = (zone) => [...zone.querySelectorAll(FOCALISABLES)].filter((e) => !e.closest('[hidden]') && e.getClientRects().length);
+
   // ---- Fenêtre modale de formulaire ----
+  // Le focus reste dans la modale (Tab et Maj+Tab bouclent) et revient, à la
+  // fermeture, sur le contrôle qui l'a ouverte, même si la vue a été re-rendue.
+  let numeroModale = 0;
   // champs : [{ nom, label, type: text|textarea|date|datetime|select|acteurs, options, requis, valeur }]
   function modale({ titre, corps, valider, libelleValider }) {
+    const avant = document.activeElement;
+    const retour = signature(avant);
+    const idTitre = 'modale-titre-' + ++numeroModale;
     const fond = document.createElement('div');
     fond.className = 'modale-fond';
-    fond.innerHTML = String(html`<div class="modale" role="dialog" aria-modal="true" aria-label="${titre}">
-      <header><h2>${titre}</h2><button type="button" class="btn-icone" data-fermer aria-label="Fermer">${icone('fermer')}</button></header>
+    fond.innerHTML = String(html`<div class="modale" role="dialog" aria-modal="true" aria-labelledby="${idTitre}">
+      <header><h2 id="${idTitre}">${titre}</h2><button type="button" class="btn-icone" data-fermer aria-label="Fermer">${icone('fermer')}</button></header>
       <form novalidate><div class="modale-corps">${corps}</div><p class="erreurs" hidden></p>
       <footer><button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn primaire">${libelleValider || 'Enregistrer'}</button></footer></form></div>`);
     document.body.appendChild(fond);
-    const fermer = () => fond.remove();
+    const dialogue = fond.querySelector('.modale');
+    const rendreFocus = () => {
+      const cible = avant && avant.isConnected ? avant : retour && document.querySelector(retour);
+      if (cible) cible.focus({ preventScroll: true });
+      else (document.querySelector('#hub-contenu h2') || document.getElementById('hub-contenu'))?.focus({ preventScroll: true });
+    };
+    const fermer = () => { if (!fond.isConnected) return; fond.remove(); rendreFocus(); };
     fond.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', fermer));
-    fond.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
+    fond.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); fermer(); return; }
+      if (e.key !== 'Tab') return;
+      const liste = focalisables(dialogue);
+      if (!liste.length) return;
+      const premier = liste[0], dernier = liste[liste.length - 1];
+      const dedans = dialogue.contains(document.activeElement);
+      if (e.shiftKey && (!dedans || document.activeElement === premier)) { e.preventDefault(); dernier.focus(); }
+      else if (!e.shiftKey && (!dedans || document.activeElement === dernier)) { e.preventDefault(); premier.focus(); }
+    });
+    // Un clic hors du dialogue ne doit pas laisser le focus derrière la modale.
+    fond.addEventListener('focusout', (e) => { if (e.relatedTarget && !fond.contains(e.relatedTarget) && fond.isConnected) dialogue.querySelector('h2 + button, [data-fermer]')?.focus(); });
     const form = fond.querySelector('form');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -138,8 +196,9 @@
         zone.hidden = false; zone.textContent = err && err.message ? err.message : 'Enregistrement impossible.'; bouton.disabled = false;
       }
     });
-    const premier = form.querySelector('input, textarea, select');
-    if (premier) premier.focus();
+    // Premier champ réellement saisissable (un input caché ne prend pas le focus,
+    // qui resterait alors derrière la modale), sinon le bouton Fermer.
+    (focalisables(form).find((e) => e.matches('input, textarea, select')) || fond.querySelector('[data-fermer]')).focus();
     return fond;
   }
 
@@ -153,7 +212,7 @@
   function selecteur(nom, items, choisis, placeholder) {
     const sel = new Set(choisis || []);
     return html`<div class="selecteur" data-selecteur="${nom}" data-items="${JSON.stringify(items)}">
-      <div class="pastilles">${items.filter((i) => sel.has(i.id)).map((i) => html`<span class="pastille" data-id="${i.id}">${i.label}<button type="button" aria-label="Retirer">×</button></span>`)}</div>
+      <div class="pastilles">${items.filter((i) => sel.has(i.id)).map((i) => html`<span class="pastille" data-id="${i.id}">${i.label}<button type="button" aria-label="Retirer ${i.label}">×</button></span>`)}</div>
       <input type="search" placeholder="${placeholder || 'Rechercher…'}" autocomplete="off"><ul class="propositions" hidden></ul></div>`;
   }
   function activerSelecteurs(racineEl) {
@@ -168,7 +227,7 @@
         const span = document.createElement('span');
         span.className = 'pastille'; span.dataset.id = it.id;
         span.textContent = it.label;
-        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Retirer'); b.textContent = '×';
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Retirer ' + it.label); b.textContent = '×';
         span.appendChild(b); pastilles.appendChild(span);
       };
       pastilles.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') e.target.parentElement.remove(); });
@@ -195,7 +254,7 @@
   const lireSelecteur = (form, nom) => [...form.querySelectorAll(`[data-selecteur="${nom}"] .pastille`)].map((p) => Number(p.dataset.id));
 
   Hub.ui = {
-    html, brut, icone, lien, vide, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
-    section, kpi, toast, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
+    html, brut, icone, lien, vide, ariane, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
+    section, kpi, kpiMontants, montant, toast, signature, focalisables, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

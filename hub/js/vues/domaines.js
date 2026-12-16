@@ -147,8 +147,8 @@
     return !!mission && racines.length===1 && sous.length===1 && sous[0].id===mission.id;
   }
   function barrePilotage(ctx,espace) {
-    if(espace==='projets') return html`<p class="ariane">${lien('activites','Pilotage')} › Tout le cluster</p>`;
-    return html`<p class="ariane">${lien('activites','Pilotage')}</p>`;
+    if(espace==='projets') return H.ui.ariane([['activites','Pilotage']],'Tout le cluster');
+    return H.ui.ariane([],'Pilotage');
   }
   const cartes = items => html`<div class="wiki-tuiles">${items.map(([route, nom, symbole, detail]) =>
     lien(route, html`<span class="wiki-tuile-icone">${icone(symbole, 21)}</span><span class="wiki-tuile-texte"><strong>${nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'wiki-tuile'))}</div>`;
@@ -175,7 +175,7 @@
       const documents = ctx.db.lignes('documents').filter(d => !d.Archive && d.Type === 'Page wiki' && (d.Missions || []).includes(m.id));
       const parent = racines.find(r => r.id === m.Parent);
       return html`
-        <p class="ariane">${lien(cle, titre)} ${parent ? html` › ${lien(cle + '/mission/' + parent.id, parent.Nom)}` : ''}</p>
+        ${H.ui.ariane([[cle, titre], parent && [cle + '/mission/' + parent.id, parent.Nom]], m.Nom)}
         <header class="fiche-tete"><div><h2>${m.Nom}</h2>${m.Description ? html`<p>${m.Description}</p>` : ''}</div>
         </header>
         ${enfants.length ? H.dossiers.branches(ctx,cle,enfants) : ''}
@@ -208,7 +208,10 @@
       const s = sous.find(s => s.id === p?.Sous_mission);
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
       if (!p || p.Archive || !m || !s || (s.dispositifIndustriel&&!industrielle(ctx,p)) || (s.id !== m.id && s.Parent !== m.id)) return vide('Projet introuvable dans cette mission.');
-      return html`<p class="ariane">${lien(cle + '/mission/' + s.id, s.Nom)}</p>${H.vues.projets.rendre(ctx, ['projet', p.id], { depuisMission: true })}`;
+      // Le fil de la fiche part du domaine et passe par la mission d'origine.
+      const parent = racines.find(r => r.id === s.Parent);
+      const etapes = [[cle, definitions[cle][0]], parent && [cle + '/mission/' + parent.id, parent.Nom], [cle + '/mission/' + s.id, s.Nom]];
+      return H.vues.projets.rendre(ctx, ['projet', p.id], { depuisMission: etapes });
     };
   }
   H.domaines = { repereProjet, titreProjet, catalogueDirect, prospectsActifs, industrielle, nomIndustriel, classement, libelle, domaineImpose, domaineParNom, missionsDomaine, barrePilotage, pilotage };
@@ -221,7 +224,7 @@
   const pilier = t => /^P[123]$/.test(t.Code);
   const enfants = (liste, t) => liste.filter(x => x.Parent === t.id || (!x.Parent && pilier(t) && String(x.Code).startsWith(t.Code + '.')));
   const raccourcis = items => html`<div class="ex-liens">${items.map(([url,label]) => lien(url,label))}</div>`;
-  const fil = (...items) => html`<p class="ariane">${lien('cluster','Accueil')}${items.map(x=>html` › ${x}`)}</p>`;
+  const fil = (etapes, courant) => H.ui.ariane(etapes, courant);
   const carte = (url, titre, symbole, detail, note, ton) => lien(url, html`
     <span class="ex-icone">${icone(symbole,23)}</span><span class="ex-texte"><strong>${titre}</strong>
     <span>${detail}</span>${note ? html`<small>${note}</small>` : ''}</span><b aria-hidden="true">→</b>`, 'ex-carte ' + ton);
@@ -230,7 +233,7 @@
     if (page === 'international') {
       const selection = table => actifs(ctx,table).filter(x=>x.International === true || x.International === 1);
       const outils = H.vues.outilsEcosysteme;
-      return html`${fil(lien('activites','Pilotage'),'International')}<h2>International</h2>
+      return html`${fil([['activites','Pilotage']],'International')}<h2>International</h2>
         <p>Seules les fiches marquées « International » dans Grist sont affichées.</p>
         ${H.ui.section('Opportunités', outils.listeOpportunites(ctx,selection('opportunites').map(opportunite=>({opportunite,roles:[]}))))}
         ${H.ui.section('Interactions', outils.listeInteractions(ctx,selection('interactions'),Infinity))}

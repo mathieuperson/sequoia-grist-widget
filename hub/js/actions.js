@@ -47,7 +47,7 @@
   async function formulaireTache(ctx, d) {
     const t = d.id ? ctx.db.parId('taches', nombre(d.id)) : null;
     const [statuts, priorites] = await Promise.all([ctx.db.choix('taches', 'Statut'), ctx.db.choix('taches', 'Priorite')]);
-    const v = t || { Statut: 'À faire', Priorite: 'Normale', Opportunite: nombre(d.opportunite), Interaction: nombre(d.interaction), Projet: nombre(d.projet),
+    const v = t || { Titre: d.titreTache || '', Statut: 'À faire', Priorite: 'Normale', Opportunite: nombre(d.opportunite), Interaction: nombre(d.interaction), Projet: nombre(d.projet),
       Structures_concernees: d.structure ? [nombre(d.structure)] : [], Personnes_concernees: d.personne ? [nombre(d.personne)] : [] };
     const corps = html`
       ${!t ? contexteTravail(ctx, d) : ''}<label>Titre<input name="Titre" required value="${v.Titre || ''}" maxlength="300"></label>
@@ -358,9 +358,12 @@
     });
   }
 
-  function boutonEdition(table, r) {
+  // discret : variante des listes (lignes de tâches…) — petit bouton secondaire,
+  // nom accessible qui dit quoi : un seul primaire « Éditer » par écran, celui de la fiche.
+  function boutonEdition(table, r, discret) {
     if (!Object.hasOwn(fiches,table)||!r || r.Archive) return '';
-    return html`<button type="button" class="btn primaire" data-action="editer-fiche" data-table="${table}" data-id="${r.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Éditer</button>`;
+    const nom = discret ? 'Éditer ' + fiches[table] + ' « ' + (r.Titre || r.Nom || r.Objet || 'sans titre') + ' »' : '';
+    return html`<button type="button" class="btn ${discret ? 'petit discret' : 'primaire'}" data-action="editer-fiche" data-table="${table}" data-id="${r.id}" ${nom ? html`aria-label="${nom}" title="${nom}"` : ''}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg> Éditer</button>`;
   }
 
   const fiches={technologies:'la brique technologique',projets:'le projet',opportunites:'l’opportunité',structures:'la structure',personnes:'le contact',interactions:'l’interaction',taches:'la tâche'};

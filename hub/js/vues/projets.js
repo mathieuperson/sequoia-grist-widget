@@ -17,7 +17,8 @@
     return html`<article class="carte-opp" data-route="projets/opportunite/${o.id}">
       <header>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')}${badgePriorite(o.Priorite === 'Normale' ? '' : o.Priorite)}</header>
       ${partenaires.length ? html`<p class="meta">${partenaires.slice(0, 3).join(', ')}${partenaires.length > 3 ? '…' : ''}</p>` : ''}
-      <p class="meta">${nomsDispositifs(ctx, o.Dispositifs).join(', ')}${typeof o.Montant_estime === 'number' ? html` · <strong>${Hub.formatMontant(o.Montant_estime, o.Devise)}</strong>` : ''}</p>
+      <p class="meta">${[nomsDispositifs(ctx, o.Dispositifs).join(', '), Hub.metier.montantEstime(o) === null ? Hub.ui.montant(o) : html`<strong>${Hub.ui.montant(o)}</strong>`]
+        .filter((x) => String(x)).map((x, i) => html`${i ? ' · ' : ''}${x}`)}</p>
       ${etiquettes(e)}
       ${e.prochaine ? html`<p class="prochaine">→ ${e.prochaine.Titre}</p>` : ''}
     </article>`;
@@ -29,12 +30,11 @@
     if (q) ops = ops.filter((o) => Hub.contient([o.Titre, o.Commentaire, ...ctx.rel.partenairesOpportunite(o.id).map((s) => s.Nom + ' ' + (s.Sigle || ''))].join(' '), q));
     const cols = Hub.metier.colonnesEntonnoir(ops, etat.clos === 'oui');
     const actives = ops.filter(Hub.metier.opportuniteActive);
-    const montant = actives.reduce((n, o) => n + (typeof o.Montant_estime === 'number' ? o.Montant_estime : 0), 0);
     return html`<div class="barre-outils">
         <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher une opportunité ou un partenaire…" value="${q}">
         <label class="bascule"><input type="checkbox" data-etat-clos ${etat.clos === 'oui' ? 'checked' : ''}> Afficher les opportunités closes</label>
       </div>
-      <div class="kpis compacts">${kpi(actives.length, 'opportunités actives')}${kpi(Hub.formatMontant(montant) || '0 €', 'montant estimé en cours')}${kpi(ops.filter((o) => !o.Statut).length, 'statuts à fixer', { ton: ops.some((o) => !o.Statut) ? 'attention' : '' })}</div>
+      <div class="kpis compacts">${kpi(actives.length, 'opportunités actives')}${Hub.ui.kpiMontants(actives, 'montant estimé en cours')}${kpi(ops.filter((o) => !o.Statut).length, 'statuts à fixer', { ton: ops.some((o) => !o.Statut) ? 'attention' : '' })}</div>
       <div class="kanban">${cols.map((c) => html`<section class="colonne col-${c.groupe} ${c.items.length ? '' : 'col-vide'}">
         <header>${badgeStatut(c.statut)}<span class="compte">${c.items.length}</span></header>
         ${c.groupe === 'revue' ? html`<p class="aide">Statut historique non converti : à qualifier.</p>` : ''}
@@ -76,6 +76,14 @@
     </tbody></table>`;
   }
 
+  // En-tête des fiches dossier : « Éditer » (seul primaire), puis toujours
+  // Interaction et Tâche, dans cet ordre ; les actions propres à la fiche suivent.
+  const attributs = (a) => Hub.ui.brut(Object.entries(a).map(([k, v]) => ` ${k}="${Hub.echapper(v)}"`).join(''));
+  function actionsSuivi(cible, interaction) {
+    return html`<button type="button" class="btn" data-action="interaction"${attributs({ ...cible, ...interaction })}>${icone('bulle', 16)} Interaction</button>
+      <button type="button" class="btn" data-action="tache"${attributs(cible)}>${icone('plus', 16)} Tâche</button>`;
+  }
+
   function blocPilotage(ctx, table, r, e) {
     return section('Pilotage', html`<dl class="champs">
         <dt>Priorité</dt><dd>${badgePriorite(r.Priorite) || '—'}</dd>
@@ -113,23 +121,22 @@
     const { listeInteractions, apercu } = Hub.vues.outilsEcosysteme;
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
-      <p class="ariane">${lien('projets', 'Opportunités')} ›</p>
+      ${Hub.ui.ariane([['activites', 'Pilotage'], ['projets', 'Opportunités']], o.Titre || 'Sans titre')}
       <header class="fiche-tete">
         <div class="fiche-titre"><h2>${o.Titre || 'Sans titre'}</h2>
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">
           ${Hub.actions.boutonEdition("opportunites",o)}
-          ${conversion ? html`<button type="button" class="btn primaire" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
-          ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn primaire'))}
-          <button type="button" class="btn" data-action="interaction" data-opportunite="${o.id}">${icone('bulle', 16)} Interaction</button>
-          <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
+          ${actionsSuivi({ 'data-opportunite': o.id })}
+          ${conversion ? html`<button type="button" class="btn" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
+          ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn'))}
         </div>
       </header>
       ${apercu(ctx, { groupes: groupesApercu(o, f.acteurs, 'opportunite'), themes: o.Thematiques })}
       ${inaccessible ? html`<p class="bandeau attention">Un projet est déjà référencé mais sa fiche est archivée ou inaccessible. Vérifiez le lien dans Grist avant toute nouvelle création.</p>` : ''}
       ${!o.Statut ? html`<p class="bandeau attention">${icone('alerte', 16)} Statut historique non converti au modèle V1 : à qualifier. Un projet ne sera créé que si la concrétisation est établie.</p>` : ''}
       <div class="kpis compacts">
-        ${kpi(typeof o.Montant_estime === 'number' ? Hub.formatMontant(o.Montant_estime, o.Devise) : '—', 'montant estimé')}
+        ${kpi(Hub.ui.montant(o), 'montant estimé')}
         ${kpi(o.Echeance ? Hub.formatDate(o.Echeance) : '—', 'échéance')}
         ${kpi(o.Date_debut_collaboration ? Hub.formatDate(o.Date_debut_collaboration) : '—', 'début de collaboration')}
         ${kpi(o.Sous_mission ? (Hub.domaines.industrielle(ctx,o)?'Chaires industrielles':Hub.domaines.libelle(ctx.rel.libelle('missions', o.Sous_mission))) : '—', 'sous-mission')}
@@ -166,11 +173,12 @@
     const { apercu, listeInteractions } = Hub.vues.outilsEcosysteme;
     const dates = [['Début', p.Date_debut_reelle || p.Date_debut_prevue], ['Fin', p.Date_fin_reelle || p.Date_fin_prevue]].filter(([, d]) => d);
     return html`
-      ${chaire ? html`<p class="ariane">${lien('recherche','Recherche')} › ${lien('recherche/chaires','Chaires')}</p>` : depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
+      ${Hub.ui.ariane(Array.isArray(depuisMission) ? depuisMission : chaire ? [['recherche', 'Recherche'], ['recherche/chaires', 'Chaires']]
+        : [['activites', 'Pilotage'], ['projets/portefeuille', 'Projets']], p.Titre || 'Sans titre')}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
         <p>${badge(chaire ? p.Type_chaire || 'Chaire' : p.Type, 'discret')} ${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}
-          <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button>
+          ${actionsSuivi({ 'data-projet': p.id }, { 'data-reunion': 'oui' })}
           ${chaire ? Hub.chaires.pageOfficielle(p, 'bouton') : ''}</div>
       </header>
       ${apercu(ctx, { groupes: groupesApercu(p, f.parties, nature), themes: p.Thematiques })}
@@ -193,6 +201,7 @@
       </div>`;
   }
 
+  Hub.vues.outilsDossiers = { actionsSuivi };
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     apres(contenu) {

@@ -28,7 +28,8 @@
   const routeMission = (m) => `wiki/mission/${m.id}`;
   const routePage = (p) => `wiki/${p.id}`;
   const nombreSousMissions = (n) => `${n} sous-mission${n === 1 ? '' : 's'}`;
-  const nav = (contenu) => html`<nav class="ariane wiki-ariane" aria-label="Fil d’Ariane">${lien('wiki', 'Documentation du Cluster')}${contenu}</nav>`;
+  // Fil commun (Hub.ui.ariane) : racine du Wiki, étapes intermédiaires, puis page courante.
+  const nav = (etapes, courant) => Hub.ui.ariane([['wiki', 'Documentation du Cluster'], ...etapes], courant);
   const tuilePage = (p) => tuile({ route: routePage(p), titre: p.Titre || 'Sans titre', symbole: 'livre', ton: 'violet' });
 
   function equipePool(ctx) {
@@ -132,7 +133,7 @@
   }
 
   function presentationCluster() {
-    return html`<div class="wiki">${nav(html`<span aria-current="page">À propos du Cluster</span>`)}
+    return html`<div class="wiki">${nav([], 'À propos du Cluster')}
       <header class="wiki-entete"><span class="wiki-tuile-icone">${icone('institution', 24)}</span><div>
         <h2>À propos du Cluster</h2><p>SequoIA signifie Sécurité, Confiance, IA. Porté par l’Université de Rennes, le Cluster fédère des acteurs académiques, industriels et institutionnels autour d’une IA qui inspire confiance et contribue à la sécurité des systèmes numériques.</p>
       </div></header>
@@ -165,7 +166,7 @@
       || String(t.Code || '').startsWith(axe.code + '.')).map((t) => t.id) : []);
     const projets = ctx.db.lignes('projets').filter((p) => !p.Archive && Array.isArray(p.Thematiques)
       && p.Thematiques.some((id) => ids.has(id)));
-    return html`<div class="wiki">${nav(html`${axe ? lien('wiki/thematiques', 'Axes scientifiques') : ''}<span aria-current="page">${titre}</span>`)}
+    return html`<div class="wiki">${nav([...(axe ? [['wiki/thematiques', 'Axes scientifiques']] : [])], titre)}
       <header class="wiki-entete"><span class="wiki-tuile-icone">${icone(axe?.symbole || 'etincelle', 24)}</span><div><h2>${titre}</h2>
         <p>${axe?.resume || 'La feuille de route associe un pilier fondamental à deux domaines d’application. Leurs travaux se rejoignent autour de la confiance et de la sécurité dans et par les systèmes numériques.'}</p>
       </div></header>
@@ -289,7 +290,7 @@
         const pool = missions.find((m) => Hub.relations.estPool(m.Nom));
         const poolPages = pages.filter((p) => Hub.relations.estPool(titreEditorial(p.Titre)));
         const poolProjets = pool ? ctx.db.lignes('projets').filter((p) => !p.Archive && p.Sous_mission === pool.id) : [];
-        return html`<div class="wiki">${nav(html`${lien('wiki/innovation', 'Innovation et partenariats')}<span aria-current="page">Pool d’ingénieurs</span>`)}
+        return html`<div class="wiki">${nav([['wiki/innovation', 'Innovation et partenariats']], 'Pool d’ingénieurs')}
           <header class="wiki-entete"><span class="wiki-tuile-icone">${icone('personne', 24)}</span><div><h2>Pool d’ingénieurs</h2></div></header>
           ${equipePool(ctx)}
           ${groupe('Projets accompagnés', poolProjets.map((p) => tuile({ route: `projets/projet/${p.id}`, titre: p.Titre, symbole: 'coche', ton: 'vert' })), 'Aucun projet rattaché au pool.')}
@@ -298,18 +299,18 @@
       }
       if (params[0] === 'presentation') return presentationCluster();
       if (params[0] === 'thematiques') return feuilleDeRoute(ctx, params[1]);
-      if (params[0] === 'opportunites') return html`<div class="wiki">${nav(html`<span aria-current="page">Opportunités publiques</span>`)}
+      if (params[0] === 'opportunites') return html`<div class="wiki">${nav([], 'Opportunités publiques')}
         <header class="wiki-entete"><span class="wiki-tuile-icone">${icone('cible', 24)}</span><div><h2>Opportunités publiques</h2>
           <p>Les calendriers et conditions de candidature sont accessibles sur le site du Cluster.</p></div></header>
         ${sources('Appels et recrutements', ressourcesOfficielles.opportunites)}
       </div>`;
-      if (params[0] === 'documents') return html`<div class="wiki">${nav(html`${lien('wiki/referentiels', 'Référentiels')}<span aria-current="page">Pages du Wiki</span>`)}
+      if (params[0] === 'documents') return html`<div class="wiki">${nav([['wiki/referentiels', 'Référentiels']], 'Pages du Wiki')}
         ${groupe('Pages du Wiki', pages.map(tuilePage), 'Aucune page wiki pour le moment.')}
       </div>`;
       const rubrique = Object.hasOwn(rubriques, params[0]) ? params[0] : null;
       if (rubrique) {
         const r = rubriques[rubrique];
-        return html`<div class="wiki">${nav(html`<span aria-current="page">${r.titre}</span>`)}
+        return html`<div class="wiki">${nav([], r.titre)}
           <header class="wiki-entete"><span class="wiki-tuile-icone">${icone(r.symbole, 24)}</span>
             <div><h2>${r.titre}</h2><p>${introductions[rubrique] || r.description}</p></div>
           </header>
@@ -327,7 +328,7 @@
         const rubriquePage = Object.keys(rubriques).find((cle) => titreEditorial(page.Titre) === titreEditorial(rubriques[cle].titre));
         const version = versionCourante(ctx, page);
         const rattachements = Array.isArray(page.Missions) ? page.Missions.map((id) => parId.get(id)).filter(Boolean) : [];
-        return html`<div class="wiki">${nav(html`<span aria-current="page">${page.Titre}</span>`)}
+        return html`<div class="wiki">${nav([], page.Titre)}
           <article class="page-wiki"><h2>${page.Titre}</h2>
             <p class="meta">${version ? `Version ${version.Version} publiée le ${Hub.formatDate(version.Date_version, { utc: false })}` : 'Aucune version publiée'}</p>
             ${version && version.Contenu_markdown ? html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(version.Contenu_markdown))}</div>` : vide('Cette page n’a pas encore de contenu publié.')}
@@ -348,7 +349,7 @@
         const tuileDossier = (r, type, symbole, ton) => tuile({
           route: `projets/${type}/${r.id}`, titre: r.Titre || 'Sans titre', symbole, ton, detail: badgeStatut(r.Statut),
         });
-        return html`<div class="wiki">${nav(html`${parent ? lien(routeMission(parent), libelleMission(parent)) : ''}<span aria-current="page">${libelleMission(mission)}</span>`)}
+        return html`<div class="wiki">${nav([...(parent ? [[routeMission(parent), libelleMission(parent)]] : [])], libelleMission(mission))}
           <header class="wiki-entete"><span class="wiki-tuile-icone">${icone(parent ? 'cible' : 'reseau', 24)}</span>
             <div><h2>${libelleMission(mission)}</h2>${mission.Description ? html`<p>${mission.Description}</p>` : ''}</div>
           </header>

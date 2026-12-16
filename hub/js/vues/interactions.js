@@ -114,16 +114,19 @@
     const parCote = { Partenaire: [], Cluster: [], Autre: [] };
     f.participants.forEach((p) => (parCote[p.Cote] || parCote.Autre).push(p));
     const jour = Hub.aujourdhuiDate(i.Date ?? ctx.now);
+    const taches = section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length });
     return html`
-      <p class="ariane">${lien('interactions', 'Journal')} ›</p>
+      ${Hub.ui.ariane([['activites', 'Pilotage'], ['interactions', 'Interactions']], i.Objet || 'Sans objet')}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
         <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p></div>
-        <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
+        <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}" title="Créer une tâche de suivi de cet échange">${icone('plus', 16)} Tâche de suivi</button></div></header>
       <div class="grille-2 large-gauche">
         <div>
+          ${/* Ce qu'on relit le plus (suites, échéance, tâches) passe avant le compte rendu, souvent long. */''}
+          ${i.Suites || i.Prochaine_echeance ? section('Suites', html`${i.Prochaine_echeance ? html`<p class="meta">Prochaine échéance : ${Hub.formatDate(i.Prochaine_echeance)} (${Hub.formatJourRelatif(i.Prochaine_echeance, ctx.now)})</p>` : ''}${i.Suites ? renduNotes(i.Suites) : ''}`) : ''}
+          ${f.taches.length ? taches : ''}
           ${section('Compte rendu', i.Compte_rendu ? renduNotes(i.Compte_rendu) : vide('Pas de compte rendu.'))}
-          ${i.Suites || i.Prochaine_echeance ? section('Suites', html`${i.Suites ? renduNotes(i.Suites) : ''}${i.Prochaine_echeance ? html`<p class="meta">Prochaine échéance : ${Hub.formatDate(i.Prochaine_echeance)} (${Hub.formatJourRelatif(i.Prochaine_echeance, ctx.now)})</p>` : ''}`) : ''}
-          ${section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length })}
+          ${f.taches.length ? '' : taches}
         </div>
         <div>
           ${participantsParCote(ctx, 'Partenaires', parCote.Partenaire, jour)}

@@ -134,7 +134,7 @@
       ${i.Suites ? html`<p class="meta">Suites : ${i.Suites.length > 160 ? i.Suites.slice(0, 160) + '…' : i.Suites}</p>` : ''}</div></li>`;
   }
   const listeInteractions = (ctx, its, max) => (its.length ? html`<ul class="chronologie">${its.slice(0, max || 12).map((i) => ligneInteraction(ctx, i))}</ul>${its.length > (max || 12) ? html`<p class="meta">et ${its.length - (max || 12)} plus ancienne(s)</p>` : ''}` : vide('Aucune interaction enregistrée.'));
-  const listeOpportunites = (ctx, ops) => (ops.length ? html`<ul class="liste-simple">${ops.map(({ opportunite: o, roles }) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')} ${badgeStatut(o.Statut)}<span class="meta">${roles.join(', ')}${typeof o.Montant_estime === 'number' ? ' · ' + Hub.formatMontant(o.Montant_estime, o.Devise) : ''}</span></li>`)}</ul>` : vide('Aucune opportunité.'));
+  const listeOpportunites = (ctx, ops) => (ops.length ? html`<ul class="liste-simple">${ops.map(({ opportunite: o, roles }) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')} ${badgeStatut(o.Statut)}<span class="meta">${[roles.join(', '), Hub.formatMontant(Hub.metier.montantEstime(o), o.Devise)].filter(Boolean).join(' · ')}</span></li>`)}</ul>` : vide('Aucune opportunité.'));
   const listeProjets = (ctx,ps) => (ps.length ? html`<ul class="liste-simple">${ps.map((p) => html`<li>${lien(`projets/projet/${p.id}`, Hub.domaines.titreProjet(p,Hub.domaines.repereProjet(ctx,p)))} ${badgeStatut(p.Statut)}</li>`)}</ul>` : vide('Aucun projet.'));
 
   function annuaire(titre, nombre, recherche, filtres, contenu, etat) {
@@ -259,8 +259,8 @@
     const web = Hub.urlSure(s.Site_web);
     const actives = f.opportunites.filter((x) => Hub.metier.opportuniteActive(x.opportunite));
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
-    const filAriane = html`<nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/structures', 'Structures')}
-      ${f.parents.map((p) => html`<span>›</span> ${lien(`ecosysteme/structure/${p.id}`, p.Nom)}`)}</nav>`;
+    const filAriane = Hub.ui.ariane([['ecosysteme', 'Écosystème'], ['ecosysteme/structures', 'Structures'],
+      ...f.parents.map((p) => [`ecosysteme/structure/${p.id}`, p.Nom])], s.Nom);
     return html`
       ${filAriane}
       <header class="fiche-tete crm-fiche">
@@ -310,7 +310,7 @@
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     const coordonnees = f.coordonnees.filter((c) => !c.Date_fin);
     return html`
-      <nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/personnes', 'Contacts')}</nav>
+      ${Hub.ui.ariane([['ecosysteme', 'Écosystème'], ['ecosysteme/personnes', 'Contacts']], nom)}
       <header class="fiche-tete crm-fiche">
         ${avatar(nom, 'grand')}
         <div class="fiche-titre"><h2>${nom}</h2>
