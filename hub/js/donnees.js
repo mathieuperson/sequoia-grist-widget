@@ -10,7 +10,7 @@
   class ErreurDonnees extends Error {}
 
   // Tables dans lesquelles le widget a le droit d'écrire (refus par défaut).
-  const ECRITURE = ['technologies','structures','sites','coordonnees','interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements'];
+  const ECRITURE = ['technologies','structures','sites','coordonnees','interactions', 'participants', 'taches', 'opportunites', 'historiqueOpportunites', 'projets', 'historiqueProjets', 'acteursOpportunites', 'partiesPrenantes', 'personnes', 'rattachements', 'relationsStructures'];
   // Colonnes que le widget n'écrit jamais : identité, traçabilité, calculs.
   const PROTEGEES = ['id', 'UID', 'Date_creation', 'Date_maj', 'Source', 'ID_externe', 'manualSort'];
 
@@ -135,7 +135,8 @@
       const actions = operations.map((op) => {
         const t = physiquePourEcriture(op.table);
         if (op.type === 'creer') {
-          if(['structures','sites','coordonnees'].includes(op.table)) throw new ErreurDonnees('Création non autorisée.');
+          // Structures et sites se créent dans Grist (dédoublonnage) ; les coordonnées et liens, depuis les fiches.
+          if(['structures','sites'].includes(op.table)) throw new ErreurDonnees('Création non autorisée.');
           if (op.idTemporaire != null && (!Number.isInteger(op.idTemporaire) || op.idTemporaire >= 0)) {
             throw new ErreurDonnees('Identifiant temporaire invalide');
           }

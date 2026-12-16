@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><link rel="stylesheet" href="../../hub/hub.css"></head>
+<body><div id="hub"><main id="hub-contenu"></main></div>
+<script src="../../hub/js/noyau.js"></script>
+<script src="../../hub/js/schema.js"></script>
+<script src="../../hub/js/relations.js"></script>
+<script src="../../hub/js/metier.js"></script>
+<script src="../../hub/js/markdown.js"></script>
+<script src="../../hub/js/composants.js"></script>
+<script src="../../hub/js/formulaires.js"></script>
+<script src="../../hub/js/actions.js"></script>
+<script src="../../hub/js/vues/taches.js"></script>
+<script src="../../hub/js/vues/ecosysteme.js"></script>
+<script src="../../hub/js/vues/domaines.js"></script>
+<script src="../../hub/js/vues/projets.js"></script>
+<script src="../../hub/js/vues/chaires.js"></script>
+<script src="../../hub/js/vues/technologies.js"></script>
+<script>
+const H=window.Hub;
+const C=(id,type,extra)=>({id,fields:Object.assign({type,isFormula:false},extra||{})});
+const ch=l=>({widgetOptions:JSON.stringify({choices:l})});
+const COLS={
+ personnes:[C('Nom','Text'),C('Prenom','Text'),C('ORCID','Text'),C('IdHAL','Text'),C('LinkedIn','Text'),C('Thematiques','RefList:Thematiques'),C('Commentaire','Text'),C('Archive','Bool'),C('Confidentialite','Choice',ch(['Public','Interne','Restreint','Confidentiel'])),C('Labellise_SequoIA','Bool')],
+ rattachements:[C('Personne','Ref:Personnes'),C('Structure','Ref:Hub_Structures'),C('Fonction','Text')],
+ projets:[C('Titre','Text'),C('Acronyme','Text'),C('Type','Choice',ch(['Chaire','CIFRE',"Pool d'ingénieurs"])),C('Statut','Choice',ch(['En cours','Terminé'])),C('Priorite','Choice',ch(['Haute','Normale','Basse'])),C('Description','Text'),C('Thematiques','RefList:Thematiques'),C('Date_debut_reelle','Date'),C('Date_fin_prevue','Date'),C('URL','Text'),C('Implication_SequoIA','ChoiceList',ch(['Financement','Animation'])),C('Confidentialite','Choice',ch(['Interne','Restreint'])),C('Archive','Bool')],
+};
+const tables={
+ thematiques:[{id:1,Code:'P1',Nom_FR:'IA fondamentale'},{id:2,Code:'P3',Nom_FR:'IA, environnement et océan'},{id:3,Code:'P3.2',Parent:2,Nom_FR:'Observation et télédétection'}],
+ personnes:[{id:1,Prenom:'Jean',Nom:'Exemple',Labellise_SequoIA:true,IdHAL:'jean-exemple',Thematiques:['L',2],Confidentialite:'Restreint',ORCID:'',LinkedIn:'',Commentaire:'',Archive:false},{id:2,Prenom:'Alice',Nom:'Démo',Archive:false}],
+ structures:[{id:10,Nom:'ODYSSEY',Nature:'Recherche'},{id:11,Nom:'Lab-STICC',Nature:'Recherche'},{id:12,Nom:'IMT Atlantique',Nature:'Académique'},{id:13,Nom:'OSE',Nature:'Recherche',Sigle:'OSE'},{id:14,Nom:'Entreprise Démo',Nature:'Economique'}],
+ rattachements:[{id:100,Personne:1,Structure:10,Fonction:''},{id:101,Personne:1,Structure:11,Fonction:''},{id:102,Personne:1,Structure:12,Fonction:'Professeur'}],
+ coordonnees:[{id:200,Personne:1,Type:'Email',Valeur:'jean.exemple@exemple.fr',Principale:true}],
+ projets:[{id:5,Titre:'Chaire Démo',Type:'Chaire',Statut:'En cours',Thematiques:[1],Confidentialite:'Interne',Archive:false,Acronyme:'',Priorite:null,Description:'',Date_debut_reelle:null,Date_fin_prevue:null,URL:'',Implication_SequoIA:['L','Animation']}],
+ partiesPrenantes:[{id:300,Projet:5,Personne:1,Role:'Titulaire'},{id:301,Projet:5,Structure:14,Role:'Partenaire'}],
+};
+COLS.coordonnees=[C('Personne','Ref:Personnes'),C('Type','Choice',ch(['Email','Téléphone'])),C('Valeur','Text')];
+COLS.partiesPrenantes=[C('Projet','Ref:Projets'),C('Personne','Ref:Personnes'),C('Structure','Ref:Hub_Structures'),C('Role','Choice')];
+window.OPS=null;
+const physiques={personnes:'Personnes',structures:'Hub_Structures',thematiques:'Thematiques',rattachements:'Rattachements',coordonnees:'Coordonnees',projets:'Projets',partiesPrenantes:'Parties_prenantes',relationsStructures:'Relations_structures'};
+// RefList au format Grist ['L',…] → listes simples comme dans le Hub
+for(const t of Object.values(tables))for(const r of t)for(const k in r)if(Array.isArray(r[k])&&r[k][0]==='L')r[k]=r[k].slice(1);
+const db={etat:{physiques},lignes:k=>tables[k]||[],parId:(k,id)=>(tables[k]||[]).find(r=>r.id===id)||null,disponible:k=>!!physiques[k],abonner(){},
+  colonnesEdition:async k=>COLS[k],choix:async(k,c)=>[...new Set((tables[k]||[]).map(r=>r[c]).filter(Boolean))],executer:async ops=>{window.OPS=ops;return [];},charger:async()=>{}};
+const ctx={db,rel:H.relations.relier(db),now:new Date('2026-12-16'),naviguer(){}};
+window.ctx=ctx;
+const v=new URLSearchParams(location.search).get('v')||'personne';
+H.actions.executer('editer-fiche',ctx,v==='projet'?{table:'projets',id:'5'}:{table:'personnes',id:'1'});
+</script></body></html>
