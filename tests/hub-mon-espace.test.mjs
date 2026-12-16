@@ -37,7 +37,11 @@ for (const t of ts) {
   assert.match(page, /<header class="liste-tete" data-titre-vue="[^"]+"><h2>[^<]+ <span class="compte">\d+<\/span><\/h2>/, t.label + ' : titre explicite et nombre');
 }
 const n = Object.fromEntries(ts.map((t) => [t.route.split('/').pop(), t.n]));
-assert.deepEqual(n, { retard: 1, aujourdhui: 0, semaine: 2, critiques: 1, surveiller: 4, statuts: 0, relances: 1 });
+assert.deepEqual(n, { retard: 1, aujourdhui: 0, semaine: 2, critiques: 1, surveiller: 5, statuts: 0, relances: 1 });
+// Prochaine action en retard (banc : 15 jours) : le dossier est « à surveiller », étiquette « Action en retard ».
+const surv = String(H.vues.monespace.rendre(ctx, ['liste', 'surveiller']));
+assert.match(surv, /href="#\/projets\/opportunite\/3">Apprentissage frugal pour capteurs<\/a> <span class="etats"><span class="etat etat-alerte">Action en retard<\/span><\/span>/);
+assert.match(surv, /prochaine action : <button type="button" class="lien-bouton" data-action="tache" data-id="11">/);
 // Liste vide : un message, pas une erreur ; liste inconnue : message et retour.
 assert.match(String(H.vues.monespace.rendre(ctx, ['liste', 'aujourdhui'])), /Rien à échéance aujourd’hui/);
 assert.match(String(H.vues.monespace.rendre(ctx, ['liste', 'inconnue'])), /Cette liste n’existe pas/);
@@ -77,6 +81,9 @@ assert.deepEqual(e.etiquettes.map((x) => [x.cle, x.niveau]), [['sansAction', 'di
 assert.equal(H.metier.etats({ taches: [{ Statut: 'En attente' }], now }).gravite, 'critique');
 assert.equal(H.metier.etats({ taches: [{ Statut: 'À faire' }], echeance: now - 3 * J, now }).gravite, 'critique');
 assert.equal(H.metier.etats({ taches: [{ Statut: 'À faire' }], now }).gravite, null);
+const enRetard = H.metier.etats({ taches: [{ Statut: 'À faire', Echeance: Date.parse('2026-12-10T00:00:00Z') / 1000 }], now });
+assert.deepEqual([enRetard.gravite, enRetard.etiquettes.map((x) => x.cle)], ['surveiller', ['actionRetard']]);
+assert.equal(H.metier.etats({ taches: [{ Statut: 'À faire', Echeance: Date.parse('2026-12-16T00:00:00Z') / 1000 }], now }).gravite, null, 'échéance du jour : pas en retard');
 assert.equal(H.metier.etats({ taches: [{ Statut: 'À faire' }], actif: false, now }).gravite, null, 'dossier clos : rien');
 // Kanban : « Sans prochaine action » n'est plus orange.
 const kanban = String(H.vues.projets.rendre(ctx, [], {}));

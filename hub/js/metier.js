@@ -59,6 +59,9 @@
   const ETATS = [
     { cle: 'bloque', label: 'Bloqué', niveau: 'critique', gravite: 'critique' },
     { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique', gravite: 'critique' },
+    // La prochaine action a passé son échéance : le dossier n'est pas bloqué,
+    // mais il glisse ; à surveiller (la tâche elle-même est déjà « en retard »).
+    { cle: 'actionRetard', label: 'Action en retard', niveau: 'alerte', gravite: 'surveiller' },
     { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'discret', gravite: 'surveiller' },
     { cle: 'froid', label: 'Froid', niveau: 'alerte', gravite: 'surveiller' },
     { cle: 'stagne', label: 'Stagne', niveau: 'info', gravite: 'surveiller' },
@@ -86,6 +89,7 @@
     e.flags = {
       bloque: e.actif && !!e.bloque,
       retard: e.actif && echeanceJ !== null && echeanceJ < 0,
+      actionRetard: e.actif && !!e.prochaine && (Hub.joursJusqua(e.prochaine.Echeance, o.now) ?? 0) < 0,
       sansAction: e.actif && !e.bloque && !e.prochaine,
       froid: e.actif && e.joursSansEchange !== null && e.joursSansEchange > s.froid,
       stagne: e.actif && e.joursEtape !== null && e.joursEtape > s.stagne,
@@ -93,7 +97,7 @@
     };
     // Au plus trois étiquettes, les plus graves d'abord.
     e.etiquettes = ETATS.filter((x) => e.flags[x.cle]).slice(0, 3);
-    e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.aRevoir ? 2 : 0) + (e.flags.stagne ? 1 : 0);
+    e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.actionRetard ? 5 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.aRevoir ? 2 : 0) + (e.flags.stagne ? 1 : 0);
     e.gravite = e.flags.bloque || e.flags.retard ? 'critique' : e.urgence > 0 ? 'surveiller' : null;
     return e;
   }
