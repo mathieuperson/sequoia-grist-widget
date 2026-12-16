@@ -58,6 +58,10 @@ await p.click('[data-etat-periode="annee"]'); await p.waitForTimeout(250);
 assert.equal(await p.getAttribute('[data-etat-periode="annee"]', 'aria-pressed'), 'true');
 assert.equal(await p.evaluate(() => document.activeElement.dataset.etatPeriode), 'annee', 'le focus reste sur la période choisie');
 assert.match(await p.textContent('.ind-groupe'), /Année 2026|Année \d{4}/);
+// La cellule « Total (éléments distincts) » a le même fond que ses chiffres.
+const fonds = await p.evaluate(() => [...document.querySelectorAll('.ind-piliers tfoot tr > *')].map((c) => getComputedStyle(c).backgroundColor));
+assert.equal(new Set(fonds).size, 1, 'ligne Total homogène : ' + fonds.join(' / '));
+assert.equal(await p.textContent('.ind-piliers tfoot th'), 'Total (éléments distincts)');
 // Une case du tableau des piliers ouvre la liste exacte ; Retour ramène aux Indicateurs, même période.
 const cas = await p.evaluate(() => { const a = document.querySelector('.ind-piliers tbody a'); return [a.getAttribute('href'), Number(a.textContent)]; });
 await p.click(`.ind-piliers a[href="${cas[0]}"]`); await p.waitForTimeout(250);

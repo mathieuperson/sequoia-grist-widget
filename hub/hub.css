@@ -1247,7 +1247,8 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .ind-piliers-scroll {overflow-x:auto}
 .ind-piliers th[scope=row] {font-weight:500;color:var(--texte);background:none;border-bottom:1px solid var(--sep);font-size:13px}
 .ind-piliers tbody tr,.ind-piliers tfoot tr {cursor:default}
-.ind-piliers tfoot th,.ind-piliers tfoot td {font-weight:700;border-bottom:0;background:var(--surface-2)}
+/* th[scope=row] : même spécificité que la règle des en-têtes de ligne, sinon « Total » restait blanc. */
+.ind-piliers tfoot th[scope=row],.ind-piliers tfoot td {font-weight:700;border-bottom:0;background:var(--surface-2)}
 .ind-piliers td.num a {display:inline-block;min-width:24px;font-weight:700}
 .ind-piliers .chip {margin-right:4px}
 .ind-piliers .pilier-P1 {background:#ede5ff;color:#5b21a1}
