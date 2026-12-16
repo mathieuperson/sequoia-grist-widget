@@ -127,8 +127,8 @@
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">
           ${Hub.actions.boutonEdition("opportunites",o)}
-          ${actionsSuivi({ 'data-opportunite': o.id })}
           ${conversion ? html`<button type="button" class="btn" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
+          ${actionsSuivi({ 'data-opportunite': o.id })}
           ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn'))}
         </div>
       </header>
@@ -201,7 +201,7 @@
       </div>`;
   }
 
-  Hub.vues.outilsDossiers = { actionsSuivi };
+  Hub.vues.outilsDossiers = { actionsSuivi, natureDossier };
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     apres(contenu) {

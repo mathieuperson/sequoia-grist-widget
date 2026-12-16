@@ -252,12 +252,94 @@
         ${types.map((t) => html`<option value="${t}" ${t === type ? 'selected' : ''}>${t}</option>`)}</select>` });
   }
 
+  // ---- Bandeau « Préparer le RDV » (fiches structure et contact) ----
+  // Ce qu'on relit dans les deux minutes avant un rendez-vous : le dernier
+  // échange et ses suites, ce qui est promis ou à venir, les dossiers actifs,
+  // qui on a réellement rencontré (structure) et le positionnement scientifique.
+  // Tout vient des données déjà chargées ; chaque élément ouvre sa fiche.
+  function preparerRdv(ctx, type, id) {
+    const f = type === 'structure' ? ctx.rel.ficheStructure(id) : ctx.rel.fichePersonne(id);
+    if (!f) return null;
+    const now = typeof ctx.now === 'number' ? ctx.now : Hub.maintenant();
+    const M = Hub.metier;
+    const datees = f.interactions.filter((i) => !i.Archive && typeof i.Date === 'number');
+    // Un rendez-vous planifié (date future) n'est pas le « dernier échange ».
+    const passes = datees.filter((i) => i.Date <= now);
+    const aVenir = datees.filter((i) => i.Date > now).sort((a, b) => a.Date - b.Date);
+    const echeances = f.interactions.filter((i) => !i.Archive && (Hub.joursJusqua(i.Prochaine_echeance, now) ?? -1) >= 0)
+      .sort((a, b) => a.Prochaine_echeance - b.Prochaine_echeance);
+    const contacts = [];
+    if (type === 'structure') {
+      // Personnes vues en échange au titre de cette structure, les plus fréquentes d'abord.
+      const vus = new Map();
+      (ctx.rel.index().participantsParStructure.get(id) || []).forEach((p) => {
+        const i = ctx.db.parId('interactions', p.Interaction);
+        if (!p.Personne || !i || i.Archive || typeof i.Date !== 'number' || i.Date > now) return;
+        const x = vus.get(p.Personne) || { id: p.Personne, interactions: new Set(), dernier: 0 };
+        x.interactions.add(i.id); x.dernier = Math.max(x.dernier, i.Date);
+        vus.set(p.Personne, x);
+      });
+      [...vus.values()].map((x) => ({ personne: ctx.db.parId('personnes', x.id), echanges: x.interactions.size, dernier: x.dernier }))
+        .filter((x) => x.personne && !x.personne.Archive)
+        .sort((a, b) => b.echanges - a.echanges || b.dernier - a.dernier)
+        .forEach((x) => contacts.push(x));
+    }
+    const entite = type === 'structure' ? f.structure : f.personne;
+    return {
+      dernier: passes[0] || null,
+      prochain: aVenir[0] || null,
+      echeances,
+      taches: f.taches.filter((t) => !t.Archive && M.tacheOuverte(t)).sort(M.trierTaches),
+      opportunites: f.opportunites.map((x) => x.opportunite).filter((o) => !o.Archive && M.opportuniteActive(o)),
+      projets: f.projets.filter((p) => !p.Archive && M.projetActif(p)),
+      contacts,
+      themes: entite.Thematiques || [],
+    };
+  }
+  // Suites : les premières lignes, sans puces Markdown, pour une lecture d'un coup d'œil.
+  function lignesSuites(texte, max) {
+    const lignes = String(texte || '').split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+    return { lignes: lignes.slice(0, max).map((l) => (l.length > 140 ? l.slice(0, 139) + '…' : l)), reste: Math.max(0, lignes.length - max) };
+  }
+  function bandeauRdv(ctx, type, id) {
+    const r = preparerRdv(ctx, type, id);
+    if (!r) return '';
+    const now = typeof ctx.now === 'number' ? ctx.now : Hub.maintenant();
+    const plus = (n, route, texte) => (n > 0 ? html`<li class="rdv-plus">${route ? lien(route, texte) : texte}</li>` : '');
+    const d = r.dernier;
+    const suites = d && lignesSuites(d.Suites, 3);
+    const echeance = r.echeances[0];
+    const dernier = d ? html`<p class="rdv-objet">${lien(`interactions/${d.id}`, d.Objet || 'Sans objet')}</p>
+        <p class="meta">${Hub.formatDate(d.Date, { utc: false })} · ${Hub.formatJourRelatif(Hub.aujourdhuiDate(d.Date), now)}${d.Type ? ` · ${d.Type}` : ''}</p>
+        ${suites.lignes.length ? html`<p class="rdv-etiquette">Suites</p><ul class="rdv-suites">${suites.lignes.map((l) => html`<li>${l}</li>`)}${suites.reste ? html`<li class="rdv-plus">${lien(`interactions/${d.id}`, `et ${suites.reste} autre${suites.reste > 1 ? 's' : ''}…`)}</li>` : ''}</ul>`
+          : html`<p class="ap-vide">Pas de suites notées.</p>`}`
+      : html`<p class="ap-vide">Aucun échange enregistré.</p>`;
+    const avenir = [
+      r.prochain ? html`<li>${icone('calendrier', 13)} ${lien(`interactions/${r.prochain.id}`, r.prochain.Objet || 'Rendez-vous')}<small>${Hub.formatDate(r.prochain.Date, { utc: false })} · ${Hub.formatJourRelatif(Hub.aujourdhuiDate(r.prochain.Date), now)}</small></li>` : '',
+      echeance ? html`<li>${icone('alerte', 13)} ${lien(`interactions/${echeance.id}`, `Échéance annoncée · ${echeance.Objet || 'échange sans objet'}`)}<small>${Hub.formatDate(echeance.Prochaine_echeance)} · ${Hub.formatJourRelatif(echeance.Prochaine_echeance, now)}</small></li>` : '',
+      ...r.taches.slice(0, 3).map((t) => {
+        const n = Hub.joursJusqua(t.Echeance, now);
+        return html`<li class="${n !== null && n < 0 ? 'rdv-retard' : ''}">${icone('coche', 13)} <button type="button" class="lien-bouton" data-action="tache" data-id="${t.id}">${t.Titre || 'Sans titre'}</button>${t.Echeance ? html`<small>${Hub.formatJourRelatif(t.Echeance, now)}</small>` : t.Statut === 'En attente' ? html`<small>en attente</small>` : ''}</li>`;
+      }),
+      plus(r.taches.length - 3, '', `et ${r.taches.length - 3} autre${r.taches.length - 3 > 1 ? 's' : ''} tâche${r.taches.length - 3 > 1 ? 's' : ''} ouverte${r.taches.length - 3 > 1 ? 's' : ''}`),
+    ].filter((x) => String(x));
+    const dossiers = [...r.opportunites.map((o) => ({ route: `projets/opportunite/${o.id}`, titre: o.Titre, statut: o.Statut })),
+      ...r.projets.map((p) => ({ route: `projets/projet/${p.id}`, titre: p.Titre, statut: p.Statut }))];
+    const cases = [
+      html`<div class="rdv-case rdv-dernier"><h4>Dernier échange</h4>${dernier}</div>`,
+      html`<div class="rdv-case"><h4>À venir</h4>${avenir.length ? html`<ul>${avenir}</ul>` : html`<p class="ap-vide">Ni tâche ouverte ni rendez-vous prévu.</p>`}</div>`,
+      html`<div class="rdv-case"><h4>Dossiers actifs${dossiers.length ? html` <span class="compte">${dossiers.length}</span>` : ''}</h4>${dossiers.length ? html`<ul>${dossiers.slice(0, 4).map((x) => html`<li>${lien(x.route, x.titre || 'Sans titre')} ${badgeStatut(x.statut)}</li>`)}${plus(dossiers.length - 4, '', `et ${dossiers.length - 4} autre${dossiers.length - 4 > 1 ? 's' : ''}`)}</ul>` : html`<p class="ap-vide">Aucun dossier actif.</p>`}</div>`,
+      type === 'structure' ? html`<div class="rdv-case"><h4>Contacts clés</h4>${r.contacts.length ? html`<ul>${r.contacts.slice(0, 3).map((c) => html`<li>${lien(`ecosysteme/personne/${c.personne.id}`, Hub.relations.nomPersonne(c.personne))}<small>${pluriel(c.echanges, 'échange')}</small></li>`)}</ul>` : html`<p class="ap-vide">Aucun contact vu en échange.</p>`}</div>` : '',
+      html`<div class="rdv-case rdv-themes themes-hub"><h4>Piliers et axes</h4>${positionnement(ctx, r.themes)}</div>`,
+    ];
+    return html`<section class="rdv" aria-labelledby="rdv-titre-${type}"><h3 class="rdv-titre" id="rdv-titre-${type}">${icone('cible', 15)} Préparer le RDV</h3><div class="rdv-grille">${cases}</div></section>`;
+  }
+
   function ficheStructure(ctx, id, etat) {
     const f = ctx.rel.ficheStructure(id);
     if (!f) return vide('Structure introuvable.');
     const s = f.structure;
     const web = Hub.urlSure(s.Site_web);
-    const actives = f.opportunites.filter((x) => Hub.metier.opportuniteActive(x.opportunite));
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     const filAriane = Hub.ui.ariane([['ecosysteme', 'Écosystème'], ['ecosysteme/structures', 'Structures'],
       ...f.parents.map((p) => [`ecosysteme/structure/${p.id}`, p.Nom])], s.Nom);
@@ -266,18 +348,13 @@
       <header class="fiche-tete crm-fiche">
         ${logoStructure(s, 'grand')}
         <div class="fiche-titre"><h2>${s.Nom}${s.Sigle && s.Sigle !== s.Nom ? html` <small>${s.Sigle}</small>` : ''}</h2>
-          <p>${badge(s.Nature)}${(s.Categories || []).map((c) => badge(c, 'discret'))}${badge(s.Taille, 'discret')}${web ? html`<a class="lien" href="${web}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} Site web</a>` : ''}</p>
-          ${thematiques(ctx, s.Thematiques)}</div>
+          <p>${badge(s.Nature)}${(s.Categories || []).map((c) => badge(c, 'discret'))}${badge(s.Taille, 'discret')}${web ? html`<a class="lien" href="${web}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} Site web</a>` : ''}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition('structures',s)}
           <button type="button" class="btn" data-action="interaction" data-structure="${s.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-structure="${s.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
-      ${actives.length || ouvertes.length || f.interactions.length ? html`<div class="crm-reperes">
-        ${actives.length ? html`<span>${icone('cible',15)} ${pluriel(actives.length,'opportunité active','opportunités actives')}</span>` : ''}
-        ${ouvertes.length ? html`<span>${icone('coche',15)} ${pluriel(ouvertes.length,'tâche ouverte','tâches ouvertes')}</span>` : ''}
-        ${f.interactions.length ? html`<span>${icone('calendrier',15)} Dernier échange le ${Hub.formatDate(f.interactions[0].Date,{utc:false})}</span>` : ''}
-      </div>` : ''}
+      ${bandeauRdv(ctx, 'structure', s.id)}
       ${ongletsFiche(etat)}
       <div class="crm-colonnes">
         <div>
@@ -315,13 +392,13 @@
         ${avatar(nom, 'grand')}
         <div class="fiche-titre"><h2>${nom}</h2>
           <p>${f.rattachements.map(({ rattachement: r, structure: s }, i) => html`${i ? ' · ' : ''}${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : ''}${r.Fonction ? html` <small>(${r.Fonction})</small>` : ''}`)}</p>
-          <p>${badgeLabellise(p)}${badgeConfidentialite(p.Confidentialite)}${liens.map((l) => html`<a class="lien" href="${l.url}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} ${l.label}</a> `)}</p>
-          ${thematiques(ctx, p.Thematiques)}</div>
+          <p>${badgeLabellise(p)}${badgeConfidentialite(p.Confidentialite)}${liens.map((l) => html`<a class="lien" href="${l.url}" target="_blank" rel="noopener noreferrer">${icone('lien', 14)} ${l.label}</a> `)}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition('personnes',p)}
           <button type="button" class="btn" data-action="interaction" data-personne="${p.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-personne="${p.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
+      ${bandeauRdv(ctx, 'personne', p.id)}
       ${ongletsFiche(etat)}
       <div class="crm-colonnes">
         <div>
@@ -366,5 +443,5 @@
       if (!params[0] || params[0] === 'carte') return Hub.carteEcosysteme.monter(contenu, ctx, etat);
     },
   };
-  Hub.vues.outilsEcosysteme = { listeInteractions, listeOpportunites, listeProjets, chips, thematiques, etiquettes, apercu, camps };
+  Hub.vues.outilsEcosysteme = { listeInteractions, listeOpportunites, listeProjets, chips, thematiques, etiquettes, apercu, camps, preparerRdv, bandeauRdv };
 })(typeof window !== 'undefined' ? window : globalThis);

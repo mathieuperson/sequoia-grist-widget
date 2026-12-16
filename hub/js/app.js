@@ -143,6 +143,7 @@
       if (espace === 'projets' && vue === 'opportunite') return ['projets', 'Opportunités'];
       if (espace === 'projets' && vue === 'projet') return ['projets/portefeuille', 'Projets'];
       if (espace === 'interactions' && vue) return ['interactions', 'Interactions'];
+      if (espace === 'pilotage' && vue) return ['pilotage', 'Indicateurs'];
       return ['activites', 'Pilotage'];
     }
     if (!vue) return null;
@@ -277,7 +278,7 @@
     // Titre d'un écran pour l'historique : data-titre-vue de la vue s'il existe,
     // sinon le texte propre du premier h2 (sans compteur ni sigle).
     function titreVue(route, defaut) {
-      if (route.espace === 'monespace') return 'Mon espace';
+      if (route.espace === 'monespace' && !route.params.length) return 'Mon espace';
       // Seul data-titre-vue déclare un titre de page : les autres data-titre-*
       // (ex. data-titre-tache) pré-remplissent des formulaires.
       const declare = el.contenu.querySelector('[data-titre-vue]')?.dataset.titreVue;
@@ -391,6 +392,8 @@
     function focusActuel() {
       const a = document.activeElement;
       const attr = [...a.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
+      // Bouton bascule (aria-pressed) : on retrouve le même choix, pas le premier du groupe.
+      if (attr && a.hasAttribute('aria-pressed')) return { selecteur: `[${attr}="${CSS.escape(a.getAttribute(attr))}"]` };
       if (attr) return { selecteur: `[${attr}]`, debut: a.selectionStart, fin: a.selectionEnd };
       const selecteur = Hub.ui.signature(a);
       return selecteur ? { selecteur } : null;

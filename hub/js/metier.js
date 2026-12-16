@@ -53,13 +53,19 @@
   }
 
   // ---- États d'une opportunité ou d'un projet (repris de la PR #73) ----
+  // gravite : « critique » (bloqué, échéance dépassée) = à traiter maintenant ;
+  // « surveiller » = à regarder sans urgence. « Sans prochaine action » touche
+  // presque tous les dossiers : ton discret, pour ne pas noyer les urgences.
   const ETATS = [
-    { cle: 'bloque', label: 'Bloqué', niveau: 'critique' },
-    { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique' },
-    { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'alerte' },
-    { cle: 'froid', label: 'Froid', niveau: 'alerte' },
-    { cle: 'stagne', label: 'Stagne', niveau: 'info' },
-    { cle: 'aRevoir', label: 'À revoir', niveau: 'info' },
+    { cle: 'bloque', label: 'Bloqué', niveau: 'critique', gravite: 'critique' },
+    { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique', gravite: 'critique' },
+    // La prochaine action a passé son échéance : le dossier n'est pas bloqué,
+    // mais il glisse ; à surveiller (la tâche elle-même est déjà « en retard »).
+    { cle: 'actionRetard', label: 'Action en retard', niveau: 'alerte', gravite: 'surveiller' },
+    { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'discret', gravite: 'surveiller' },
+    { cle: 'froid', label: 'Froid', niveau: 'alerte', gravite: 'surveiller' },
+    { cle: 'stagne', label: 'Stagne', niveau: 'info', gravite: 'surveiller' },
+    { cle: 'aRevoir', label: 'À revoir', niveau: 'info', gravite: 'surveiller' },
   ];
   // ctx : { taches, dernierEchange, etapeDepuis, echeance, dateRevue, actif, now, seuils }
   // Une donnée absente ne déclenche rien : on ne suppose pas un âge inconnu.
@@ -83,6 +89,7 @@
     e.flags = {
       bloque: e.actif && !!e.bloque,
       retard: e.actif && echeanceJ !== null && echeanceJ < 0,
+      actionRetard: e.actif && !!e.prochaine && (Hub.joursJusqua(e.prochaine.Echeance, o.now) ?? 0) < 0,
       sansAction: e.actif && !e.bloque && !e.prochaine,
       froid: e.actif && e.joursSansEchange !== null && e.joursSansEchange > s.froid,
       stagne: e.actif && e.joursEtape !== null && e.joursEtape > s.stagne,
@@ -90,7 +97,8 @@
     };
     // Au plus trois étiquettes, les plus graves d'abord.
     e.etiquettes = ETATS.filter((x) => e.flags[x.cle]).slice(0, 3);
-    e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.aRevoir ? 2 : 0) + (e.flags.stagne ? 1 : 0);
+    e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.actionRetard ? 5 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.aRevoir ? 2 : 0) + (e.flags.stagne ? 1 : 0);
+    e.gravite = e.flags.bloque || e.flags.retard ? 'critique' : e.urgence > 0 ? 'surveiller' : null;
     return e;
   }
   const opportuniteActive = (o) => !!o.Statut && !STATUTS_OPPORTUNITE_CLOS.includes(o.Statut);
@@ -198,6 +206,81 @@
     };
   }
 
+  // ---- Périodes des indicateurs COPIL ----
+  // Bornes en jours calendaires de Paris : le COPIL raisonne en année civile
+  // ou en trimestre, pas en fenêtres glissantes. fin = maintenant (on ne
+  // compte jamais un échange planifié comme réalisé). debut null = sans limite.
+  const PERIODES = [
+    { cle: '30j', label: '30 jours' },
+    { cle: 'trimestre', label: 'Trimestre' },
+    { cle: 'annee', label: 'Année civile' },
+    { cle: 'precedente', label: 'Année précédente' },
+    { cle: 'tout', label: 'Depuis le début' },
+  ];
+  // Par défaut l'année civile en cours : c'est la grille du COPIL.
+  const PERIODE_DEFAUT = 'annee';
+  function periode(cle, now) {
+    const t = typeof now === 'number' ? now : Hub.maintenant();
+    const [a, m] = Hub.jourCle(t).split('-').map(Number);
+    const minuit = (iso) => Hub.minuitParis(Date.parse(iso + 'T00:00:00Z') / 1000);
+    if (cle === 'trimestre') {
+      const q = Math.floor((m - 1) / 3);
+      return { cle, label: `T${q + 1} ${a}`, debut: minuit(`${a}-${String(q * 3 + 1).padStart(2, '0')}-01`), fin: t };
+    }
+    // Année précédente : du 1er janvier au 31 décembre de N-1, à Paris (fin = veille de minuit).
+    if (cle === 'precedente') return { cle, label: `Année ${a - 1}`, debut: minuit(`${a - 1}-01-01`), fin: minuit(`${a}-01-01`) - 1 };
+    if (cle === 'tout') return { cle, label: 'Depuis le début', debut: null, fin: t };
+    if (cle === '30j') return { cle, label: '30 derniers jours', debut: t - 30 * Hub.J, fin: t };
+    return { cle: 'annee', label: `Année ${a}`, debut: minuit(`${a}-01-01`), fin: t };
+  }
+  const dansPeriode = (date, p) => typeof date === 'number' && date <= p.fin && (p.debut === null || date >= p.debut);
+  // Série pour l'histogramme : un point par mois de la période (par année au-delà
+  // de 24 mois), en ne comptant que les dates de la période : la somme des
+  // barres est égale au total affiché dans la tuile.
+  function seriePeriode(dates, p) {
+    const valides = dates.filter((d) => dansPeriode(d, p));
+    const mois = (d) => Hub.jourCle(d).slice(0, 7);
+    const debut = p.debut !== null ? mois(p.debut) : valides.length ? valides.map(mois).sort()[0] : mois(p.fin);
+    const [a0, m0] = debut.split('-').map(Number), [a1, m1] = mois(p.fin).split('-').map(Number);
+    const n = (a1 - a0) * 12 + (m1 - m0) + 1;
+    const parAn = n > 24;
+    const cles = parAn ? Array.from({ length: a1 - a0 + 1 }, (_, i) => String(a0 + i))
+      : Array.from({ length: n }, (_, i) => { const k = a0 * 12 + m0 - 1 + i; return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`; });
+    const serie = cles.map((cle) => ({ cle, valeur: 0 }));
+    const index = new Map(cles.map((c, i) => [c, i]));
+    valides.forEach((d) => { const i = index.get(parAn ? mois(d).slice(0, 4) : mois(d)); if (i !== undefined) serie[i].valeur++; });
+    return { pas: parAn ? 'annee' : 'mois', serie };
+  }
+
+  // ---- Piliers P1, P2, P3 ----
+  // Pilier d'une liste de thématiques : le code « P2 » ou « P2.1 », sinon on
+  // remonte les parents (thématique fine rangée sous un axe).
+  const CODES_PILIERS = ['P1', 'P2', 'P3'];
+  function piliers(ids, parId) {
+    const res = new Set();
+    (ids || []).forEach((id) => {
+      let t = parId(id);
+      for (let i = 0; t && i < 6; i++) {
+        const m = /^(P[1-3])(\.|$)/.exec(t.Code || '');
+        if (m) { res.add(m[1]); break; }
+        t = t.Parent ? parId(t.Parent) : null;
+      }
+    });
+    return CODES_PILIERS.filter((c) => res.has(c));
+  }
+  // Répartition d'objets par pilier. Un objet sur deux piliers compte dans
+  // chacun (multi le dit) ; « sans » rassemble les objets sans pilier.
+  function repartitionPiliers(objets, piliersDe) {
+    const r = { P1: [], P2: [], P3: [], sans: [], total: objets.length, multi: 0 };
+    objets.forEach((o) => {
+      const ps = piliersDe(o);
+      if (!ps.length) r.sans.push(o);
+      if (ps.length > 1) r.multi++;
+      ps.forEach((c) => r[c].push(o));
+    });
+    return r;
+  }
+
   // ---- Validation des saisies (avant écriture) ----
   function validerTache(champs) {
     const err = [];
@@ -217,5 +300,6 @@
     SEUILS, HORIZONS, ETATS, horizonTache, grouperTaches, trierTaches, basculerTache, tacheOuverte, rangPriorite,
     etats, etatsOpportunite, etatsProjet, opportuniteActive, projetActif,
     colonnesEntonnoir, relances, indicateurs, montantEstime, totalMontants, serieMensuelle, compter, validerTache, validerInteraction,
+    PERIODES, PERIODE_DEFAUT, periode, dansPeriode, seriePeriode, CODES_PILIERS, piliers, repartitionPiliers,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

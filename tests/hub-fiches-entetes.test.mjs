@@ -46,6 +46,9 @@ assert.match(actions(fiches['projet CIFRE']), /data-action="tache" data-projet="
 assert.match(actions(fiches['projet CIFRE']), /data-action="interaction" data-projet="1" data-reunion="oui"/);
 // La conversion et « Ouvrir le projet » restent disponibles, en secondaire.
 assert.match(actions(fiches['opportunité à convertir']), /class="btn" data-action="lier-projet"/);
+// Cycle 2 (revue Élise) : la conversion suit immédiatement « Éditer », pour ne pas passer en 2e ligne à 640 px.
+const boutons = [...actions(fiches['opportunité à convertir']).matchAll(/data-action="([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(boutons, ['editer-fiche', 'lier-projet', 'interaction', 'tache']);
 assert.match(actions(fiches['opportunité liée à un projet']), /<a class="btn" href="#\/projets\/projet\/3">Ouvrir le projet<\/a>/);
 // Brique : la tâche est rangée dans la sous-mission des briques, avec la structure détentrice et un titre qui la nomme.
 assert.match(actions(fiches['brique']), /data-action="tache" data-mission="21" data-domaine="innovation"\s+data-structure="3" data-titre-tache="Brique · Bibliothèque de compression de modèles : "/);
