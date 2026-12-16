@@ -84,6 +84,24 @@
         <dt>Dernier échange</dt><dd>${e.joursSansEchange === null ? '—' : `il y a ${e.joursSansEchange} j`}</dd></dl>`);
   }
 
+  // Libellés de l'aperçu selon la nature du dossier : on lit d'abord le camp qui compte pour cet objet.
+  function groupesApercu(p, acteurs, nature) {
+    const { cluster, partenaires } = Hub.vues.outilsEcosysteme.camps(acteurs);
+    if (nature === 'chaire') return [
+      { titre: 'Titulaires', acteurs: cluster, vide: 'Titulaire à renseigner' },
+      { titre: 'Partenaires', acteurs: partenaires, vide: 'Aucun partenaire renseigné' }];
+    if (nature === 'cifre') return [
+      { titre: 'Entreprise', acteurs: partenaires, vide: 'Entreprise à renseigner' },
+      { titre: 'Encadrement académique', acteurs: cluster, vide: 'Encadrement à renseigner' }];
+    return [
+      { titre: 'Partenaires', acteurs: partenaires, vide: 'Partenaire à renseigner' },
+      { titre: 'Côté Cluster', acteurs: cluster, vide: 'Porteur à renseigner' }];
+  }
+  const natureDossier = (ctx, p) => (Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission, ctx) ? 'chaire'
+    : Hub.normaliser(p.Type || '') === 'cifre' ? 'cifre' : 'projet');
+  const historique = (lignes) => (lignes.length ? html`<ul class="chronologie">${lignes.map((h) => html`<li class="evenement"><span class="evenement-date">${Hub.formatDate(h.Date_transition, { utc: false })}</span><div>${h.Ancien_statut || '—'} → <strong>${h.Nouveau_statut}</strong>${h.Motif ? html`<p class="meta">${h.Motif}</p>` : ''}</div></li>`)}</ul>` : vide('Aucune transition datée : le statut actuel provient de la reprise du CRM.'));
+  const notes = (titre, ...textes) => (textes.some(Boolean) ? section(titre, html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(textes.filter(Boolean).join('\n\n')))}</div>`) : '');
+
   function ficheOpportunite(ctx, id) {
     const f = ctx.rel.ficheOpportunite(id);
     if (!f) return vide('Opportunité introuvable.');
@@ -92,25 +110,22 @@
     const lies = f.projets.filter(p=>!p.Archive);
     const inaccessible = Hub.conversion.estConcretisee(o) && !o.Archive && !conversion && !lies.length;
     const e = Hub.metier.etatsOpportunite(f, ctx.now);
-    const { listeInteractions, thematiques } = Hub.vues.outilsEcosysteme;
-    const parRole = {};
-    f.acteurs.forEach((a) => { (parRole[a.Role || 'Autre'] = parRole[a.Role || 'Autre'] || []).push(a._acteur); });
+    const { listeInteractions, apercu } = Hub.vues.outilsEcosysteme;
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
       <p class="ariane">${lien('projets', 'Opportunités')} ›</p>
       <header class="fiche-tete">
         <div class="fiche-titre"><h2>${o.Titre || 'Sans titre'}</h2>
-          <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p>
-          ${thematiques(ctx, o.Thematiques)}</div>
+          <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">
           ${Hub.actions.boutonEdition("opportunites",o)}
           ${conversion ? html`<button type="button" class="btn primaire" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
           ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn primaire'))}
-          
           <button type="button" class="btn" data-action="interaction" data-opportunite="${o.id}">${icone('bulle', 16)} Interaction</button>
           <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
         </div>
       </header>
+      ${apercu(ctx, { groupes: groupesApercu(o, f.acteurs, 'opportunite'), themes: o.Thematiques })}
       ${inaccessible ? html`<p class="bandeau attention">Un projet est déjà référencé mais sa fiche est archivée ou inaccessible. Vérifiez le lien dans Grist avant toute nouvelle création.</p>` : ''}
       ${!o.Statut ? html`<p class="bandeau attention">${icone('alerte', 16)} Statut historique non converti au modèle V1 : à qualifier. Un projet ne sera créé que si la concrétisation est établie.</p>` : ''}
       <div class="kpis compacts">
@@ -119,18 +134,17 @@
         ${kpi(o.Date_debut_collaboration ? Hub.formatDate(o.Date_debut_collaboration) : '—', 'début de collaboration')}
         ${kpi(o.Sous_mission ? (Hub.domaines.industrielle(ctx,o)?'Chaires industrielles':Hub.domaines.libelle(ctx.rel.libelle('missions', o.Sous_mission))) : '—', 'sous-mission')}
       </div>
-      <div class="grille-2">
+      <div class="crm-colonnes">
         <div>
+          ${notes('Présentation', o.Description, o.Commentaire)}
+          ${Hub.technologies?.liees(ctx,'Opportunites',o.id)}
           ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune action ouverte : définir la prochaine étape.' }), { nombre: ouvertes.length })}
           ${section('Interactions', listeInteractions(ctx, f.interactions), { nombre: f.interactions.length })}
-          ${Hub.technologies?.liees(ctx,'Opportunites',o.id)}
-          ${o.Commentaire || o.Description ? section('Notes', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([o.Description, o.Commentaire].filter(Boolean).join('\n\n')))}</div>`) : ''}
         </div>
         <div>
           ${blocPilotage(ctx, 'opportunites', o, e)}
-          ${section('Acteurs', Object.keys(parRole).length ? html`<dl class="champs">${Object.entries(parRole).map(([role, acteurs]) => html`<dt>${role}</dt><dd>${acteurs.map((a, i) => html`${i ? ', ' : ''}${a.type === 'inconnu' ? a.nom : lien(`ecosysteme/${a.type}/${a.id}`, a.nom)}`)}</dd>`)}</dl>` : vide('Aucun acteur.'), { nombre: f.acteurs.length })}
-          ${section('Historique des statuts', f.historique.length ? html`<ul class="chronologie">${f.historique.map((h) => html`<li class="evenement"><span class="evenement-date">${Hub.formatDate(h.Date_transition, { utc: false })}</span><div>${h.Ancien_statut || '—'} → <strong>${h.Nouveau_statut}</strong>${h.Motif ? html`<p class="meta">${h.Motif}</p>` : ''}</div></li>`)}</ul>` : vide('Aucune transition datée : le statut actuel provient de la reprise du CRM.'))}
           ${f.projets.length ? section('Projets issus', Hub.vues.outilsEcosysteme.listeProjets(ctx,f.projets)) : ''}
+          ${section('Historique des statuts', historique(f.historique))}
         </div>
       </div>`;
   }
@@ -145,30 +159,38 @@
     const montage = sources.size ? ctx.db.lignes('interactions').filter(i=>!i.Archive && !directes.has(i.id) &&
       Array.isArray(i.Opportunites) && i.Opportunites.some(id=>sources.has(id)))
       .sort((a,b)=>(b.Date||0)-(a.Date||0)) : [];
-    const chaire = Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission,ctx);
+    const nature = natureDossier(ctx, p);
+    const chaire = nature === 'chaire';
     const e = Hub.metier.etatsProjet(f, ctx.now);
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
+    const { apercu, listeInteractions } = Hub.vues.outilsEcosysteme;
+    const dates = [['Début', p.Date_debut_reelle || p.Date_debut_prevue], ['Fin', p.Date_fin_reelle || p.Date_fin_prevue]].filter(([, d]) => d);
     return html`
       ${chaire ? html`<p class="ariane">${lien('recherche','Recherche')} › ${lien('recherche/chaires','Chaires')}</p>` : depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
-        <p>${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p>
-          ${Hub.vues.outilsEcosysteme.thematiques(ctx,p.Thematiques)}</div>
-          <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}
-          <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button></div>
+        <p>${badge(chaire ? p.Type_chaire || 'Chaire' : p.Type, 'discret')} ${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
+        <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}
+          <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button>
+          ${chaire ? Hub.chaires.pageOfficielle(p, 'bouton') : ''}</div>
       </header>
-      ${Hub.technologies?.liees(ctx,'Projets',p.id)}
-      ${chaire ? Hub.chaires.infos(p) : ''}
-      ${p.Objectifs || p.Description ? section(chaire ? 'Présentation de la chaire' : 'Objectif du projet', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown([p.Objectifs, p.Description].filter(Boolean).join('\n\n')))}</div>`) : ''}
-          ${section('Parties prenantes', f.parties.length ? html`<ul class="liste-simple">${f.parties.map((x) => html`<li>${lien(`ecosysteme/${x._acteur.type}/${x._acteur.id}`, x._acteur.nom)}<span class="meta">${x.Role || ''}</span></li>`)}</ul>` : vide('Aucune partie prenante.'))}
-      ${f.opportunites.length ? section('Opportunités d’origine', html`<ul>${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)}</li>`)}</ul>`) : ''}
-      ${montage.length ? html`<details class="bloc activite"><summary>Échanges des opportunités d’origine · ${montage.length}</summary>
-        ${Hub.vues.outilsEcosysteme.listeInteractions(ctx,montage,Infinity)}</details>` : ''}
-      <details class="bloc activite"><summary>Activité et pilotage</summary>
-        <div class="fiche-actions"><button type="button" class="btn" data-action="interaction" data-projet="${p.id}">+ Interaction</button><button type="button" class="btn" data-action="tache" data-projet="${p.id}">${icone('plus', 16)} Tâche</button></div>
-        ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes), { nombre: ouvertes.length })}
-        ${section('Interactions', Hub.vues.outilsEcosysteme.listeInteractions(ctx, f.interactions), { nombre: f.interactions.length })}
-        ${blocPilotage(ctx, 'projets', p, e)}
-      </details>`;
+      ${apercu(ctx, { groupes: groupesApercu(p, f.parties, nature), themes: p.Thematiques })}
+      <div class="crm-colonnes">
+        <div>
+          ${notes(chaire ? 'Présentation de la chaire' : 'Objectif du projet', p.Objectifs, p.Description)}
+          ${Hub.technologies?.liees(ctx,'Projets',p.id)}
+          ${f.opportunites.length ? section('Opportunités d’origine', html`<ul class="liste-simple">${f.opportunites.map(o => html`<li>${lien('projets/opportunite/' + o.id, o.Titre)} ${badgeStatut(o.Statut)}</li>`)}</ul>`) : ''}
+          ${section('Interactions', listeInteractions(ctx, f.interactions), { nombre: f.interactions.length,
+            actions: html`<button type="button" class="btn petit" data-action="interaction" data-projet="${p.id}">+ Interaction</button>` })}
+          ${montage.length ? html`<details class="bloc activite"><summary>Échanges des opportunités d’origine · ${montage.length}</summary>
+            ${listeInteractions(ctx,montage,Infinity)}</details>` : ''}
+        </div>
+        <div>
+          ${dates.length ? section('Calendrier', html`<dl class="champs">${dates.map(([l, d]) => html`<dt>${l}</dt><dd>${Hub.formatDate(d)}</dd>`)}</dl>`) : ''}
+          ${section('Prochaines actions', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes), { nombre: ouvertes.length,
+            actions: html`<button type="button" class="btn petit" data-action="tache" data-projet="${p.id}">+ Tâche</button>` })}
+          ${blocPilotage(ctx, 'projets', p, e)}
+        </div>
+      </div>`;
   }
 
   Hub.vues.projets = {

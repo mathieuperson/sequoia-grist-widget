@@ -80,6 +80,9 @@
     'Opportunités':'cible', 'Projets':'graphe', 'Pilotage':'graphe', 'Missions':'panneau',
     'Journal des échanges':'bulle', 'Interactions':'bulle', 'Interactions récentes':'bulle',
     'Tâches':'coche', 'Prochaines actions':'coche', 'Historique des statuts':'calendrier',
+    'Présentation':'livre', 'Présentation de la technologie':'livre', 'Calendrier':'calendrier',
+    'Rattachement scientifique':'etincelle', 'Maturité et propriété intellectuelle':'cadenas', 'Source et vérifications':'lien',
+    'Opportunités d’origine':'cible', 'Projets issus':'graphe', 'Briques technologiques':'etincelle',
   };
   function section(titre, contenu, opts) {
     const o = opts || {};

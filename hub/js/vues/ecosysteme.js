@@ -23,6 +23,70 @@
     </div>`;
   }
 
+  // ---- Aperçu commun des fiches de dossiers (projets, chaires, CIFRE, opportunités, briques) ----
+  // En haut de chaque fiche : qui porte, avec qui, sur quels piliers et axes.
+  // Chaque personne, structure et thématique ouvre sa fiche CRM ; une mention
+  // non rattachée reste visible, en italique, pour être reliée plus tard.
+  const ROLES_CLUSTER = new Set(['titulaire', 'co-titulaire', 'contact cluster', 'etablissement cluster', 'laboratoire cluster', 'equipe cluster']);
+  const estCluster = (role) => ROLES_CLUSTER.has(Hub.normaliser(role || ''));
+  // Parties prenantes d'un projet ou acteurs d'une opportunité, séparés en deux camps.
+  function camps(liste) {
+    const vus = new Set();
+    const res = { cluster: [], partenaires: [] };
+    (liste || []).filter((a) => !a.Archive && a._acteur && a._acteur.id).forEach((a) => {
+      const cle = a._acteur.type + a._acteur.id + (a.Role || '');
+      if (vus.has(cle)) return;
+      vus.add(cle);
+      res[estCluster(a.Role) ? 'cluster' : 'partenaires'].push({ type: a._acteur.type, id: a._acteur.id, nom: a._acteur.nom, role: a.Role || '', note: a._acteur.representee || '' });
+    });
+    // Les personnes d'abord, puis les structures : on cherche d'abord à qui parler.
+    const ordre = (x) => (x.type === 'personne' ? 0 : 1);
+    res.cluster.sort((a, b) => ordre(a) - ordre(b));
+    res.partenaires.sort((a, b) => ordre(b) - ordre(a));
+    return res;
+  }
+  function puceActeur(ctx, a) {
+    const s = a.type === 'structure' && a.id ? ctx.db.parId('structures', a.id) : null;
+    const visuel = s ? logoStructure(s, 'petit') : a.type === 'personne' && a.id ? avatar(a.nom, 'petit')
+      : html`<span class="avatar petit ap-cite">${icone(a.type === 'structure' ? 'institution' : 'personne', 13)}</span>`;
+    const nom = a.id ? lien(`ecosysteme/${a.type}/${a.id}`, a.nom, 'ap-nom') : html`<span class="ap-nom">${a.nom}</span>`;
+    const detail = [a.role, a.note].filter(Boolean).join(' · ');
+    return html`<li class="ap-acteur${a.id ? '' : ' non-relie'}">${visuel}<span>${nom}${detail ? html`<small>${detail}</small>` : ''}</span></li>`;
+  }
+  // Piliers et axes FDR, toujours dépliés : c'est l'information à lire d'un coup d'œil.
+  // Un axe dont le pilier n'est pas coché affiche quand même son pilier.
+  function positionnement(ctx, ids) {
+    const fdr = (t) => t && !t.Archive && t.Actif !== false && /^P[1-3](\.\d+)?$/.test(t.Code || '');
+    const choisis = (ids || []).map((id) => ctx.db.parId('thematiques', id)).filter(fdr);
+    const parCode = new Map(choisis.map((t) => [t.Code, t]));
+    for (const t of choisis) {
+      const code = t.Code.split('.')[0];
+      if (!parCode.has(code)) {
+        const p = ctx.db.lignes('thematiques').find((x) => x.Code === code && fdr(x));
+        if (p) parCode.set(code, p);
+      }
+    }
+    const codesPiliers = [...piliers.keys()].filter((c) => parCode.has(c));
+    if (!codesPiliers.length) return html`<p class="ap-vide">À positionner</p>`;
+    return html`${codesPiliers.map((c) => {
+      const p = parCode.get(c);
+      const axes = choisis.filter((t) => t.Code.startsWith(c + '.')).sort((a, b) => Hub.comparerFr(a.Code, b.Code));
+      return html`<div class="ap-pilier">
+        <a class="chip pilier-${c}" href="#/sciences/${p.id}" title="${p.Nom_FR || c}">${piliers.get(c)}</a>
+        ${axes.length ? axes.map((t) => html`<a class="axe-theme" href="#/sciences/${t.id}"><b class="chip pilier-${c}">${t.Code}</b>${t.Nom_FR || t.Nom_EN || ''}</a>`)
+          : html`<span class="ap-vide">Axe à préciser</span>`}
+      </div>`;
+    })}`;
+  }
+  // groupes : [{ titre, acteurs, vide }] dans l'ordre voulu pour l'objet.
+  function apercu(ctx, { groupes, themes }) {
+    return html`<section class="fiche-apercu" aria-label="En un coup d’œil">
+      ${groupes.map((g) => html`<div class="ap-tuile"><h3>${g.titre}${g.acteurs.length ? html` <span class="compte">${g.acteurs.length}</span>` : ''}</h3>
+        ${g.acteurs.length ? html`<ul>${g.acteurs.map((a) => puceActeur(ctx, a))}</ul>` : html`<p class="ap-vide">${g.vide || 'À renseigner'}</p>`}</div>`)}
+      <div class="ap-tuile ap-themes themes-hub"><h3>Piliers et axes</h3>${positionnement(ctx, themes)}</div>
+    </section>`;
+  }
+
   function ligneInteraction(ctx, i) {
     return html`<li class="evenement">
       <span class="evenement-date">${Hub.formatDate(i.Date, { utc: false })}</span>
@@ -259,5 +323,5 @@
       if (!params[0] || params[0] === 'carte') return Hub.carteEcosysteme.monter(contenu, ctx, etat);
     },
   };
-  Hub.vues.outilsEcosysteme = { listeInteractions, listeOpportunites, listeProjets, chips, thematiques, etiquettes };
+  Hub.vues.outilsEcosysteme = { listeInteractions, listeOpportunites, listeProjets, chips, thematiques, etiquettes, apercu, camps };
 })(typeof window !== 'undefined' ? window : globalThis);
