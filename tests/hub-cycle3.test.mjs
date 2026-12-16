@@ -50,4 +50,18 @@ assert.equal(titres(entonnoir({ vue: 'liste', clos: 'oui' })).length, actives.le
 assert.deepEqual(titres(entonnoir({ vue: 'liste', q: 'marine' })), [4]);
 assert.match(entonnoir({ vue: 'liste', q: 'introuvable' }), /Aucune opportunité pour ce filtre/);
 
+// ---- 2. Fiche interaction : participants et dossiers liés en tête ----
+const fiche = String(H.vues.interactions.rendre(ctx, ['1'], {}));
+const tete = /<p class="fiche-liens">([\s\S]*?)<\/p>/.exec(fiche);
+assert.ok(tete, 'une ligne compacte sous le titre');
+assert.ok(fiche.indexOf('fiche-liens') < fiche.indexOf('<h3>'), 'avant les blocs (Suites, compte rendu)');
+assert.match(tete[1], /href="#\/ecosysteme\/personne\/2">Jules Fictif<\/a>.*href="#\/ecosysteme\/personne\/1">Camille Exemple<\/a>/s, 'partenaires puis Cluster');
+assert.match(tete[1], /href="#\/projets\/projet\/1">Thèse CIFRE sur la détection d’anomalies<\/a>/, 'le projet lié, jusqu’ici absent de la fiche');
+assert.match(fiche, /data-action="tache" data-interaction="1"[^>]*>.*Tâche de suivi/s);
+const fiche2 = String(H.vues.interactions.rendre(ctx, ['2'], {}));
+assert.match(/<p class="fiche-liens">([\s\S]*?)<\/p>/.exec(fiche2)[1], /Inès Démo.*href="#\/projets\/opportunite\/4">Plateforme d’annotation marine/s);
+// Interaction sans participant ni dossier : pas de ligne vide.
+const T2 = { interactions: [{ id: 1, Objet: 'Note isolée', Date: now }], participants: [], taches: [] };
+assert.ok(!String(H.vues.interactions.rendre(contexte(T2), ['1'], {})).includes('fiche-liens'));
+
 console.log('hub-cycle3 : OK');

@@ -1294,3 +1294,9 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .opp-liste .tri[aria-pressed=true] {color:var(--encre);text-decoration:underline;text-underline-offset:3px}
 .opp-liste .tri[aria-pressed=true]::after {content:" ↑"}
 .opp-liste .tri:hover {color:var(--accent)}
+/* Cycle 3 · Fiche interaction : participants et dossiers liés, en une ligne sous le titre */
+.fiche-liens {display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;font-size:13px;color:var(--texte-2)}
+.fiche-lien {display:inline-flex;align-items:flex-start;gap:5px;min-width:0}
+.fiche-lien>svg {flex:none;margin-top:2px;color:var(--accent)}
+.fiche-lien>span {min-width:0;overflow-wrap:anywhere}
+.fiche-lien small {color:var(--texte-2)}

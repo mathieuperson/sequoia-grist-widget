@@ -107,18 +107,46 @@
     return lignes.length ? section(titre, html`<ul class="participants-cr">${lignes}</ul>`) : '';
   }
 
+  // Ligne compacte sous le titre : qui était là (partenaires d'abord) et à quel
+  // dossier l'échange se rattache. C'est ce qu'on cherche en ouvrant la fiche ;
+  // le détail par côté reste dans la colonne de droite.
+  function lignePresence(ctx, parCote, dossiers) {
+    const vus = new Set(), personnes = [];
+    for (const p of [...parCote.Partenaire, ...parCote.Cluster, ...parCote.Autre]) {
+      if (p.Archive || !p.Personne || vus.has(p.Personne)) continue;
+      vus.add(p.Personne);
+      const s = p.Structure && ctx.db.parId('structures', p.Structure_representee || p.Structure);
+      personnes.push(html`${lien('ecosysteme/personne/' + p.Personne, ctx.rel.nomPersonne(p.Personne))}${s ? html` <small>${s.Sigle || s.Nom}</small>` : ''}`);
+    }
+    // Sans personne nommée, les structures présentes.
+    const structures = personnes.length ? [] : [...new Set([...parCote.Partenaire, ...parCote.Cluster, ...parCote.Autre]
+      .filter((p) => !p.Archive && p.Structure).map((p) => p.Structure))].map((sid) => lien('ecosysteme/structure/' + sid, ctx.rel.nomStructure(sid)));
+    const presents = personnes.length ? personnes : structures;
+    const MAX = 4;
+    const liste = (items, reste) => html`${items.map((x, n) => html`${n ? ', ' : ''}${x}`)}${reste > 0 ? html` et ${reste} autre${reste > 1 ? 's' : ''}` : ''}`;
+    const morceaux = [
+      presents.length ? html`<span class="fiche-lien">${icone('personne', 14)}<span>${liste(presents.slice(0, MAX), presents.length - MAX)}</span></span>` : '',
+      dossiers.length ? html`<span class="fiche-lien">${icone('cible', 14)}<span>${liste(dossiers.slice(0, 3).map((d) => lien(d.route, d.titre)), dossiers.length - 3)}</span></span>` : '',
+    ].filter((x) => String(x));
+    return morceaux.length ? html`<p class="fiche-liens">${morceaux}</p>` : '';
+  }
+
   function fiche(ctx, id) {
     const f = ctx.rel.ficheInteraction(id);
     if (!f) return vide('Interaction introuvable.');
     const i = f.interaction;
     const parCote = { Partenaire: [], Cluster: [], Autre: [] };
     f.participants.forEach((p) => (parCote[p.Cote] || parCote.Autre).push(p));
+    const projets = (i.Projets || []).map((pid) => ctx.db.parId('projets', pid)).filter((p) => p && !p.Archive);
+    const dossiers = [...f.opportunites.filter((o) => !o.Archive).map((o) => ({ route: `projets/opportunite/${o.id}`, titre: o.Titre || 'Sans titre' })),
+      ...projets.map((p) => ({ route: `projets/projet/${p.id}`, titre: p.Titre || 'Sans titre' }))];
     const jour = Hub.aujourdhuiDate(i.Date ?? ctx.now);
     const taches = section('Tâches liées', Hub.vues.outilsTaches.listeTaches(ctx, f.taches.slice().sort(Hub.metier.trierTaches), { vide: 'Aucune tâche liée.' }), { nombre: f.taches.length });
     return html`
       ${Hub.ui.ariane([['activites', 'Pilotage'], ['interactions', 'Interactions']], i.Objet || 'Sans objet')}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
-        <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p></div>
+        <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p>
+        ${lignePresence(ctx, parCote, dossiers)}</div>
         <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}" title="Créer une tâche de suivi de cet échange">${icone('plus', 16)} Tâche de suivi</button></div></header>
       <div class="grille-2 large-gauche">
         <div>
@@ -132,6 +160,7 @@
           ${participantsParCote(ctx, 'Partenaires', parCote.Partenaire, jour)}
           ${participantsParCote(ctx, 'Cluster', parCote.Cluster, jour)}
           ${participantsParCote(ctx, 'Autres participants', parCote.Autre, jour)}
+          ${projets.length ? section('Projets', html`<ul class="liste-simple">${projets.map((p) => html`<li>${lien(`projets/projet/${p.id}`, p.Titre || 'Sans titre')} ${badgeStatut(p.Statut)}</li>`)}</ul>`) : ''}
           ${f.opportunites.length ? section('Opportunités', html`<ul class="liste-simple">${f.opportunites.map((o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre)} ${badgeStatut(o.Statut)}</li>`)}</ul>`) : ''}
           ${i.Sous_mission ? section('Sous-mission', html`<p>${ctx.rel.libelle('missions', i.Sous_mission)}</p>`) : ''}
         </div>
