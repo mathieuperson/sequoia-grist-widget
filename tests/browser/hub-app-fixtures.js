@@ -66,12 +66,15 @@
       { id: 3, Titre: 'Apprentissage frugal pour capteurs', Statut: 'Qualification', Montant_estime: 120000, Dispositifs: [1], Thematiques: [4] },
       { id: 4, Titre: 'Plateforme d’annotation marine', Statut: 'Montage', Montant_estime: 450000, Dispositifs: [2], Echeance: jour('2027-02-15') },
       { id: 5, Titre: 'Audit de robustesse des modèles', Statut: 'Mise en relation', Montant_estime: 0, Dispositifs: [] },
+      // Cycle 2 : une opportunité concrétisée sans projet (bouton de conversion).
+      { id: 10, Titre: 'Maintenance prédictive de bouées', Statut: 'Concrétisée', Montant_estime: 0, Dispositifs: [], Projets: [], Thematiques: [6] },
     ],
     acteursOpportunites: [
       { id: 1, Opportunite: 1, Structure: 5, Role: 'Partenaire' },
       { id: 2, Opportunite: 2, Structure: 4, Role: 'Partenaire' },
       { id: 3, Opportunite: 3, Structure: 6, Role: 'Partenaire' }, { id: 4, Opportunite: 3, Personne: 1, Role: 'Contact Cluster' },
       { id: 5, Opportunite: 4, Structure: 5, Role: 'Partenaire' },
+      { id: 10, Opportunite: 10, Structure: 5, Role: 'Partenaire' },
     ],
     historiqueOpportunites: [],
     projets: [
@@ -91,15 +94,22 @@
         Compte_rendu: Array.from({ length: 18 }, (_, i) => '- Point ' + (i + 1) + ' : discussion fictive sur le plan de travail.').join('\n'),
         Suites: '- Envoyer la convention signée\n- Planifier le comité de suivi', Prochaine_echeance: jour('2026-12-20') },
       { id: 2, Objet: 'Premier échange sur la plateforme marine', Type: 'Visio', Date: jour('2026-11-18'), Opportunites: [4], Compte_rendu: 'Échange fictif.' },
+      // Cycle 2 : un rendez-vous à venir avec la société Gamma (bandeau « Préparer le RDV »).
+      { id: 10, Objet: 'Comité de suivi de la thèse', Type: 'Réunion', Date: jour('2027-01-12'), Projets: [1], Opportunites: [], Compte_rendu: '' },
     ],
     participants: [
       { id: 1, Interaction: 1, Personne: 2, Structure: 4, Role: 'Contact partenaire', Cote: 'Partenaire' },
       { id: 2, Interaction: 1, Personne: 1, Structure: 3, Role: 'Contact Cluster', Cote: 'Cluster' },
       { id: 3, Interaction: 2, Personne: 3, Structure: 5, Role: 'Contact partenaire', Cote: 'Partenaire' },
+      { id: 10, Interaction: 10, Personne: 2, Structure: 4, Role: 'Contact partenaire', Cote: 'Partenaire' },
     ],
     taches: [
       { id: 1, Titre: 'Relancer la société Gamma', Statut: 'À faire', Echeance: jour('2026-12-18'), Projet: 1, Interaction: 1 },
       { id: 2, Titre: 'Préparer la note de cadrage', Statut: 'En cours', Echeance: jour('2027-01-10'), Opportunite: 4 },
+      // Cycle 2 : de quoi distinguer le critique (bloqué, en retard) de ce qui est seulement à surveiller.
+      { id: 10, Titre: 'Attendre l’avis du service juridique', Statut: 'En attente', Opportunite: 2 },
+      { id: 11, Titre: 'Envoyer la proposition de partenariat', Statut: 'À faire', Echeance: jour('2026-12-01'), Opportunite: 3, Priorite: 'Haute' },
+      { id: 12, Titre: 'Préparer la démonstration pour Gamma', Statut: 'À faire', Echeance: jour('2026-12-22'), Structures_concernees: [4], Personnes_concernees: [2] },
     ],
     documents: [], versions: [], secteurs: [],
     technologies: [
