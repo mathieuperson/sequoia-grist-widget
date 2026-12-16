@@ -1323,3 +1323,6 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .rdv-vides strong {font-weight:600;color:#5a6b85}
 /* Cycle 3 · Cartes de mission : description sur 2 lignes au plus (et seulement sans sous-mission). */
 .tuile-mission .wiki-tuile-texte small {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--texte-2)}
+/* Revue cycle 3 · Liste des opportunités : priorité et étiquettes d'état sous le titre, comme sur le kanban. */
+.opp-liste .opp-signaux {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;font-weight:400}
+.opp-liste .opp-signaux .etats {margin:0}

@@ -43,7 +43,11 @@
     const ligne = (o) => {
       const n = Hub.joursJusqua(o.Echeance, ctx.now);
       const partenaires = ctx.rel.partenairesOpportunite(o.id).map((s) => s.Sigle || s.Nom);
-      return html`<tr data-route="projets/opportunite/${o.id}"><td class="opp-titre">${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')}</td>
+      // Mêmes signaux que la carte du kanban : priorité (hors « Normale ») et
+      // étiquettes d'état (Bloqué, Action en retard, Sans prochaine action…).
+      const e = Hub.metier.etatsOpportunite(ctx.rel.ficheOpportunite(o.id), ctx.now);
+      const signaux = [badgePriorite(o.Priorite === 'Normale' ? '' : o.Priorite), etiquettes(e)].filter((x) => String(x));
+      return html`<tr data-route="projets/opportunite/${o.id}"><td class="opp-titre">${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')}${signaux.length ? html`<div class="opp-signaux">${signaux}</div>` : ''}</td>
         <td>${badgeStatut(o.Statut)}</td><td>${partenaires.length ? partenaires.join(', ') : html`<span class="meta">—</span>`}</td>
         <td class="${n !== null && n < 0 && Hub.metier.opportuniteActive(o) ? 'opp-depassee' : ''}">${o.Echeance ? Hub.formatDate(o.Echeance) : html`<span class="meta">—</span>`}</td>
         <td class="opp-montant">${Hub.ui.montant(o)}</td></tr>`;
@@ -71,7 +75,7 @@
     const bascule = html`<div class="segments" role="group" aria-label="Affichage">${[['colonnes', 'Kanban'], ['liste', 'Liste']].map(([cle, libelle]) =>
       html`<button type="button" class="segment ${vue === cle ? 'actif' : ''}" data-etat-vue="${cle}" aria-pressed="${String(vue === cle)}">${libelle}</button>`)}</div>`;
     return html`<div class="barre-outils">
-        <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher une opportunité ou un partenaire…" value="${q}">
+        <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher (titre, partenaire)" value="${q}" aria-label="Rechercher une opportunité ou un partenaire">
         ${bascule}
         <label class="bascule"><input type="checkbox" data-etat-clos ${etat.clos === 'oui' ? 'checked' : ''}> Afficher les opportunités closes</label>
       </div>

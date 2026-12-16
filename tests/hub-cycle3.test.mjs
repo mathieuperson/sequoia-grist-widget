@@ -44,6 +44,11 @@ assert.match(liste, /<th scope="col">Statut<\/th><th scope="col">Partenaire<\/th
 assert.match(liste, /href="#\/projets\/opportunite\/4">Plateforme d’annotation marine<\/a><\/td>\s*<td><span class="badge[^"]*"[^>]*>Montage<\/span><\/td><td>DELTA<\/td>\s*<td class="">15\/02\/2027<\/td>\s*<td class="opp-montant">450[\s\u202f\u00a0]000[\s\u202f\u00a0]€<\/td>/);
 assert.match(liste, /href="#\/projets\/opportunite\/1">Jumeau numérique côtier<\/a>[\s\S]*?<td class="opp-montant"><span class="non-estime">Non estimé<\/span><\/td>/);
 assert.ok(!/opp-montant">0[\s\u202f\u00a0]€/.test(liste), 'jamais « 0 € »');
+// Revue cycle 3 : la liste garde les signaux du kanban (étiquettes d'état et priorité Haute).
+const signaux = (page, id) => (new RegExp(`href="#\\/projets\\/opportunite\\/${id}">[^<]*<\\/a><div class="opp-signaux">(.*?)<\\/div><\\/td>`, 's').exec(page) || [])[1] || '';
+assert.match(signaux(liste, 3), /<span class="etat etat-alerte">Action en retard<\/span>/, 'Apprentissage frugal : Action en retard');
+assert.match(signaux(liste, 2), /<span class="badge prio prio-haute">Haute<\/span>.*<span class="etat [^"]*">Bloqué<\/span>/s, 'Détection d’intrusions : priorité Haute et Bloqué');
+assert.match(signaux(liste, 5), /Sans prochaine action/);
 // Tri par échéance : la plus proche d'abord, les dossiers sans échéance à la fin, sans groupes.
 const parEcheance = entonnoir({ vue: 'liste', tri: 'echeance' });
 assert.equal(titres(parEcheance)[0], 4);
