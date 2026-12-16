@@ -322,6 +322,12 @@
       const reprise = db.etat.charge && changement ? changerVue(route, nouvelle, cle) : null;
       const etat = (etats[cle] = etats[cle] || {});
       const scrollNav = changement ? reprise?.nav || 0 : el.nav.firstElementChild?.scrollTop || 0;
+      // Le menu et le parcours sont réécrits à chaque rendu (navigation ou
+      // rechargement Grist) : on note où était le focus pour le remettre ensuite.
+      const actif = document.activeElement;
+      const focusNav = el.nav.contains(actif) ? actif.getAttribute('href') : null;
+      const focusParcours = parcours.contains(actif) ? (actif.classList.contains('parcours-parent') ? '.parcours-parent' : `[data-pas="${actif.dataset.pas}"]`) : null;
+      const focusPerdu = derniereRoute !== null && (actif === document.body || (el.contenu.contains(actif) && actif !== el.contenu));
       const contexte = contexteNavigation(ctx, route);
       conteneur.dataset.espace = contexte.espace;
       el.nav.innerHTML = String(navigation(ctx, contexte));
@@ -333,6 +339,7 @@
       const courante = menu.querySelector('.nav-branche [aria-current]') || menu.querySelector('[aria-current]');
       menu.style.scrollPaddingBottom = pied && courante && !pied.contains(courante) ? pied.offsetHeight + 'px' : '';
       if (changement && !reprise) courante?.scrollIntoView({block: 'nearest'});
+      if (focusNav !== null) ([...menu.querySelectorAll('a')].find(a => a.getAttribute('href') === focusNav) || courante)?.focus({preventScroll: true});
       el.titre.innerHTML = String(html`<h1>${contexte.ficheChaire ? 'Chaires de recherche' : noms[route.espace] || vue.titre}</h1>${!contexte.ficheChaire && vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
       if (!db.etat.charge) return;
       const manquantes = db.manquantes();
@@ -359,18 +366,30 @@
         afficherParcours(route, contexte, noms[route.espace] || vue.titre);
         if (reprise) reprendreLecture(el.contenu, reprise.lecture);
         else el.contenu.scrollTop = 0;
+        if (focusParcours) (parcours.querySelector(focusParcours) || parcours.querySelector('a,button'))?.focus({preventScroll: true});
+        // Le contrôle activé dans la vue a disparu avec l'ancienne page : on place
+        // le focus sur le titre de la nouvelle (ou la zone de contenu), pas sur <body>.
+        else if (focusPerdu && !el.contenu.contains(document.activeElement)) {
+          const titre = el.contenu.querySelector('h2');
+          if (titre && !titre.hasAttribute('tabindex')) titre.setAttribute('tabindex', '-1');
+          (titre || el.contenu).focus({preventScroll: true});
+        }
       }
       el.etat.textContent = db.etat.chargeLe ? `à jour ${new Intl.DateTimeFormat('fr-FR', { timeZone: Hub.FUSEAU, hour: '2-digit', minute: '2-digit' }).format(new Date(db.etat.chargeLe * 1000))}` : '';
     }
+    // Filtres (data-etat-*) : on garde aussi la position du curseur. Autres
+    // contrôles (boutons d'action, liens) : on retrouve le même par ses attributs.
     function focusActuel() {
       const a = document.activeElement;
       const attr = [...a.attributes].map((x) => x.name).find((n) => n.startsWith('data-etat-'));
-      return attr ? { attr, debut: a.selectionStart, fin: a.selectionEnd } : null;
+      if (attr) return { selecteur: `[${attr}]`, debut: a.selectionStart, fin: a.selectionEnd };
+      const selecteur = Hub.ui.signature(a);
+      return selecteur ? { selecteur } : null;
     }
     function restaurerFocus(f) {
-      const cible = el.contenu.querySelector(`[${f.attr}]`);
+      const cible = el.contenu.querySelector(f.selecteur);
       if (!cible) return;
-      cible.focus();
+      cible.focus({preventScroll: true});
       try { if (f.debut !== null && f.debut !== undefined) cible.setSelectionRange(f.debut, f.fin); } catch (e) { /* select */ }
     }
 

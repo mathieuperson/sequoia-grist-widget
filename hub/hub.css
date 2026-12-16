@@ -52,7 +52,7 @@ small { color: var(--texte-2); font-weight: normal; }
 .titre-ecran span { color: var(--texte-2); }
 .recherche-globale { position: relative; display: flex; align-items: center; gap: 6px; width: min(420px, 40vw); background: var(--surface-2); border: 1px solid var(--bord); border-radius: 10px; padding: 0 10px; color: var(--texte-2); }
 .recherche-globale input { border: 0; background: transparent; padding: 8px 0; width: 100%; font: inherit; color: var(--texte); outline: none; }
-.recherche-globale:focus-within { border-color: var(--vert); box-shadow: 0 0 0 3px var(--vert-clair); }
+.recherche-globale:focus-within { border-color: var(--anneau, #245ac7); box-shadow: 0 0 0 3px var(--vert-clair); outline: 2px solid var(--anneau, #245ac7); outline-offset: 1px; }
 .etat-donnees { font-size: 12px; color: var(--texte-2); white-space: nowrap; }
 main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 .chargement { color: var(--texte-2); }
@@ -68,11 +68,11 @@ main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 .btn:hover { border-color: #cfd6d2; background: var(--surface-2); }
 .btn.primaire { background: var(--vert); border-color: var(--vert); color: #fff; }
 .btn.primaire:hover { background: var(--vert-fonce); }
-.btn.petit { padding: 3px 9px; font-size: 12px; }
+.btn.petit { padding: 4px 9px; font-size: 12px; min-height: 24px; }
 .btn:disabled { opacity: .6; cursor: progress; }
 .btn-icone { display: inline-flex; padding: 7px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--texte-2); cursor: pointer; }
 .btn-icone:hover { background: var(--surface-2); color: var(--texte); }
-:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--anneau, #245ac7); outline-offset: 2px; }
 
 /* ---------- Blocs ---------- */
 .accueil { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; padding: clamp(18px, 3vw, 32px); color: #fff; border-radius: var(--rayon); background: linear-gradient(115deg, #33294f 0%, var(--nuit) 48%, #185560 100%); box-shadow: var(--ombre); }
@@ -153,7 +153,7 @@ main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 .taches { list-style: none; margin: 0; padding: 0; }
 .tache { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--sep); }
 .tache:last-child { border-bottom: 0; }
-.case { width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid #b9c3be; background: var(--surface); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #fff; padding: 0; }
+.case { width: 24px; height: 24px; flex: none; margin-top: -1px; border-radius: 6px; border: 1.5px solid var(--bord-champ, #7f8ca0); background: var(--surface); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #fff; padding: 0; }
 .case:hover { border-color: var(--vert); }
 .tache.faite .case { background: var(--vert); border-color: var(--vert); }
 .tache.faite .tache-titre { text-decoration: line-through; color: var(--texte-2); }
@@ -197,8 +197,9 @@ main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 
 /* ---------- Barres d'outils ---------- */
 .barre-outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-input, select, textarea { font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bord); border-radius: 9px; padding: 7px 10px; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--vert); box-shadow: 0 0 0 3px var(--vert-clair); }
+input, select, textarea { font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bord-champ, #7f8ca0); border-radius: 9px; padding: 7px 10px; }
+/* Anneau net (2 px, ≥ 3:1) plutôt qu’un halo pâle ; le halo reste en complément. */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--anneau, #245ac7); outline-offset: 1px; border-color: var(--anneau, #245ac7); box-shadow: 0 0 0 5px var(--vert-clair); }
 .recherche-locale { flex: 1; min-width: 220px; }
 .segments { display: inline-flex; background: var(--sep); border-radius: 10px; padding: 3px; }
 .segment { border: 0; background: transparent; font: inherit; padding: 5px 10px; border-radius: 8px; cursor: pointer; color: var(--texte-2); }
@@ -330,7 +331,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .selecteur { position: relative; display: flex; flex-direction: column; gap: 6px; font-weight: normal; }
 .pastilles { display: flex; flex-wrap: wrap; gap: 4px; }
 .pastille { display: inline-flex; align-items: center; gap: 4px; background: var(--vert-clair); color: var(--vert-fonce); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; font-weight: 500; }
-.pastille button { border: 0; background: transparent; cursor: pointer; color: inherit; font-size: 14px; line-height: 1; padding: 0 4px; }
+.pastille button { border: 0; background: transparent; cursor: pointer; color: inherit; font-size: 14px; line-height: 1; padding: 0; min-width: 24px; min-height: 24px; display: inline-grid; place-items: center; border-radius: 50%; }
+.pastille button:hover { background: #ffffff99; }
 .propositions small { margin-left: 6px; }
 
 /* ---------- Toast ---------- */
@@ -354,7 +356,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .crm-intro h2 { font-size: 22px; }
 .crm-intro p { margin: 3px 0 0; color: var(--texte-2); }
 .crm-filtres { padding: 12px 16px; margin: 0; border-bottom: 1px solid var(--bord); }
-.crm-recherche { display: flex; align-items: center; gap: 8px; padding-left: 9px; border: 1px solid var(--bord); border-radius: 8px; color: var(--texte-2); }
+.crm-recherche { display: flex; align-items: center; gap: 8px; padding-left: 9px; border: 1px solid var(--bord-champ, #7f8ca0); border-radius: 8px; color: var(--texte-2); }
 .crm-recherche input.recherche-locale { border: 0; border-radius: 0 8px 8px 0; min-width: 0; width: min(230px, 42vw); }
 .crm-table-scroll { overflow: auto; }
 .crm-table-scroll > .vide { padding: 0 16px; }
@@ -520,6 +522,8 @@ details[open] > summary.org-noeud::before { content: '▾'; }
   --bord:#dce4ea; --sep:#e9eef2; --vert:#254c80; --vert-fonce:#192f5b; --vert-clair:#ebf4fc;
   /* Bouton primaire : une seule couleur dans tout le Hub, le vert SequoIA (blanc dessus : 6,9:1). */
   --primaire:#116851; --primaire-fonce:#0b4d3c;
+  /* Focus clavier et bordures de champs : contraste ≥ 3:1 sur blanc et sur #f5f7fb (WCAG 1.4.11, 2.4.7). */
+  --anneau:#245ac7; --bord-champ:#7f8ca0;
   --rayon:10px; --ombre:0 1px 2px #102f4810;
   --police:"Segoe UI",Arial,sans-serif;
 }
@@ -803,9 +807,9 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .nav-branche a[aria-current]{box-shadow:none;background:var(--clair);color:var(--accent);font-weight:650}
 #hub .barre-haut {min-height:66px;border-bottom:1px solid var(--trait);background:white;gap:14px}
 .titre-ecran h1 {font-size:17px;letter-spacing:-.025em;color:var(--encre)}
-#hub .recherche-globale {background:#f6f8fc;border-radius:9px}
+#hub .recherche-globale {background:#f6f8fc;border-radius:9px;border-color:var(--bord-champ)}
 #hub-recherche {border:0;background:transparent;font-size:13px;box-shadow:none}
-#hub .recherche-globale:focus-within {background:white;border-color:var(--accent)}
+#hub .recherche-globale:focus-within {background:white;border-color:var(--anneau)}
 #hub-recherche:focus {outline:none}
 #hub-contenu {background:var(--fond)}
 #hub-contenu h2 {letter-spacing:-.025em}
@@ -1165,7 +1169,7 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 @media (max-width:560px){.f-rangee.f-2,.f-rangee.f-3 {grid-template-columns:1fr}}
 .modale-corps .f-champ {display:flex;flex-direction:column;gap:4px;min-width:0}
 .f-label {font-size:12px;font-weight:600;color:var(--texte-2)}
-.modale-corps .f-champ input,.modale-corps .f-champ select,.modale-corps .f-champ textarea,.f-ligne input,.f-ligne select {width:100%;min-width:0;font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--bord);border-radius:7px;background:white;color:var(--texte)}
+.modale-corps .f-champ input,.modale-corps .f-champ select,.modale-corps .f-champ textarea,.f-ligne input,.f-ligne select {width:100%;min-width:0;font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--bord-champ);border-radius:7px;background:white;color:var(--texte)}
 .modale-corps .f-champ textarea {resize:vertical}
 .modale-corps .f-bascule {flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--texte)}
 .f-puces {display:flex;flex-wrap:wrap;gap:6px}
