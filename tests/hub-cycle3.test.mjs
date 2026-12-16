@@ -23,12 +23,16 @@ const titres = (page) => [...page.matchAll(/<td class="opp-titre"><a class="lien
 // Sans largeur connue (Node) : le kanban reste l'affichage par défaut.
 assert.match(entonnoir(), /<div class="kanban">/);
 assert.match(entonnoir(), /data-etat-vue="colonnes" aria-pressed="true">Kanban/);
-// Fenêtre étroite : la liste par défaut ; un choix explicite l'emporte.
-globalThis.matchMedia = (q) => ({ matches: /max-width: 700px/.test(q) });
-assert.match(entonnoir(), /<table class="tableau opp-liste">/, 'sous 700 px, la liste par défaut');
+// La décision porte sur la largeur du CONTENU (#hub-contenu), pas de la fenêtre.
+const largeurContenu = (l) => { globalThis.document = { getElementById: (id) => (id === 'hub-contenu' ? { clientWidth: l } : null) }; };
+largeurContenu(630); // Hub réel dans Grist : ~870 px de fenêtre, ~630 px de contenu
+assert.match(entonnoir(), /<table class="tableau opp-liste">/, 'sous 760 px de contenu, la liste par défaut');
 assert.match(entonnoir(), /data-etat-vue="liste" aria-pressed="true">Liste/);
 assert.match(entonnoir({ vue: 'colonnes' }), /<div class="kanban">/, 'le choix explicite est respecté');
-delete globalThis.matchMedia;
+largeurContenu(1000);
+assert.match(entonnoir(), /<div class="kanban">/, 'contenu large : le kanban');
+assert.match(entonnoir({ vue: 'liste' }), /<table class="tableau opp-liste">/);
+delete globalThis.document;
 const liste = entonnoir({ vue: 'liste' });
 assert.ok(!liste.includes('class="kanban"'));
 // Toutes les opportunités actives, une ligne chacune, groupées par étape avec leur compte.

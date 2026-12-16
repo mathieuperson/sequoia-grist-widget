@@ -41,7 +41,7 @@ await aller(p, 'sciences');
 assert.match(await p.textContent('#hub-contenu a[href="#/sciences/5"]'), /1 dossier · 4 personnes · 2 structures/);
 await p.close();
 
-// ---- 2. Entonnoir : liste par défaut sous 700 px, kanban au-delà, choix mémorisé ----
+// ---- 2. Entonnoir : liste par défaut sous 760 px de contenu, kanban au-delà, choix mémorisé ----
 p = await ouvrir(660, 'projets');
 assert.equal(await p.locator('#hub-contenu table.opp-liste').count(), 1, '660 px : la liste par défaut');
 assert.equal(await p.getAttribute('[data-etat-vue="liste"]', 'aria-pressed'), 'true');
@@ -57,8 +57,13 @@ assert.equal(await p.locator('#hub-contenu .kanban').count(), 1, 'le kanban rest
 await aller(p, 'monespace'); await aller(p, 'projets');
 assert.equal(await p.locator('#hub-contenu .kanban').count(), 1, 'choix mémorisé pendant la session');
 await p.close();
+// 880 px avec le menu latéral (configuration du Hub dans Grist) : ~650 px de contenu, donc la liste.
 p = await ouvrir(880, 'projets');
-assert.equal(await p.locator('#hub-contenu .kanban').count(), 1, '880 px : le kanban par défaut');
+assert.ok(await p.evaluate(() => document.getElementById('hub-contenu').clientWidth) < 760);
+assert.equal(await p.locator('#hub-contenu table.opp-liste').count(), 1, '880 px avec menu : la liste par défaut');
+await p.close();
+p = await ouvrir(1280, 'projets');
+assert.equal(await p.locator('#hub-contenu .kanban').count(), 1, '1 280 px : le kanban par défaut');
 await p.close();
 
 // ---- 3. Fiche interaction et listes actionnables ----

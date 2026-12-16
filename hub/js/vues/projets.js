@@ -24,13 +24,16 @@
     </article>`;
   }
 
-  // Affichage de l'entonnoir : en colonnes (kanban) ou en liste. Sous ~700 px,
-  // le kanban ne montre que 2 étapes sur 5 : la liste devient l'affichage par
-  // défaut. Le choix explicite est gardé pour la session (état de l'écran).
-  const LARGEUR_LISTE = 700;
+  // Affichage de l'entonnoir : en colonnes (kanban) ou en liste. Sous ~760 px
+  // de CONTENU, le kanban ne montre que 2 à 3 étapes sur 5 : la liste devient
+  // l'affichage par défaut. On mesure la zone de contenu, pas la fenêtre : dans
+  // Grist, le widget fait ~870 px mais, menu latéral déduit, ~630 px de
+  // contenu. Le choix explicite est gardé pour la session (état de l'écran).
+  const LARGEUR_LISTE = 760;
   function affichageEntonnoir(etat) {
     if (etat.vue === 'liste' || etat.vue === 'colonnes') return etat.vue;
-    return racine.matchMedia && racine.matchMedia(`(max-width: ${LARGEUR_LISTE}px)`).matches ? 'liste' : 'colonnes';
+    const largeur = racine.document?.getElementById('hub-contenu')?.clientWidth;
+    return largeur && largeur < LARGEUR_LISTE ? 'liste' : 'colonnes';
   }
   // Liste compacte : une ligne par opportunité. Tri par étape (groupes avec
   // leur compte, échéance la plus proche d'abord) ou par échéance seule ;
