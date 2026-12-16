@@ -259,8 +259,8 @@
     const web = Hub.urlSure(s.Site_web);
     const actives = f.opportunites.filter((x) => Hub.metier.opportuniteActive(x.opportunite));
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
-    const filAriane = html`<nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/structures', 'Structures')}
-      ${f.parents.map((p) => html`<span>›</span> ${lien(`ecosysteme/structure/${p.id}`, p.Nom)}`)}</nav>`;
+    const filAriane = Hub.ui.ariane([['ecosysteme', 'Écosystème'], ['ecosysteme/structures', 'Structures'],
+      ...f.parents.map((p) => [`ecosysteme/structure/${p.id}`, p.Nom])], s.Nom);
     return html`
       ${filAriane}
       <header class="fiche-tete crm-fiche">
@@ -310,7 +310,7 @@
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     const coordonnees = f.coordonnees.filter((c) => !c.Date_fin);
     return html`
-      <nav class="ariane crm-ariane" aria-label="Fil d’Ariane">${lien('ecosysteme/personnes', 'Contacts')}</nav>
+      ${Hub.ui.ariane([['ecosysteme', 'Écosystème'], ['ecosysteme/personnes', 'Contacts']], nom)}
       <header class="fiche-tete crm-fiche">
         ${avatar(nom, 'grand')}
         <div class="fiche-titre"><h2>${nom}</h2>

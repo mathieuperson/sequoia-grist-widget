@@ -27,46 +27,45 @@
     return r.espace + '/' + (vue || '');
   };
 
+  // Menu sur deux niveaux au plus : l'espace, puis ses entrées (onglets, outils,
+  // missions racines). Une fiche, une sous-mission ou un projet ouvert ne
+  // s'ajoute jamais au menu : l'entrée parente est marquée aria-current="true"
+  // (« vous êtes dans cette rubrique »), l'entrée affichée telle quelle reçoit
+  // aria-current="page". Ainsi le menu ne change pas de forme d'une page à l'autre.
   function branche(ctx, domaine, route) {
-    const [vue, id, type, pid] = route.params;
+    const [vue, id, type] = route.params;
     const enPilotage = outils.includes(route.espace);
-    const item = (url, nom, courant, enfants = '') => html`<li><a href="#/${url}" ${courant ? html`aria-current="page"` : ''}>${nom}</a>${enfants}</li>`;
+    const item = (url, nom, courant) => html`<li><a href="#/${url}" title="${nom}" ${courant ? html`aria-current="${courant}"` : ''}>${nom}</a></li>`;
     const liste = items => items.length ? html`<ul class="nav-branche">${items}</ul>` : '';
-    if (domaine === 'cluster') return vue==='missions' ? liste([item('cluster/missions','Organisation',true)]) : '';
+    if (domaine === 'cluster') return vue==='missions' ? liste([item('cluster/missions','Organisation','page')]) : '';
     if (domaine === 'activites' && route.espace==='activites' && !vue) return '';
     if (domaine === 'activites') {
       const items = [...Hub.domaines.pilotage, ['activites/international','International']];
-      return liste(items.map(([url,label])=>item(url,label,url===route.espace || (vue==='international' && url==='activites/international'))));
+      // La liste des projets (portefeuille) est une page de l'outil ; une fiche est « dans » l'outil.
+      const surFiche = route.params.length && vue !== 'portefeuille';
+      return liste(items.map(([url,label]) => item(url, label,
+        url === route.espace ? (surFiche ? 'true' : 'page') : vue === 'international' && url === 'activites/international' ? 'page' : '')));
     }
     if (domaine === 'ecosysteme') {
       const fiche = vue === 'structure' || vue === 'personne';
       const onglet = fiche ? (vue === 'structure' ? 'structures' : 'personnes') : vue || 'carte';
-      return liste(Hub.vues.ecosysteme.onglets.map(([key, titre, , url]) => {
-        const r = fiche && key === onglet && ctx.db.parId(key, Number(id));
-        return item(url, titre, !fiche && key === onglet, r ? liste([item('ecosysteme/' + vue + '/' + id,
-          vue === 'structure' ? r.Nom : Hub.relations.nomPersonne(r), true)]) : '');
-      }));
+      return liste(Hub.vues.ecosysteme.onglets.map(([key, titre, , url]) => item(url, titre, key === onglet ? (fiche ? 'true' : 'page') : '')));
     }
     if (!['innovation','formation','recherche','evenementiel','operations'].includes(domaine)) return '';
     const {racines,sous} = Hub.domaines.missionsDomaine(ctx, domaine);
     const prefixe = domaine + '/mission/';
-    const projet = type === 'projet' && ctx.db.parId('projets', Number(pid));
     const selection = !enPilotage && vue === 'mission' ? Number(id) : null;
-    if(domaine==='recherche' && racines.some(m=>m.directe)) return liste(racines.map(m=>item(prefixe+m.id,m.Nom,selection===m.id,selection===m.id&&projet?liste([item('projets/projet/'+projet.id,projet.Titre,true)]):'')));
-    if (!selection) return domaine==='innovation' ? liste(racines.map(m=>item(prefixe+m.id,m.Nom,false))) : '';
-    const entrees = [];
     const missionChaires = domaine==='recherche' && Hub.chaires?.contexte(ctx).mission;
-    if (domaine==='recherche' && !racines.some(m=>m.id===missionChaires?.Parent)) entrees.push(item('recherche/chaires','Chaires',vue==='chaires'));
+    const surChaires = domaine==='recherche' && vue==='chaires';
+    // Racine qui contient la mission choisie (elle-même ou sa mère).
+    const racineDe = mid => racines.some(m => m.id === mid) ? mid : sous.find(s => s.id === mid)?.Parent;
+    const ouverte = selection ? racineDe(selection) : surChaires && missionChaires ? racineDe(missionChaires.id) : null;
+    const entrees = [];
+    if (domaine==='recherche' && missionChaires && !racines.some(m=>m.id===missionChaires.Parent)) entrees.push(item('recherche/chaires','Chaires',
+      surChaires || selection===missionChaires.id ? (type ? 'true' : 'page') : ''));
     for (const m of racines) {
-      const enfants = sous.filter(s => s.Parent === m.id);
-      const ouverte = selection === m.id || enfants.some(s => s.id === selection);
-      if (!ouverte) continue;
-      entrees.push(item(prefixe + m.id, m.Nom, selection === m.id && !projet, ouverte ? liste(enfants.filter(s=>s.id===selection || projet?.Sous_mission===s.id).map(s => {
-        const active = s.id === selection || (selection === m.id && projet?.Sous_mission === s.id);
-        const projets = active && projet ? [projet] : [];
-        return item(s.id===missionChaires?.id ? "recherche/chaires" : prefixe + s.id, s.Nom, active && !projet, liste(projets.map(p =>
-          item(route.ficheChaire ? 'projets/projet/' + p.id : prefixe + s.id + '/projet/' + p.id, p.Titre, projet?.id === p.id))));
-      })) : ''));
+      const courant = m.id !== ouverte ? '' : selection === m.id && !type ? 'page' : 'true';
+      entrees.push(item(prefixe + m.id, m.Nom, courant));
     }
     return liste(entrees);
   }
@@ -112,7 +111,7 @@
     const actif = outils.includes(route.espace) ? 'activites' : route.espace;
     return html`<nav class="nav" aria-label="Espaces">
       <a class="ds-marque" href="#/cluster" aria-label="SequoIA Hub — Accueil"><img src="./assets/cluster-sequoia.png" alt="Cluster SequoIA"><span>Hub</span></a>
-      ${groupesMenu.map(([titre,ids])=>html`<section class="nav-groupe"><div class="ex-rubrique">${titre}</div>
+      ${groupesMenu.map(([titre,ids],i)=>html`<section class="nav-groupe ${i===groupesMenu.length-1?'nav-pied':''}"><div class="ex-rubrique">${titre}</div>
         ${ids.map(id=>{
           const choisi = actif===id;
           const enfants = choisi && ctx.db.etat.charge ? branche(ctx,id,route) : '';
@@ -123,18 +122,49 @@
     </nav>`;
   }
 
-  // Lors d'une ouverture directe, proposer le parent dans le Hub.
-  function parentDirect({espace, params}) {
+  // Parent logique d'un écran : [route, libellé de la destination], ou null
+  // pour une entrée de premier niveau du menu. Fiche → sa liste (ou la mission
+  // d'où on l'a ouverte), liste ou outil → son espace, sous-mission → sa
+  // mission. Le libellé est celui du menu ou de la mission : jamais un titre
+  // lu dans la page (« Bonsoir ») ni un compteur.
+  const DOMAINES = ['formation','recherche','innovation','evenementiel','operations'];
+  function parentLogique(ctx, route, origine) {
+    const {espace, params} = route;
     const [vue, id, type] = params;
-    if (!vue) return espace === 'cluster' ? null : ['cluster', 'Accueil'];
+    const nomEspace = e => noms[e] || Hub.vues[e]?.titre || e;
+    const versMission = (domaine, m) => [domaine + '/mission/' + m.id, Hub.domaines.libelle(m.Nom) || 'Mission'];
+    // Une fiche de dossier ouverte depuis une page de mission y remonte.
+    const depuis = origine && /^(\w+)\/mission\/(\d+)$/.exec(origine);
+    if (depuis && DOMAINES.includes(depuis[1]) && espace === 'projets' && ['projet','opportunite'].includes(vue)) {
+      const m = ctx.db.parId('missions', Number(depuis[2]));
+      if (m && !m.Archive) return versMission(depuis[1], m);
+    }
+    if (outils.includes(espace)) {
+      if (espace === 'projets' && vue === 'opportunite') return ['projets', 'Opportunités'];
+      if (espace === 'projets' && vue === 'projet') return ['projets/portefeuille', 'Projets'];
+      if (espace === 'interactions' && vue) return ['interactions', 'Interactions'];
+      return ['activites', 'Pilotage'];
+    }
+    if (!vue) return null;
     if (espace === 'ecosysteme') {
       if (vue === 'structure') return ['ecosysteme/structures', 'Structures'];
       if (vue === 'personne') return ['ecosysteme/personnes', 'Contacts'];
-      return ['cluster', 'Accueil'];
+      return ['ecosysteme', 'Écosystème'];
     }
-    if (espace === 'projets' && vue === 'projet') return ['projets/portefeuille', 'Projets'];
-    if (vue === 'mission' && type === 'projet') return [espace + '/mission/' + id, 'Mission'];
-    return [espace, noms[espace] || Hub.vues[espace].titre];
+    if (espace === 'sciences') {
+      const t = ctx.db.parId('thematiques', Number(vue));
+      const mere = t && ctx.db.parId('thematiques', t.Parent);
+      return mere && !mere.Archive ? ['sciences/' + mere.id, Hub.exploration.nom(mere)] : ['sciences', 'Thématiques'];
+    }
+    if (DOMAINES.includes(espace)) {
+      if (vue !== 'mission') return [espace, nomEspace(espace)];
+      const {racines, sous} = Hub.domaines.missionsDomaine(ctx, espace);
+      const m = [...racines, ...sous].find(x => x.id === Number(id));
+      if (m && type) return versMission(espace, m);
+      const mere = m && racines.find(r => r.id === m.Parent && r.id !== m.id);
+      return mere ? versMission(espace, mere) : [espace, nomEspace(espace)];
+    }
+    return [espace, nomEspace(espace)];
   }
 
   const zonesDefilantes = '.rx-liste,.atlas-scroll,.mt-scroll,.mt-selection>div,.kanban,.crm-table-scroll,.pf-table';
@@ -244,17 +274,28 @@
       return null;
     }
 
-    function afficherParcours(route, titre) {
+    // Titre d'un écran pour l'historique : data-titre de la vue s'il existe,
+    // sinon le texte propre du premier h2 (sans compteur ni sigle).
+    function titreVue(route, defaut) {
+      if (route.espace === 'monespace') return 'Mon espace';
+      const declare = el.contenu.querySelector('[data-titre]')?.dataset.titre;
+      if (declare) return declare;
+      if (el.contenu.querySelector('[data-carte-ecosysteme]')) return 'Écosystème · Carte';
+      const h2 = el.contenu.querySelector('h2')?.cloneNode(true);
+      h2?.querySelectorAll('small,.compte').forEach(x => x.remove());
+      const texte = h2?.textContent.replace(/\s+/g, ' ').trim();
+      const titre = texte || defaut;
+      return route.espace === 'cluster' && route.params.length ? 'Relations · ' + titre : titre;
+    }
+    // Barre de parcours : historique (← →) en boutons secondaires, puis le
+    // parent logique, libellé par sa destination.
+    function afficherParcours(route, contexte, titre) {
       const precedent = visites[index - 1], suivant = visites[index + 1];
-      const parent = parentDirect(route);
-      const retour = precedent ? html`<button type="button" data-pas="-1" title="Retour vers ${precedent.titre}" aria-label="Retour vers ${precedent.titre}">
-        ${icone('retour',18)}<span>Retour<small>${precedent.titre}</small></span></button>` :
-        parent ? html`<a href="#/${parent[0]}" title="${parent[1]}">${icone(parent[0]==='cluster'?'maison':'retour',17)}<span>${parent[1]}</span></a>` : '';
-      parcours.innerHTML = String(html`${retour}${suivant ? html`<button type="button" data-pas="1" title="Avancer vers ${suivant.titre}" aria-label="Avancer vers ${suivant.titre}">${icone('suivant',18)}</button>` : ''}`);
-      parcours.hidden = !retour && !suivant;
-      const entete = el.contenu.querySelector('h2');
-      const libelle = el.contenu.querySelector('[data-carte-ecosysteme]') ? 'Carte des acteurs' : entete?.textContent.trim() || titre;
-      visites[index].titre = route.espace === 'cluster' && route.params.length ? 'Relations · ' + libelle : libelle;
+      const parent = parentLogique(ctx, contexte, precedent?.adresse);
+      const histo = (pas, cible, nom) => cible ? html`<button type="button" class="parcours-histo" data-pas="${pas}" title="${nom} : ${cible.titre}" aria-label="${nom} : ${cible.titre}">${icone(pas < 0 ? 'precedent' : 'avancer', 17)}</button>` : '';
+      parcours.innerHTML = String(html`${histo(-1, precedent, 'Page précédente')}${histo(1, suivant, 'Page suivante')}${parent ? html`<a class="parcours-parent" href="#/${parent[0]}" title="Remonter à ${parent[1]}" aria-label="Remonter à ${parent[1]}">${icone('retour', 16)}<span>${parent[1]}</span></a>` : ''}`);
+      parcours.hidden = !parent && !precedent && !suivant;
+      visites[index].titre = titreVue(route, titre);
     }
     parcours.addEventListener('click', e => {
       const pas = Number(e.target.closest('[data-pas]')?.dataset.pas);
@@ -284,10 +325,14 @@
       const contexte = contexteNavigation(ctx, route);
       conteneur.dataset.espace = contexte.espace;
       el.nav.innerHTML = String(navigation(ctx, contexte));
-      el.nav.firstElementChild.scrollTop = scrollNav;
-      if (changement && !reprise) {
-        el.nav.querySelector('[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
-      }
+      const menu = el.nav.firstElementChild;
+      menu.scrollTop = scrollNav;
+      // Le groupe « Travail » reste collé en bas du menu (CSS sticky) : l'entrée
+      // courante ne doit pas se retrouver dessous quand on la fait défiler.
+      const pied = menu.querySelector('.nav-pied');
+      const courante = menu.querySelector('.nav-branche [aria-current]') || menu.querySelector('[aria-current]');
+      menu.style.scrollPaddingBottom = pied && courante && !pied.contains(courante) ? pied.offsetHeight + 'px' : '';
+      if (changement && !reprise) courante?.scrollIntoView({block: 'nearest'});
       el.titre.innerHTML = String(html`<h1>${contexte.ficheChaire ? 'Chaires de recherche' : noms[route.espace] || vue.titre}</h1>${!contexte.ficheChaire && vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
       if (!db.etat.charge) return;
       const manquantes = db.manquantes();
@@ -307,7 +352,7 @@
       if (focus) restaurerFocus(focus);
       if (changement) {
         derniereRoute = nouvelle;
-        afficherParcours(route, noms[route.espace] || vue.titre);
+        afficherParcours(route, contexte, noms[route.espace] || vue.titre);
         if (reprise) reprendreLecture(el.contenu, reprise.lecture);
         else el.contenu.scrollTop = 0;
       }
@@ -460,6 +505,8 @@
     racine.grist.onRecords(() => { if (premier) { premier = false; return; } recharger(); });
   }
 
+  // Exposés pour les tests (rendu en chaîne, sans DOM).
+  Hub.navigation = { menu: navigation, parent: parentLogique, contexte: contexteNavigation, lireRoute };
   Hub.demarrer = demarrer;
   Hub.demarrerDansGrist = demarrerDansGrist;
   Hub.ESPACES = ESPACES;

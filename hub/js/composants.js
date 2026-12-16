@@ -41,6 +41,8 @@
     fermer: 'M6 6l12 12M18 6L6 18',
     retour: 'M15 18l-6-6 6-6',
     suivant: 'M9 18l6-6-6-6',
+    precedent: 'M19 12H5m6-6-6 6 6 6',
+    avancer: 'M5 12h14m-6-6 6 6-6 6',
     lien: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     cadenas: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
     alerte: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
@@ -55,6 +57,13 @@
 
   const lien = (route, texte, classe) => html`<a class="${classe || 'lien'}" href="#/${route}">${texte}</a>`;
   const vide = (texte) => html`<p class="vide">${texte}</p>`;
+  // Fil d'Ariane commun à toutes les vues : étapes cliquables [route, libellé],
+  // puis la page courante, non cliquable et annoncée comme telle. Le séparateur
+  // « › » est posé en CSS : aucun séparateur orphelin possible.
+  function ariane(etapes, courant) {
+    const pas = (etapes || []).filter((e) => e && e[1]);
+    return html`<nav class="ariane" aria-label="Fil d’Ariane"><ol>${pas.map(([route, label]) => html`<li>${lien(route, label)}</li>`)}${courant ? html`<li aria-current="page" title="${courant}">${courant}</li>` : ''}</ol></nav>`;
+  }
 
   // Couleur d'un statut : classe stable dérivée du libellé.
   const classeStatut = (s) => 'st-' + Hub.normaliser(s || 'aucun').replace(/[^a-z0-9]+/g, '-');
@@ -195,7 +204,7 @@
   const lireSelecteur = (form, nom) => [...form.querySelectorAll(`[data-selecteur="${nom}"] .pastille`)].map((p) => Number(p.dataset.id));
 
   Hub.ui = {
-    html, brut, icone, lien, vide, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
+    html, brut, icone, lien, vide, ariane, badge, badgeStatut, badgePriorite, badgeConfidentialite, classeStatut, etiquettes, avatar, logoStructure,
     section, kpi, toast, modale, dateVersChamp, champVersDate, options, selecteur, activerSelecteurs, lireSelecteur,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

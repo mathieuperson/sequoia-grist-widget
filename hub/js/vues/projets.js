@@ -113,7 +113,7 @@
     const { listeInteractions, apercu } = Hub.vues.outilsEcosysteme;
     const ouvertes = f.taches.filter(Hub.metier.tacheOuverte).sort(Hub.metier.trierTaches);
     return html`
-      <p class="ariane">${lien('projets', 'Opportunités')} ›</p>
+      ${Hub.ui.ariane([['activites', 'Pilotage'], ['projets', 'Opportunités']], o.Titre || 'Sans titre')}
       <header class="fiche-tete">
         <div class="fiche-titre"><h2>${o.Titre || 'Sans titre'}</h2>
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p></div>
@@ -166,7 +166,8 @@
     const { apercu, listeInteractions } = Hub.vues.outilsEcosysteme;
     const dates = [['Début', p.Date_debut_reelle || p.Date_debut_prevue], ['Fin', p.Date_fin_reelle || p.Date_fin_prevue]].filter(([, d]) => d);
     return html`
-      ${chaire ? html`<p class="ariane">${lien('recherche','Recherche')} › ${lien('recherche/chaires','Chaires')}</p>` : depuisMission ? '' : html`<p class="ariane">${lien('projets/portefeuille', 'Projets')} ›</p>`}
+      ${Hub.ui.ariane(Array.isArray(depuisMission) ? depuisMission : chaire ? [['recherche', 'Recherche'], ['recherche/chaires', 'Chaires']]
+        : [['activites', 'Pilotage'], ['projets/portefeuille', 'Projets']], p.Titre || 'Sans titre')}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
         <p>${badge(chaire ? p.Type_chaire || 'Chaire' : p.Type, 'discret')} ${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}

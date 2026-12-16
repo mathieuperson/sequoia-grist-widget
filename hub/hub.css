@@ -286,8 +286,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .wiki-reperes .wiki-entete { min-height: 100%; }
 .wiki-entete h2 { font-size: clamp(21px, 3vw, 29px); }
 .wiki-entete p { margin: 6px 0 0; color: var(--texte-2); white-space: pre-line; }
-.wiki-ariane { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
-.wiki-ariane > :not(:first-child)::before { content: "/"; margin-right: 8px; color: var(--texte-2); }
 .wiki-groupe-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 [data-nouvelle-personne][hidden] { display: none; }
 .wiki-groupe h3 { margin: 0 0 10px; font-size: 15px; }
@@ -364,7 +362,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--v
 .crm-identite .lien { font-weight: 650; color: var(--texte); }
 .crm-identite small { display: block; font-size: 11px; }
 .crm-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 10px 4px; color: var(--texte-2); }
-.crm-ariane { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .crm-fiche { padding: 18px; border: 1px solid var(--bord); border-radius: var(--rayon); background: linear-gradient(100deg, #f2eef9, var(--surface) 66%); box-shadow: var(--ombre); }
 .crm-fiche .fiche-actions { margin-left: auto; }
 .crm-vues { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -567,7 +564,12 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .rx-noeud[aria-pressed=true] {box-shadow:0 0 0 4px #0d776315}
 .rx-detail h3 {font-size:16px}
 .rx-ligne {font-size:13px}
-.ariane {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--texte-2);margin:0 0 14px}
+/* Fil d’Ariane commun (Hub.ui.ariane) : séparateur en CSS, page courante tronquée. */
+.ariane {font-size:13px;color:var(--texte-2);margin:0 0 14px}
+.ariane ol {display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;list-style:none;margin:0;padding:0;min-width:0}
+.ariane li {min-width:0;max-width:100%}
+.ariane li+li::before {content:"›";margin-right:8px;color:#6b7a90}
+.ariane [aria-current=page] {color:var(--encre,var(--texte));font-weight:560;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ds-arbre {margin:0 0 24px 12px;padding-left:24px;position:relative}
 .ds-branche {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr) minmax(0,1fr) 20px;align-items:center;gap:10px;position:relative;padding:16px 18px;background:white;border:1px solid var(--bord);border-radius:9px;margin-bottom:10px;color:var(--texte);text-decoration:none;box-shadow:var(--ombre)}
 .ds-branche:before {content:"";position:absolute;right:100%;width:24px;top:-13px;bottom:50%;border:solid #afc8cf;border-width:0 0 1px 1px;border-radius:0 0 0 6px}
@@ -782,6 +784,8 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .ds-marque span {background:#192d4a;color:white;font-size:11px;font-weight:700;letter-spacing:.04em}
 .nav-groupe {margin:0;padding:0 0 7px;flex:none}
 .nav-groupe+.nav-groupe {border-top:1px solid #e8edf5}
+/* Pilotage, Mon espace et Wiki restent visibles quand un domaine est déplié. */
+.nav-pied {position:sticky;bottom:0;z-index:1;background:white;box-shadow:0 18px 0 white}
 .nav-groupe .ex-rubrique {margin:13px 10px 6px;letter-spacing:.14em;font-size:10px;color:#65758d}
 #hub-nav .nav-entree {display:flex;align-items:center;gap:10px;padding:6px 9px;margin:1px 0;min-height:39px;border-radius:9px;font-weight:530;font-size:13px;box-shadow:none}
 .nav-entree i {display:grid;place-items:center;flex:none;width:26px;height:26px;background:var(--clair);color:var(--accent);border-radius:8px}
@@ -789,9 +793,9 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 #hub-nav .nav-entree.actif {background:var(--clair);color:var(--accent);font-weight:680}
 #hub-nav .nav-entree.actif i {color:white;background:var(--accent)}
 .nav-branche {margin:4px 0 6px 21px;padding-left:8px}
-.nav-branche .nav-branche {margin-left:7px}
-.nav-branche a {padding:6px 7px;line-height:1.35;font-size:12.5px}
-.nav-branche a[aria-current=page]{box-shadow:none;background:var(--clair);color:var(--accent);font-weight:650}
+/* Une entrée = une ligne : le libellé complet est dans le title. */
+.nav-branche a {padding:6px 7px;line-height:1.35;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-branche a[aria-current]{box-shadow:none;background:var(--clair);color:var(--accent);font-weight:650}
 #hub .barre-haut {min-height:66px;border-bottom:1px solid var(--trait);background:white;gap:14px}
 .titre-ecran h1 {font-size:17px;letter-spacing:-.025em;color:var(--encre)}
 #hub .recherche-globale {background:#f6f8fc;border-radius:9px}
@@ -962,16 +966,16 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .parcours:not([hidden]) {display:flex;align-items:center;gap:4px;min-width:0}
 .parcours :is(a,button) {
   display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  min-height:36px;min-width:32px;padding:5px 10px 5px 6px;
-  background:var(--clair);color:var(--accent);border:0;border-radius:9px;
-  font:650 13px/1.2 var(--police);cursor:pointer;text-decoration:none;text-align:left;
+  min-height:32px;min-width:32px;padding:4px 10px 4px 6px;
+  background:#eff3f9;color:var(--encre);border:0;border-radius:9px;
+  font:600 13px/1.2 var(--police);cursor:pointer;text-decoration:none;text-align:left;
 }
 .parcours svg {flex:none;stroke-width:2.2}
-.parcours [data-pas="1"] {padding:5px;color:#425673;background:#eff3f9}
-.parcours :is(button,a):hover {background:var(--accent);color:white}
-.parcours span,.parcours small,.titre-ecran h1,.titre-ecran span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Historique : boutons-icônes secondaires ; le parent logique reste le contrôle principal. */
+.parcours .parcours-histo {padding:4px;background:transparent;color:#425673}
+.parcours :is(button,a):hover {background:var(--clair);color:var(--accent)}
+.parcours span,.titre-ecran h1,.titre-ecran span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .parcours span {max-width:clamp(85px,14vw,200px)}
-.parcours small {display:block;font-weight:500;font-size:11.5px;margin-top:1px}
 .titre-ecran {display:block}
 .titre-ecran span {display:block;font-size:12px}
 #hub .recherche-globale {width:clamp(160px,24vw,380px);flex-shrink:0}
@@ -1015,7 +1019,7 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   #hub .barre-haut {flex-wrap:wrap;min-height:auto;padding:8px 10px}
   #hub .recherche-globale {width:100%;order:1}
   #hub-resultats {min-width:100%}
-  .titre-ecran span,.parcours small {display:none}
+  .titre-ecran span {display:none}
   #hub .nav-mobile {padding:6px}
   .crm-fiche .fiche-actions {gap:5px}
   #hub-contenu .crm-vues button {padding:9px 5px;font-size:12px}

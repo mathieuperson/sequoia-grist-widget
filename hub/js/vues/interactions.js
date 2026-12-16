@@ -115,7 +115,7 @@
     f.participants.forEach((p) => (parCote[p.Cote] || parCote.Autre).push(p));
     const jour = Hub.aujourdhuiDate(i.Date ?? ctx.now);
     return html`
-      <p class="ariane">${lien('interactions', 'Journal')} ›</p>
+      ${Hub.ui.ariane([['activites', 'Pilotage'], ['interactions', 'Interactions']], i.Objet || 'Sans objet')}
       <header class="fiche-tete"><div class="fiche-titre"><h2>${i.Objet || 'Sans objet'}</h2>
         <p>${badge(i.Type)} <span class="meta">${Hub.formatDate(i.Date, { utc: false })}</span> ${badgeConfidentialite(i.Confidentialite)}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition("interactions",i)}<button type="button" class="btn" data-action="tache" data-interaction="${i.id}">${icone('plus', 16)} Tâche de suivi</button></div></header>
