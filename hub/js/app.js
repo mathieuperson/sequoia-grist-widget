@@ -333,7 +333,11 @@
     function afficherParcours(route, contexte, titre) {
       const precedent = !visites[index].menu && visites[index - 1], suivant = visites[index + 1];
       const parent = !precedent && parentLogique(ctx, contexte, null);
-      const retour = precedent ? html`<button type="button" class="parcours-retour" data-pas="-1" title="Retour · ${precedent.titre}" aria-label="Retour · ${precedent.titre}">${icone('precedent', 17)}<span>Retour · ${precedent.court || precedent.titre}</span></button>` : '';
+      // Nom accessible = libellé visible d'abord (WCAG 2.5.3 : la commande vocale
+      // « Retour · Opportunités » doit fonctionner), puis le titre complet.
+      const court = precedent && (precedent.court || precedent.titre);
+      const nomRetour = precedent && (court === precedent.titre ? `Retour · ${court}` : `Retour · ${court} : ${precedent.titre}`);
+      const retour = precedent ? html`<button type="button" class="parcours-retour" data-pas="-1" title="Retour · ${precedent.titre}" aria-label="${nomRetour}">${icone('precedent', 17)}<span>Retour · ${court}</span></button>` : '';
       const avancer = suivant ? html`<button type="button" class="parcours-histo" data-pas="1" title="Page suivante : ${suivant.titre}" aria-label="Page suivante : ${suivant.titre}">${icone('avancer', 17)}</button>` : '';
       const monter = parent ? html`<a class="parcours-parent" href="#/${parent[0]}" title="Remonter à ${parent[1]}" aria-label="Remonter à ${parent[1]}">${icone('monter', 16)}<span>${parent[1]}</span></a>` : '';
       parcours.innerHTML = String(html`${retour}${avancer}${monter}`);

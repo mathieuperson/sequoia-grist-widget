@@ -60,8 +60,9 @@ await directe.close();
 // Le titre d'historique d'une brique est son nom, pas le pré-remplissage de son bouton « Tâche ».
 await aller('innovation/mission/21/brique/1');
 await aller('innovation/mission/21');
-// Cycle 3 : titre long → libellé court visible, titre complet en aria-label et title.
-assert.deepEqual((await parcours()).map((x) => [x.texte, x.label]), [['Retour · Brique', 'Retour · Bibliothèque de compression de modèles']]);
+// Cycle 3 : titre long → libellé court visible ; le nom accessible commence par ce libellé
+// (WCAG 2.5.3) et donne ensuite le titre complet.
+assert.deepEqual((await parcours()).map((x) => [x.texte, x.label]), [['Retour · Brique', 'Retour · Brique : Bibliothèque de compression de modèles']]);
 await aller('innovation/mission/21/brique/1');
 await p.click('#hub-contenu .fiche-actions [data-action="tache"]'); await p.waitForSelector('.modale');
 assert.equal(await p.inputValue('.modale input[name="Titre"]'), 'Brique · Bibliothèque de compression de modèles : ', 'titre de tâche pré-rempli');

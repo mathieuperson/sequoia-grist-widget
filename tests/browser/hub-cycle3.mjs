@@ -111,12 +111,17 @@ await aller(p, 'ecosysteme/personne/2'); await aller(p, 'interactions');
 await p.click('.nav-mobile'); await p.waitForTimeout(150);
 await p.click('#hub-nav a[href="#/pilotage"]'); await p.waitForTimeout(300);
 assert.deepEqual(await parcours(), [['parcours-parent', 'Pilotage']], 'Indicateurs par le menu : « ↑ Pilotage », pas « Retour · Interactions »');
+// Titre long : « Retour · Opportunités : Projets et opportunités » ; titre court : le libellé seul.
+await aller(p, 'projets'); await aller(p, 'monespace');
+assert.equal(await p.getAttribute('.parcours-retour', 'aria-label'), 'Retour · Opportunités : Projets et opportunités');
+await aller(p, 'ecosysteme/personne/2'); await aller(p, 'monespace');
+assert.equal(await p.getAttribute('.parcours-retour', 'aria-label'), 'Retour · Jules Fictif');
 for (const [depart, attendu] of [['projets', 'Retour · Opportunités'], ['sciences', 'Retour · Piliers scientifiques'], ['projets/opportunite/4', 'Retour · Opportunité']]) {
   await aller(p, depart); await aller(p, 'monespace');
   const r = await p.evaluate(() => { const s = document.querySelector('.parcours-retour span'); return { texte: s.textContent, tronque: s.scrollWidth > s.clientWidth, label: s.parentElement.getAttribute('aria-label') }; });
   assert.equal(r.texte, attendu);
   assert.ok(!r.tronque, attendu + ' : non tronqué à 660 px');
-  assert.ok(r.label.length >= r.texte.length, 'titre complet en aria-label');
+  assert.ok(r.label.startsWith(r.texte.trim()), attendu + ' : le nom accessible commence par le libellé visible (WCAG 2.5.3)');
 }
 
 // ---- Cartes de mission : la description ne répète plus les sous-missions ----
