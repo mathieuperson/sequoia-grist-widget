@@ -70,7 +70,7 @@
     const indicateurs = [
       { cle: 'interactions', groupe: 'periode', court: 'interactions', titre: 'Interactions', type: 'interactions', items: interactions,
         description: 'Échanges datés de la période (les rendez-vous à venir ne sont pas comptés).' },
-      { cle: 'structures', groupe: 'periode', court: 'structures partenaires rencontrées', titre: 'Structures partenaires rencontrées', type: 'structures', items: structures,
+      { cle: 'structures', groupe: 'periode', court: 'structures partenaires rencontrées', titre: 'Structures partenaires rencontrées', retour: 'Structures rencontrées', type: 'structures', items: structures,
         description: 'Structures présentes côté partenaire dans au moins un échange de la période.' },
       { cle: 'taches-realisees', groupe: 'periode', court: 'tâches réalisées', titre: 'Tâches réalisées', type: 'taches',
         items: taches.filter((t) => t.Statut === 'Réalisée' && M.dansPeriode(t.Date_realisation, P)), description: 'Tâches cochées comme réalisées pendant la période.' },
@@ -111,7 +111,9 @@
     const c = calc.colonnes.find((x) => x.cle === col);
     const l = calc.lignes.find((x) => x.cle === ligne);
     if (!c || !l) return null;
-    return { cle, titre: `${c.label.split(' · ')[0]} · ${l.label}`, type: c.type, items: c.rep[l.cle], quand: c.quand,
+    // Libellé du bouton Retour : « P2 · opportunités », jamais tronqué.
+    const retour = `${l.cle === 'sans' ? 'Sans pilier' : l.cle} · ${c.label.split(' · ')[0].split(' ')[0].toLowerCase()}`;
+    return { cle, titre: `${c.label.split(' · ')[0]} · ${l.label}`, retour, type: c.type, items: c.rep[l.cle], quand: c.quand,
       description: l.cle === 'sans' ? 'Aucun pilier renseigné (ni axe rattaché à un pilier).' : `Rattachées au pilier ${l.cle} par leurs piliers et axes${col === 'interactions' ? ' (ou par ceux de leurs dossiers)' : ''}. Un élément sur plusieurs piliers figure dans chacun.` };
   }
   const routeListe = (calc, cle) => `pilotage/liste/${cle}/${calc.periode.cle}`;

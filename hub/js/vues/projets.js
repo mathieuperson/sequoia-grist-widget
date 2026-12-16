@@ -24,21 +24,66 @@
     </article>`;
   }
 
+  // Affichage de l'entonnoir : en colonnes (kanban) ou en liste. Sous ~760 px
+  // de CONTENU, le kanban ne montre que 2 à 3 étapes sur 5 : la liste devient
+  // l'affichage par défaut. On mesure la zone de contenu, pas la fenêtre : dans
+  // Grist, le widget fait ~870 px mais, menu latéral déduit, ~630 px de
+  // contenu. Le choix explicite est gardé pour la session (état de l'écran).
+  const LARGEUR_LISTE = 760;
+  function affichageEntonnoir(etat) {
+    if (etat.vue === 'liste' || etat.vue === 'colonnes') return etat.vue;
+    const largeur = racine.document?.getElementById('hub-contenu')?.clientWidth;
+    return largeur && largeur < LARGEUR_LISTE ? 'liste' : 'colonnes';
+  }
+  // Liste compacte : une ligne par opportunité. Tri par étape (groupes avec
+  // leur compte, échéance la plus proche d'abord) ou par échéance seule ;
+  // les dossiers sans échéance ferment la marche.
+  function listeEntonnoir(ctx, cols, tri) {
+    const parEcheance = (a, b) => (a.Echeance || Infinity) - (b.Echeance || Infinity) || Hub.comparerFr(a.Titre || '', b.Titre || '');
+    const ligne = (o) => {
+      const n = Hub.joursJusqua(o.Echeance, ctx.now);
+      const partenaires = ctx.rel.partenairesOpportunite(o.id).map((s) => s.Sigle || s.Nom);
+      // Mêmes signaux que la carte du kanban : priorité (hors « Normale ») et
+      // étiquettes d'état (Bloqué, Action en retard, Sans prochaine action…).
+      const e = Hub.metier.etatsOpportunite(ctx.rel.ficheOpportunite(o.id), ctx.now);
+      const signaux = [badgePriorite(o.Priorite === 'Normale' ? '' : o.Priorite), etiquettes(e)].filter((x) => String(x));
+      return html`<tr data-route="projets/opportunite/${o.id}"><td class="opp-titre">${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')}${signaux.length ? html`<div class="opp-signaux">${signaux}</div>` : ''}</td>
+        <td>${badgeStatut(o.Statut)}</td><td>${partenaires.length ? partenaires.join(', ') : html`<span class="meta">—</span>`}</td>
+        <td class="${n !== null && n < 0 && Hub.metier.opportuniteActive(o) ? 'opp-depassee' : ''}">${o.Echeance ? Hub.formatDate(o.Echeance) : html`<span class="meta">—</span>`}</td>
+        <td class="opp-montant">${Hub.ui.montant(o)}</td></tr>`;
+    };
+    const tous = cols.flatMap((c) => c.items);
+    if (!tous.length) return vide('Aucune opportunité pour ce filtre.');
+    const corps = tri === 'echeance' ? html`<tbody>${tous.slice().sort(parEcheance).map(ligne)}</tbody>`
+      : cols.filter((c) => c.items.length).map((c) => html`<tbody><tr class="opp-groupe"><th scope="rowgroup" colspan="5">${c.label} <span class="compte">${c.items.length}</span></th></tr>
+          ${c.items.slice().sort(parEcheance).map(ligne)}</tbody>`);
+    const enTete = (cle, libelle) => html`<button type="button" class="tri" data-etat-tri="${cle}" aria-pressed="${String(tri === cle)}">${libelle}</button>`;
+    return html`<div class="opp-liste-cadre"><table class="tableau opp-liste">
+      <caption class="sr-only">Opportunités, ${tri === 'echeance' ? 'triées par échéance' : 'groupées par étape'}</caption>
+      <thead><tr><th scope="col" ${tri === 'echeance' ? '' : html`aria-sort="other"`}>${enTete('etape', 'Opportunité · étape')}</th><th scope="col">Statut</th><th scope="col">Partenaire</th>
+        <th scope="col" ${tri === 'echeance' ? html`aria-sort="ascending"` : ''}>${enTete('echeance', 'Échéance')}</th><th scope="col">Montant</th></tr></thead>
+      ${corps}</table></div>`;
+  }
+
   function entonnoir(ctx, etat) {
     const q = etat.q || '';
     let ops = ctx.db.lignes('opportunites').filter((o) => !o.Archive);
     if (q) ops = ops.filter((o) => Hub.contient([o.Titre, o.Commentaire, ...ctx.rel.partenairesOpportunite(o.id).map((s) => s.Nom + ' ' + (s.Sigle || ''))].join(' '), q));
     const cols = Hub.metier.colonnesEntonnoir(ops, etat.clos === 'oui');
     const actives = ops.filter(Hub.metier.opportuniteActive);
+    const vue = affichageEntonnoir(etat);
+    const bascule = html`<div class="segments" role="group" aria-label="Affichage">${[['colonnes', 'Kanban'], ['liste', 'Liste']].map(([cle, libelle]) =>
+      html`<button type="button" class="segment ${vue === cle ? 'actif' : ''}" data-etat-vue="${cle}" aria-pressed="${String(vue === cle)}">${libelle}</button>`)}</div>`;
     return html`<div class="barre-outils">
-        <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher une opportunité ou un partenaire…" value="${q}">
+        <input type="search" class="recherche-locale" data-etat-q placeholder="Rechercher (titre, partenaire)" value="${q}" aria-label="Rechercher une opportunité ou un partenaire">
+        ${bascule}
         <label class="bascule"><input type="checkbox" data-etat-clos ${etat.clos === 'oui' ? 'checked' : ''}> Afficher les opportunités closes</label>
       </div>
       <div class="kpis compacts">${kpi(actives.length, 'opportunités actives')}${Hub.ui.kpiMontants(actives, 'montant estimé en cours')}${kpi(ops.filter((o) => !o.Statut).length, 'statuts à fixer', { ton: ops.some((o) => !o.Statut) ? 'attention' : '' })}</div>
-      <div class="kanban">${cols.map((c) => html`<section class="colonne col-${c.groupe} ${c.items.length ? '' : 'col-vide'}">
+      ${vue === 'liste' ? listeEntonnoir(ctx, cols, etat.tri === 'echeance' ? 'echeance' : 'etape') : html`<div class="kanban">${cols.map((c) => html`<section class="colonne col-${c.groupe} ${c.items.length ? '' : 'col-vide'}">
         <header>${badgeStatut(c.statut)}<span class="compte">${c.items.length}</span></header>
         ${c.groupe === 'revue' ? html`<p class="aide">Statut historique non converti : à qualifier.</p>` : ''}
-        <div class="cartes">${c.items.length ? c.items.map((o) => carteOpportunite(ctx, o)) : html`<p class="vide">—</p>`}</div></section>`)}</div>`;
+        <div class="cartes">${c.items.length ? c.items.map((o) => carteOpportunite(ctx, o)) : html`<p class="vide">—</p>`}</div></section>`)}</div>`}`;
   }
 
   function portefeuille(ctx, etat) {

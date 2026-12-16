@@ -60,7 +60,9 @@ await directe.close();
 // Le titre d'historique d'une brique est son nom, pas le pré-remplissage de son bouton « Tâche ».
 await aller('innovation/mission/21/brique/1');
 await aller('innovation/mission/21');
-assert.deepEqual((await parcours()).map((x) => x.texte), ['Retour · Bibliothèque de compression de modèles']);
+// Cycle 3 : titre long → libellé court visible ; le nom accessible commence par ce libellé
+// (WCAG 2.5.3) et donne ensuite le titre complet.
+assert.deepEqual((await parcours()).map((x) => [x.texte, x.label]), [['Retour · Brique', 'Retour · Brique : Bibliothèque de compression de modèles']]);
 await aller('innovation/mission/21/brique/1');
 await p.click('#hub-contenu .fiche-actions [data-action="tache"]'); await p.waitForSelector('.modale');
 assert.equal(await p.inputValue('.modale input[name="Titre"]'), 'Brique · Bibliothèque de compression de modèles : ', 'titre de tâche pré-rempli');
@@ -77,9 +79,12 @@ await aller('projets');
 await p.focus('#hub-nav a[href="#/interactions"]');
 await p.keyboard.press('Enter'); await p.waitForTimeout(250);
 assert.deepEqual([(await actif()).zone, (await actif()).href], ['menu', '#/interactions'], 'menu : le focus reste sur le lien activé');
+// Cycle 3 : arrivée par le menu, la page d'avant n'a pas de rapport : parent logique, pas « Retour ».
+assert.deepEqual((await parcours()).map((x) => [x.classe, x.texte]), [['parcours-parent', 'Pilotage']], 'menu : parent logique au lieu de Retour');
+await aller('interactions/1');
 await p.focus('#hub-parcours [data-pas="-1"]');
 await p.keyboard.press('Enter'); await p.waitForTimeout(300);
-assert.equal(await p.evaluate(() => location.hash), '#/projets');
+assert.equal(await p.evaluate(() => location.hash), '#/interactions');
 assert.equal((await actif()).zone, 'parcours', 'parcours : le focus reste dans la barre');
 // Un lien du contenu détruit par la navigation : le focus va au titre de la nouvelle vue.
 await aller('ecosysteme/structure/4');

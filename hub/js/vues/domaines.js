@@ -157,8 +157,12 @@
   // en contenir d'autres.
   const cartesMissions = (cle, racines, sous) => html`<div class="wiki-tuiles">${racines.map((m) => {
     const enfants = m.origine ? [] : sous.filter((s) => s.Parent === m.id && s.id !== m.id);
-    const detail = m.origine ? 'En commun avec Formation' : m.Description || '';
-    return html`<div class="wiki-tuile tuile-mission">${lien(cle + '/mission/' + m.id, html`<span class="wiki-tuile-icone">${icone(m.origine ? 'lien' : 'cible', 21)}</span><span class="wiki-tuile-texte"><strong>${m.Nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'tuile-mission-lien')}
+    // La description répète souvent les sous-missions listées juste dessous :
+    // elle n'est affichée (sur 2 lignes au plus) que sans sous-mission, et
+    // reste lisible au survol.
+    const detail = m.origine ? 'En commun avec Formation' : enfants.length ? '' : m.Description || '';
+    const survol = !m.origine && enfants.length && m.Description ? html` title="${m.Description}"` : '';
+    return html`<div class="wiki-tuile tuile-mission"><a class="tuile-mission-lien" href="#/${cle}/mission/${m.id}"${survol}><span class="wiki-tuile-icone">${icone(m.origine ? 'lien' : 'cible', 21)}</span><span class="wiki-tuile-texte"><strong>${m.Nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span></a>
       ${enfants.length ? html`<ul class="tuile-sous" aria-label="Sous-missions de ${m.Nom}">${enfants.map((e) => html`<li>${lien(cle + '/mission/' + e.id, e.Nom)}</li>`)}</ul>` : ''}</div>`;
   })}</div>`;
   function presentationCluster() {
@@ -288,16 +292,28 @@
     return d ? html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>` : icone('etincelle',18);
   };
   const ton=t=>({P1:'core',P2:'securite',P3:'ocean'})[String(t.Code).split('.')[0]]||'autre';
-  const axeLien=t=>lien(route(t),html`${pictogramme(t)}<span><small>${t.Code}</small>${nom(t)}</span>`,'th-axe '+ton(t));
-  function sommaire(liste,piliers) {
+  // Compteurs d'un axe (sommaire) : dossiers qui le portent et fiches de
+  // « Qui travaille dessus », pour voir d'un coup d'œil où il y a de la matière.
+  const pluriel=(n,s)=>n+' '+s+(n>1?'s':'');
+  function compteursAxe(ctx,liste,t){
+    const ids=new Set([t.id,...enfants(liste,t).map(x=>x.id)]);
+    const porte=x=>!x.Archive&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k));
+    const projets=ctx.db.lignes('projets').filter(porte),idsProjets=new Set(projets.map(p=>p.id));
+    const dossiers=projets.length+ctx.db.lignes('opportunites').filter(o=>porte(o)&&!(o.Projets||[]).some(id=>idsProjets.has(id))).length;
+    const qui=quiTravaille(ctx,ids);
+    return html`<small class="th-compteurs">${pluriel(dossiers,'dossier')} · ${pluriel(qui.personnes.length,'personne')} · ${pluriel(qui.structures.length,'structure')}</small>`;
+  }
+  const axeLien=(t,compte)=>lien(route(t),html`${pictogramme(t)}<span><small>${t.Code}</small>${nom(t)}${compte||''}</span>`,'th-axe '+ton(t));
+  function sommaire(ctx,liste,piliers) {
     const autres=liste.filter(t=>!pilier(t)&&!piliers.some(p=>enfants(liste,p).includes(t)));
+    const axeCompte=t=>axeLien(t,compteursAxe(ctx,liste,t));
     return html`<div class="th">
       <div class="th-outils"><h2>Piliers scientifiques</h2>${lien('wiki/thematiques','Feuille de route')}</div>
       <div class="th-piliers">${piliers.map(p=>html`<section class="th-col ${ton(p)}">
-        ${lien(route(p),html`<i>${pictogramme(p)}</i><span><small>Pilier ${p.Code.slice(1)}</small>${nom(p)}</span>${icone('suivant',16)}`,'th-principal')}
-        ${enfants(liste,p).map(axeLien)}
+        ${lien(route(p),html`<i>${pictogramme(p)}</i><span><small>Pilier ${p.Code.slice(1)}</small>${nom(p)}${compteursAxe(ctx,liste,p)}</span>${icone('suivant',16)}`,'th-principal')}
+        ${enfants(liste,p).map(axeCompte)}
       </section>`)}</div>
-      ${autres.length?html`<details class="th-autres"><summary>Autres thématiques · ${autres.length}</summary><div class="th-axes">${autres.map(axeLien)}</div></details>`:''}
+      ${autres.length?html`<details class="th-autres"><summary>Autres thématiques · ${autres.length}</summary><div class="th-axes">${autres.map(axeCompte)}</div></details>`:''}
       ${liste.length?'':vide('Aucune thématique disponible.')}
     </div>`;
   }
@@ -345,9 +361,125 @@
     return html`<div class="th-filtres">${boutons.map(([k,g])=>html`<button type="button" aria-pressed="${String(choix===k)}" data-etat-periode="${k}">${k||'Toutes'} · ${g.length}</button>`)}</div>
       ${sections.length?sections:vide('Aucune structure pour ce filtre.')}`;
   }
+  // ---- « Qui travaille sur cet axe » ----
+  // Déduction en lecture seule, par trois règles EXPLICITES, toujours affichées
+  // avec leur raison pour qu'un « expert » ne soit jamais inventé :
+  //  1. theme     : la fiche (personne ou structure) porte elle-même l'axe ;
+  //  2. structure : la personne est rattachée aujourd'hui à une structure qui
+  //                 porte l'axe (rattachement direct seulement : pas de
+  //                 propagation aux sous-structures ni aux structures mères) ;
+  //  3. dossier / brique : partie prenante d'un projet, acteur d'une
+  //                 opportunité, porteur ou détenteur d'une brique qui porte l'axe.
+  //                 Un dossier clos compte (l'expérience est réelle) mais à part :
+  //                 source « dossierClos », mention « (clos · terminé) », et la
+  //                 fiche qui ne tient qu'à lui passe après les autres.
+  // Les participations aux échanges ne comptent pas : être dans une réunion
+  // ne dit rien d'une compétence.
+  const SOURCES_QUI=[
+    ['theme','Thématique de la fiche'],
+    ['structure','Rattachement à une structure de l’axe'],
+    ['dossier','Projet ou opportunité en cours'],
+    ['dossierClos','Projet ou opportunité clos'],
+    ['brique','Brique technologique de l’axe']
+  ];
+  function quiTravaille(ctx,ids){
+    const porte=x=>!!x&&!x.Archive&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k));
+    const jour=H.aujourdhuiDate(typeof ctx.now==='number'?ctx.now:undefined);
+    const enCours=r=>!r.Archive&&(!r.Date_debut||r.Date_debut<=jour)&&(!r.Date_fin||r.Date_fin>=jour);
+    const nomS=s=>s.Sigle||s.Nom||'Sans nom';
+    const genreS=s=>{const p=H.organigramme?.profil(s)||{};return p.equipe?'l’équipe':p.labo?'le laboratoire':'la structure';};
+    const fiches={personnes:new Map(),structures:new Map()};
+    const ajouter=(table,id,raison)=>{
+      const r=ctx.db.parId(table,id);
+      if(!r||r.Archive)return;
+      const m=fiches[table];
+      if(!m.has(id))m.set(id,{table,fiche:r,raisons:[]});
+      const x=m.get(id);
+      if(!x.raisons.some(y=>y.source===raison.source&&y.route===raison.route))x.raisons.push(raison);
+    };
+    const themeFiche={source:'theme',texte:'thématique de la fiche',route:''};
+    // 1. Fiches qui portent l'axe.
+    for(const table of ['personnes','structures'])
+      for(const r of ctx.db.lignes(table))if(porte(r))ajouter(table,r.id,themeFiche);
+    // 2. Membres actuels des structures qui portent l'axe (et d'elles seules).
+    const structuresAxe=new Map(ctx.db.lignes('structures').filter(porte).map(s=>[s.id,s]));
+    for(const r of ctx.db.lignes('rattachements')){
+      const s=structuresAxe.get(r.Structure);
+      if(s&&r.Personne&&enCours(r))ajouter('personnes',r.Personne,{source:'structure',texte:'via '+genreS(s),nom:nomS(s),route:'ecosysteme/structure/'+s.id});
+    }
+    // 3. Dossiers et briques qui portent l'axe.
+    // Clos : projet terminé, clôturé, annulé ou abandonné ; opportunité concrétisée, abandonnée ou close sans projet.
+    const PROJETS_CLOS=['Terminé','Clôturé','Annulé','Abandonné'];
+    const clos=(genre,d)=>genre==='le projet'?PROJETS_CLOS.includes(d.Statut):(H.schema?.STATUTS_OPPORTUNITE_CLOS||['Concrétisée','Abandonnée','Clôturée sans projet']).includes(d.Statut);
+    const viaDossier=(genre,d,route)=>clos(genre,d)
+      ?{source:'dossierClos',texte:'via '+genre,nom:d.Titre||d.Acronyme||'Sans titre',route,mention:'(clos · '+String(d.Statut).toLowerCase()+')'}
+      :{source:'dossier',texte:'via '+genre,nom:d.Titre||d.Acronyme||'Sans titre',route};
+    for(const pp of ctx.db.lignes('partiesPrenantes')){
+      const p=ctx.db.parId('projets',pp.Projet);
+      if(pp.Archive||!porte(p))continue;
+      const raison=viaDossier('le projet',p,'projets/projet/'+p.id);
+      if(pp.Personne)ajouter('personnes',pp.Personne,raison);
+      if(pp.Structure)ajouter('structures',pp.Structure,raison);
+    }
+    for(const a of ctx.db.lignes('acteursOpportunites')){
+      const o=ctx.db.parId('opportunites',a.Opportunite);
+      if(a.Archive||!porte(o))continue;
+      const raison=viaDossier('l’opportunité',o,'projets/opportunite/'+o.id);
+      if(a.Personne)ajouter('personnes',a.Personne,raison);
+      if(a.Structure)ajouter('structures',a.Structure,raison);
+    }
+    if(H.technologies)for(const b of H.technologies.catalogue(ctx)){
+      if(!porte(b))continue;
+      const raison={source:'brique',texte:'via la brique',nom:b.Nom||'Sans nom',route:H.technologies.chemin(ctx)+b.id};
+      for(const id of b.Porteurs||[])ajouter('personnes',id,raison);
+      for(const id of b.Structures_detentrices||[])ajouter('structures',id,raison);
+    }
+    const {visible}=H.perimetre(ctx);
+    const nom=x=>x.table==='personnes'?H.relations.nomPersonne(x.fiche):x.fiche.Nom||x.fiche.Sigle||'';
+    // Les fiches qui ne tiennent qu'à des dossiers clos passent après les autres ;
+    // puis celles qui cumulent le plus de règles, puis par nom. Dans une fiche,
+    // les raisons « closes » viennent en dernier.
+    const seulementClos=x=>x.sources.every(k=>k==='dossierClos');
+    const ordre=liste=>liste.filter(x=>visible(x.table,x.fiche.id))
+      .map(x=>({...x,raisons:[...x.raisons.filter(r=>r.source!=='dossierClos'),...x.raisons.filter(r=>r.source==='dossierClos')],
+        sources:SOURCES_QUI.map(([k])=>k).filter(k=>x.raisons.some(y=>y.source===k))}))
+      .sort((a,b)=>Number(seulementClos(a))-Number(seulementClos(b))||b.sources.length-a.sources.length||H.comparerFr(nom(a),nom(b)));
+    return {personnes:ordre([...fiches.personnes.values()]),structures:ordre([...fiches.structures.values()])};
+  }
+  function vueQui(ctx,qui,etat){
+    const tous=[...qui.personnes,...qui.structures];
+    const genre=['personnes','structures'].includes(etat.genre)?etat.genre:'';
+    const source=SOURCES_QUI.some(([k])=>k===etat.source)?etat.source:'';
+    const q=etat.q||'';
+    const nom=x=>x.table==='personnes'?H.relations.nomPersonne(x.fiche):x.fiche.Nom||x.fiche.Sigle||'Sans nom';
+    const parGenre=tous.filter(x=>!genre||x.table===genre);
+    const lignes=parGenre.filter(x=>(!source||x.sources.includes(source))&&H.contient([nom(x),x.fiche.Sigle,...x.raisons.map(r=>r.nom)].join(' '),q));
+    const compte=(n)=>html`<small>${n}</small>`;
+    const bouton=(attr,valeur,actif,libelle,n)=>html`<button type="button" aria-pressed="${String(actif)}" data-etat-${attr}="${valeur}">${libelle} ${compte(n)}</button>`;
+    const raison=r=>r.route?html`<span class="qui-raison qui-${r.source}">${r.texte} ${lien(r.route,r.nom)}${r.mention?html` <em>${r.mention}</em>`:''}</span>`:html`<span class="qui-raison qui-${r.source}">${r.texte}</span>`;
+    const ligne=x=>{
+      const route=(x.table==='personnes'?'ecosysteme/personne/':'ecosysteme/structure/')+x.fiche.id;
+      const visibles=x.raisons.slice(0,3),reste=x.raisons.length-visibles.length;
+      return html`<li class="qui-ligne">${icone(x.table==='personnes'?'personne':'institution',16)}<div>
+        ${lien(route,nom(x),'qui-nom')}${x.table==='structures'&&x.fiche.Sigle&&x.fiche.Nom&&x.fiche.Sigle!==x.fiche.Nom?html` <small>${x.fiche.Sigle}</small>`:''}
+        <p class="qui-raisons">${visibles.map((r,i)=>html`${i?' · ':''}${raison(r)}`)}${reste>0?html` · <span class="qui-raison">et ${reste} autre${reste>1?'s':''}</span>`:''}</p></div></li>`;
+    };
+    return html`<div class="qui">
+      <p class="th-note qui-regles">Déduit de règles explicites : thématique portée par la fiche ; rattachement actuel à une structure ou une équipe qui porte l’axe (sans propagation aux sous-structures) ; partie prenante d’un projet, d’une opportunité ou d’une brique de l’axe. La participation à un échange ne suffit pas.</p>
+      <div class="th-filtres" role="group" aria-label="Type de fiche">
+        ${bouton('genre','',!genre,'Tout',tous.length)}${bouton('genre','personnes',genre==='personnes','Personnes',qui.personnes.length)}${bouton('genre','structures',genre==='structures','Structures',qui.structures.length)}
+      </div>
+      <div class="th-filtres qui-sources" role="group" aria-label="Source de la déduction">
+        ${bouton('source','',!source,'Toutes les sources',parGenre.length)}
+        ${SOURCES_QUI.map(([k,l])=>[k,l,parGenre.filter(x=>x.sources.includes(k)).length]).filter(([k,,n])=>n||source===k)
+          .map(([k,l,n])=>bouton('source',k,source===k,l,n))}
+      </div>
+      ${lignes.length?html`<ul class="qui-liste" data-liste="qui">${lignes.map(ligne)}</ul>`:vide(q||source||genre?'Aucune fiche pour ce filtre.':'Personne n’est encore relié à cet axe par une règle explicite.')}
+    </div>`;
+  }
   H.vues.sciences={titre:'Thématiques',icone:'etincelle',rendre(ctx,[id]=[],etat={}){
     const liste=themes(ctx),piliers=liste.filter(pilier);
-    if(!id)return sommaire(liste,piliers);
+    if(!id)return sommaire(ctx,liste,piliers);
     const t=liste.find(x=>x.id===Number(id));
     if(!t)return html`${lien('sciences','Thématiques')}${vide('Thématique indisponible.')}`;
     const parent=piliers.find(p=>enfants(liste,p).includes(t));
@@ -362,8 +494,12 @@
       ...projetsDuTheme.map(p=>classementDossier(ctx,p,'projet')),
       ...opportunites.map(o=>classementDossier(ctx,o,'opportunite'))
     ].sort((a,b)=>H.comparerFr(a.p.Titre||'',b.p.Titre||''));
+    // « Qui travaille dessus » remplace l'ancien onglet « Personnes » (étiquette
+    // individuelle seule, souvent vide) : il en reprend les fiches, raison à l'appui.
+    const qui=quiTravaille(ctx,ids);
     const resultats=[{table:'dossiers',label:'Projets et opportunités',symbole:'cible',lignes:dossiers},
-      ...groupes.map(([table,label,url,titre,symbole])=>({
+      {table:'qui',label:'Qui travaille dessus',symbole:'personne',lignes:[...qui.personnes,...qui.structures]},
+      ...groupes.filter(([table])=>table!=='personnes').map(([table,label,url,titre,symbole])=>({
         table,label,url,titre,symbole,lignes:rattaches(table).sort((a,b)=>H.comparerFr(titre(a)||'',titre(b)||''))
       })).filter(g=>g.table==='structures'||g.lignes.length)];
     if(H.technologies){
@@ -373,23 +509,23 @@
     const g=resultats.find(g=>g.table===etat.filtre)||resultats[0];
     const q=etat.q||'';
     const vueDossiers=g.table==='dossiers',structures=g.table==='structures';
-    const lignes=vueDossiers?g.lignes.filter(x=>H.contient([x.genre==='projet'?'Projet':'Opportunité',x.p.Statut,x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
+    const lignes=g.table==='qui'?g.lignes:vueDossiers?g.lignes.filter(x=>H.contient([x.genre==='projet'?'Projet':'Opportunité',x.p.Statut,x.p.Titre,x.p.Acronyme,x.domaine,x.mission,x.sous,x.p.Type_chaire,x.repere?.texte].join(' '),q)):
       g.lignes.filter(x=>H.contient(g.titre(x)||'',q));
     const axes=parent?enfants(liste,parent):sous;
     return html`<div class="th ${ton(parent||t)}">
       <div class="th-outils th-chemin"><div>${lien('sciences','Thématiques')}${parent?html` › ${lien(route(parent),nom(parent))}`:''} › ${t.Code}</div>
       ${lien('cluster/thematiques/'+t.id,html`${icone('reseau',15)} Relations`,'btn')}</div>
       <header class="th-titre"><i>${pictogramme(t)}</i><h2>${nom(t)}</h2>
-      ${axes.length?html`<details class="th-choix"><summary>${parent?'Changer d’axe':'Axes du pilier · '+axes.length}</summary><div class="th-axes">${axes.map(axeLien)}</div></details>`:''}</header>
+      ${axes.length?html`<details class="th-choix"><summary>${parent?'Changer d’axe':'Axes du pilier · '+axes.length}</summary><div class="th-axes">${axes.map(t=>axeLien(t))}</div></details>`:''}</header>
       ${t.Description?html`<details class="th-description"><summary>Présentation</summary><p>${t.Description}</p></details>`:''}
       <div class="th-onglets">${resultats.map(x=>html`<button type="button" aria-pressed="${String(x===g)}" data-etat-filtre="${x.table}">${icone(x.symbole,16)}${x.label}<small>${x.lignes.length}</small></button>`)}</div>
-      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${vueDossiers?'Titre, porteur, partenaire, mission…':structures?'Nom, sigle, catégorie…':'Filtrer par nom ou titre…'}">
+      <div class="th-outils"><input class="recherche-locale" type="search" data-etat-q value="${q}" aria-label="Filtrer les fiches" placeholder="${vueDossiers?'Titre, porteur, partenaire, mission…':structures?'Nom, sigle, catégorie…':g.table==='qui'?'Nom, équipe, projet…':'Filtrer par nom ou titre…'}">
         ${H.filtreProspects(ctx)}</div>
       ${sous.length?html`<p class="th-note">Axes du pilier inclus · chaque fiche est comptée une seule fois.</p>`:''}
-      ${structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun dossier lié à cette thématique.') :
+      ${g.table==='qui'?vueQui(ctx,qui,etat):structures?structuresTheme(g.lignes,etat.periode,q):!lignes.length?vide(q?'Aucun résultat pour ce filtre.':'Aucun dossier lié à cette thématique.') :
         vueDossiers?dossiersTheme(lignes):html`<ul class="ex-resultats">${lignes.map(x=>html`<li>${lien(g.url+x.id,g.titre(x)||'Sans titre')}</li>`)}</ul>`}
       ${pilier(t)?html`<p>${lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier')}</p>`:''}
     </div>`;
   }};
-  H.exploration = {themes, nom, route, pilier, enfants};
+  H.exploration = {themes, nom, route, pilier, enfants, quiTravaille, SOURCES_QUI};
 })(typeof window !== 'undefined' ? window : globalThis);

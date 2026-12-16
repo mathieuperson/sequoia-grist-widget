@@ -973,6 +973,23 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
 .th-structure {padding:12px;min-height:76px;color:var(--encre);font-size:13px;overflow-wrap:anywhere}
 .th-structure .logo-acteur {width:46px;height:46px;border-radius:10px;flex:none;background:var(--pale);color:var(--teinte);font-size:14px}
 .th-structure small {display:block;margin-top:3px;font-size:12px}
+/* Cycle 3 · « Qui travaille dessus » : une ligne par fiche, la raison de la déduction sous le nom. */
+.th :is(.th-principal,.th-axe) small.th-compteurs {display:block;margin:4px 0 0;font-size:11.5px;font-weight:500;letter-spacing:0;color:var(--texte-2)}
+.qui-regles {max-width:75ch}
+.th .qui-sources {margin-top:-4px}
+.th-filtres button small {font-size:11.5px;font-weight:650;color:inherit;opacity:.8}
+.qui-liste {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+.qui-ligne {display:flex;gap:9px;align-items:flex-start;padding:10px 12px;background:white;border:1px solid var(--trait);border-radius:11px;font-size:13px;min-width:0}
+.qui-ligne>svg {color:var(--teinte);margin-top:2px}
+.qui-ligne>div {min-width:0;overflow-wrap:anywhere}
+.qui-nom {font-weight:650;color:var(--encre)}
+.qui-ligne small {color:var(--texte-2)}
+.qui-raisons {margin:3px 0 0;font-size:12px;color:var(--texte-2);line-height:1.45}
+.qui-raison a {color:var(--teinte);font-weight:550}
+.qui-raison a:hover,.qui-nom:hover {text-decoration:underline}
+/* Revue cycle 3 · dossier clos : même lien, ton atténué et mention « (clos · statut) ». */
+.qui-raison em {font-style:normal;color:var(--texte-2)}
+.qui-dossierClos a {color:#5a6b85;font-weight:500}
 @container(max-width:670px){.th-piliers {grid-template-columns:1fr}.th-principal {min-height:0}.th-onglets button {padding:8px 5px;gap:5px}}
 
 /* Le parcours reste accessible au-dessus du défilement de la vue. */
@@ -1030,7 +1047,8 @@ main {padding:22px clamp(16px,2.4vw,36px) 42px}
   #hub .barre-haut {gap:8px}
 }
 @media (max-width:780px) {
-  .parcours span {max-width:150px}
+  /* « Retour · » + un libellé court (22 signes au plus) tient sans être tronqué. */
+  .parcours span {max-width:min(230px,42vw)}
   #hub .recherche-globale {width:165px}
 }
 @media (max-width:700px) {
@@ -1265,3 +1283,49 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .tuile-sous {display:flex;flex-wrap:wrap;gap:0 14px;list-style:none;margin:-4px 0 0;padding:0 0 0 52px;font-size:12.5px}
 .tuile-sous a {display:inline-block;min-height:24px;line-height:24px;text-decoration:underline;text-decoration-color:#b9d2c6;text-underline-offset:3px}
 .tuile-sous a:hover {text-decoration-color:currentColor}
+/* Cycle 3 · Entonnoir en liste (bascule Kanban / Liste, liste par défaut sous 700 px) */
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.opp-liste-cadre {overflow-x:auto}
+.opp-liste {font-size:13px;min-width:520px}
+.opp-liste :is(th,td) {padding:7px 10px}
+.opp-liste .opp-titre {font-weight:600;min-width:180px;overflow-wrap:anywhere}
+.opp-liste .opp-montant {white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.opp-liste thead th:last-child {text-align:right}
+.opp-liste .opp-depassee {color:var(--alerte);font-weight:600}
+#hub-contenu .opp-liste tr.opp-groupe th {background:var(--clair,#eef3f9);color:var(--encre);font-size:12px;font-weight:700;cursor:default}
+.opp-liste tr.opp-groupe:hover {background:none}
+.opp-liste .tri {border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.opp-liste .tri[aria-pressed=true] {color:var(--encre);text-decoration:underline;text-underline-offset:3px}
+.opp-liste .tri[aria-pressed=true]::after {content:" ↑"}
+.opp-liste .tri:hover {color:var(--accent)}
+/* Cycle 3 · Fiche interaction : participants et dossiers liés, en une ligne sous le titre */
+.fiche-liens {display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;font-size:13px;color:var(--texte-2)}
+.fiche-lien {display:inline-flex;align-items:flex-start;gap:5px;min-width:0}
+.fiche-lien>svg {flex:none;margin-top:2px;color:var(--accent)}
+.fiche-lien>span {min-width:0;overflow-wrap:anywhere}
+.fiche-lien small {color:var(--texte-2)}
+/* Cycle 3 · Lignes actionnables de Mon espace : « + Tâche » / « Interaction » sous la ligne, sans ouvrir la fiche */
+.ligne-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ligne-actions .btn.petit {min-height:26px;padding:2px 8px;gap:4px;font-weight:550}
+.ligne-actions .btn.petit svg {color:var(--accent)}
+/* Cycle 3 · Tuiles de Mon espace en trois familles (Tâches, Dossiers, Partenaires) :
+   une colonne par famille, des tuiles en ligne (chiffre puis libellé) ; plus de rangée orpheline. */
+.me-familles {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px 14px;margin:0 0 18px;align-items:start}
+.me-famille {min-width:0}
+.me-famille .ind-groupe {margin:0 0 6px}
+#hub-contenu .me-tuiles {display:grid;grid-template-columns:1fr;gap:6px;margin:0}
+.me-tuiles .kpi {padding:7px 12px}
+.me-tuiles .kpi a {display:flex;align-items:center;gap:10px;min-height:30px}
+.me-tuiles .kpi strong {flex:none;min-width:1.5em;font-size:21px;line-height:1}
+.me-tuiles .kpi strong + span {line-height:1.25}
+/* Cycle 3 · Bandeau RDV : sous 700 px de large, « Dernier échange » et « À venir » en pleine
+   largeur ; les cases vides tiennent en une ligne discrète en bas du bandeau. */
+.rdv {container-type:inline-size}
+@container (max-width:700px) {.rdv-grille :is(.rdv-dernier,.rdv-avenir) {grid-column:1/-1}}
+.rdv-vides {margin:8px 2px 0;font-size:12px;line-height:1.5;color:var(--texte-2)}
+.rdv-vides strong {font-weight:600;color:#5a6b85}
+/* Cycle 3 · Cartes de mission : description sur 2 lignes au plus (et seulement sans sous-mission). */
+.tuile-mission .wiki-tuile-texte small {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--texte-2)}
+/* Revue cycle 3 · Liste des opportunités : priorité et étiquettes d'état sous le titre, comme sur le kanban. */
+.opp-liste .opp-signaux {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;font-weight:400}
+.opp-liste .opp-signaux .etats {margin:0}

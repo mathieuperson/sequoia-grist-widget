@@ -15,7 +15,7 @@ const db = { etat: { charge: true }, lignes: (k) => T[k] || [], parId: (k, id) =
 const ctx = { db, rel: H.relations.relier(db), now: Date.parse('2026-12-16T09:00:00Z') / 1000 };
 const texte = (h) => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const bandeau = (page) => /<section class="rdv"[^>]*>(.*?)<\/section>/s.exec(page)?.[1] || '';
-const cases = (b) => Object.fromEntries([...b.matchAll(/<div class="rdv-case[^"]*"><h4>([^<]+)(?:<span[^>]*>\d+<\/span>)?\s*<\/h4>(.*?)<\/div>(?=<div class="rdv-case|<\/div>$)/gs)].map(([, t, c]) => [t.trim(), c]));
+const cases = (b) => Object.fromEntries([...b.matchAll(/<div class="rdv-case[^"]*"><h4>([^<]+)(?:<span[^>]*>\d+<\/span>)?\s*<\/h4>(.*?)<\/div>(?=<div class="rdv-case|<\/div>\s*(?:<p class="rdv-vides">|$))/gs)].map(([, t, c]) => [t.trim(), c]));
 
 // ---- Fiche structure (société Gamma) ----
 const gamma = String(H.vues.ecosysteme.rendre(ctx, ['structure', '4'], {}));
@@ -56,15 +56,20 @@ assert.ok(bandeau(String(H.vues.ecosysteme.rendre(ctx, ['structure', '4'], { fil
 // ---- Fiche contact ----
 const jules = String(H.vues.ecosysteme.rendre(ctx, ['personne', '2'], {}));
 const cj = cases(bandeau(jules));
-assert.deepEqual(Object.keys(cj), ['Dernier échange', 'À venir', 'Dossiers actifs', 'Piliers et axes'], 'pas de « contacts clés » pour une personne');
+assert.deepEqual(Object.keys(cj), ['Dernier échange', 'À venir', 'Dossiers actifs'], 'pas de « contacts clés » pour une personne');
+// Cycle 3 : une case vide rejoint la ligne discrète du bas (contact sans thématique).
+assert.match(bandeau(jules), /<p class="rdv-vides"><span><strong>Piliers et axes<\/strong> : à positionner<\/span><\/p>/);
+assert.ok(!bandeau(jules).includes('Contacts clés'), 'ni case ni mention « contacts clés » pour une personne');
 assert.match(cj['Dernier échange'], /Envoyer la convention signée/);
 assert.match(cj['À venir'], /data-id="12"/, 'tâche où la personne est concernée');
 
 // ---- Sans échange : message, pas d'erreur ----
-const epsi = cases(bandeau(String(H.vues.ecosysteme.rendre(ctx, ['structure', '6'], {}))));
-assert.match(epsi['Dernier échange'], /Aucun échange enregistré/);
-assert.match(epsi['Contacts clés'], /Aucun contact vu en échange/);
-assert.match(epsi['Piliers et axes'], /À positionner/);
+const bEpsi = bandeau(String(H.vues.ecosysteme.rendre(ctx, ['structure', '6'], {})));
+const epsi = cases(bEpsi);
+assert.match(epsi['Dernier échange'], /Aucun échange enregistré/, '« Dernier échange » reste une case, même vide');
+// Cycle 3 : les autres cases vides sont regroupées en une seule ligne, dans l'ordre du bandeau.
+assert.deepEqual(Object.keys(epsi), ['Dernier échange', 'Dossiers actifs']);
+assert.match(texte(/<p class="rdv-vides">.*?<\/p>/s.exec(bEpsi)[0]), /^À venir : ni tâche ouverte ni rendez-vous prévu · Contacts clés : aucun contact vu en échange · Piliers et axes : à positionner$/);
 
 // ---- Suites longues : 3 lignes, puis un lien vers l'échange ----
 T.interactions.push({ id: 50, Objet: 'Point long', Date: ctx.now - 86400, Suites: '- un\n- deux\n- trois\n- quatre\n- cinq', Opportunites: [] });

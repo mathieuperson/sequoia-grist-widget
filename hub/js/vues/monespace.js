@@ -39,7 +39,7 @@
         description: 'Tâches ouvertes dont l’échéance est dépassée, les plus anciennes d’abord.', vide: 'Aucune tâche en retard.' },
       aujourdhui: { titre: 'Tâches du jour', court: "aujourd'hui", type: 'taches', items: g.aujourdhui,
         description: 'Tâches ouvertes à échéance aujourd’hui.', vide: 'Rien à échéance aujourd’hui.' },
-      semaine: { titre: 'Tâches des 7 prochains jours', court: '7 prochains jours', type: 'taches', items: g.semaine,
+      semaine: { titre: 'Tâches des 7 prochains jours', court: '7 prochains jours', retour: 'Tâches à 7 jours', type: 'taches', items: g.semaine,
         description: 'Tâches ouvertes à échéance de demain à J+7.', vide: 'Rien d’ici 7 jours.' },
       critiques: { titre: 'Dossiers qui coincent', court: 'dossiers qui coincent', type: 'dossiers', items: urgences.filter((u) => u.e.gravite === 'critique'),
         description: 'Opportunités et projets actifs bloqués (tâche « En attente ») ou dont l’échéance est dépassée, les plus urgents d’abord.', vide: 'Aucun dossier bloqué ni en retard.' },
@@ -55,6 +55,16 @@
 
   // ---- Rendu commun des listes (Mon espace, Indicateurs) : une ligne <li> par élément ----
   const pluriel = (n, s, p) => `${n} ${n > 1 ? p || s + 's' : s}`;
+  // « + Tâche » et « Interaction » sur une ligne : on traite la liste sans ouvrir
+  // chaque fiche. Les boutons ouvrent les formulaires existants, préremplis
+  // (rien n'est écrit sans validation du formulaire).
+  const attributs = (a) => Hub.ui.brut(Object.entries(a).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => ` ${k}="${Hub.echapper(v)}"`).join(''));
+  function actionsLigne(cible, nom) {
+    return html`<span class="ligne-actions"><button type="button" class="btn petit discret" data-action="tache"${attributs(cible)} aria-label="Nouvelle tâche · ${nom}" title="Nouvelle tâche · ${nom}">${icone('plus', 14)} Tâche</button><button type="button" class="btn petit discret" data-action="interaction"${attributs(cible)} aria-label="Nouvelle interaction · ${nom}" title="Nouvelle interaction · ${nom}">${icone('bulle', 14)} Interaction</button></span>`;
+  }
+  // Un seul partenaire : il est prérempli aussi ; plusieurs, on laisse choisir.
+  const partenaireUnique = (ctx, oid) => { const p = ctx.rel.partenairesOpportunite(oid); return p.length === 1 ? p[0].id : null; };
   const LIGNES = {
     taches: (ctx, t) => Hub.vues.outilsTaches.ligneTache(ctx, t),
     // Ce qui bloque d'abord (la tâche « En attente »), sinon la prochaine action :
@@ -62,10 +72,11 @@
     dossiers: (ctx, u) => {
       const tache = (t) => html`<button type="button" class="lien-bouton" data-action="tache" data-id="${t.id}">${t.Titre || 'Sans titre'}</button>`;
       const suite = u.e.bloque ? html`bloqué par : ${tache(u.e.bloque)}` : u.e.prochaine ? html`prochaine action : ${tache(u.e.prochaine)}` : 'aucune action ouverte';
-      return html`<li>${lien(u.route, u.r.Titre || 'Sans titre')} ${etiquettes(u.e)}<span class="meta">${u.type === 'projet' ? 'Projet' : 'Opportunité'} · ${suite}</span></li>`;
+      const cible = u.type === 'projet' ? { 'data-projet': u.r.id } : { 'data-opportunite': u.r.id, 'data-structure': partenaireUnique(ctx, u.r.id) };
+      return html`<li class="ligne-actionnable">${lien(u.route, u.r.Titre || 'Sans titre')} ${etiquettes(u.e)}<span class="meta">${u.type === 'projet' ? 'Projet' : 'Opportunité'} · ${suite}</span>${actionsLigne(cible, u.r.Titre || 'Sans titre')}</li>`;
     },
     statuts: (ctx, o) => html`<li>${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre')} <button type="button" class="btn petit" data-action="statut-opportunite" data-id="${o.id}">Fixer le statut</button></li>`,
-    relances: (ctx, r) => html`<li>${lien(`ecosysteme/structure/${r.structure.id}`, r.structure.Nom)}<span class="meta">${r.jours === null ? 'aucun échange enregistré' : `dernier échange il y a ${r.jours} j`} · ${r.opportunites.map((o, i) => html`${i ? ', ' : ''}${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre', 'lien discret')}`)}</span></li>`,
+    relances: (ctx, r) => html`<li class="ligne-actionnable">${lien(`ecosysteme/structure/${r.structure.id}`, r.structure.Nom)}<span class="meta">${r.jours === null ? 'aucun échange enregistré' : `dernier échange il y a ${r.jours} j`} · ${r.opportunites.map((o, i) => html`${i ? ', ' : ''}${lien(`projets/opportunite/${o.id}`, o.Titre || 'Sans titre', 'lien discret')}`)}</span>${actionsLigne({ 'data-structure': r.structure.id, 'data-opportunite': r.opportunites.length === 1 ? r.opportunites[0].id : null }, r.structure.Nom || 'Sans nom')}</li>`,
     opportunites: (ctx, o) => {
       // Valeurs échappées par le gabarit : les noms de partenaires viennent de Grist.
       const meta = [ctx.rel.partenairesOpportunite(o.id).map((s) => s.Sigle || s.Nom).join(', '), Hub.ui.montant(o)].filter((x) => String(x));
@@ -84,11 +95,18 @@
   // avec le nombre (le même que la tuile), critère en clair, puis la liste.
   function pageListe(ctx, { etapes, cle, liste, complement }) {
     return html`${Hub.ui.ariane(etapes, liste.titre)}
-      <header class="liste-tete" data-titre-vue="${liste.titre}"><h2>${liste.titre} <span class="compte">${liste.items.length}</span></h2>
+      <header class="liste-tete" data-titre-vue="${liste.titre}"${liste.retour ? html` data-titre-court="${liste.retour}"` : ''}><h2>${liste.titre} <span class="compte">${liste.items.length}</span></h2>
         ${liste.description ? html`<p class="sous-titre">${liste.description}</p>` : ''}${complement || ''}</header>
       <section class="bloc liste-page"><div class="bloc-corps">${rendreItems(ctx, liste, cle)}</div></section>`;
   }
 
+  // Tuiles groupées par famille (comme aux Indicateurs) : une famille ne se
+  // coupe jamais en deux rangées, quelle que soit la largeur.
+  const FAMILLES = [
+    ['taches', 'Tâches', ['retard', 'aujourdhui', 'semaine']],
+    ['dossiers', 'Dossiers', ['critiques', 'surveiller', 'statuts']],
+    ['partenaires', 'Partenaires', ['relances']],
+  ];
   Hub.vues.monespace = {
     id: 'monespace', titre: 'Mon espace', icone: 'maison',
     rendre(ctx, params) {
@@ -123,7 +141,7 @@
             <button type="button" class="btn primaire" data-action="tache">${icone('plus', 16)} Tâche</button>
           </div>
         </div>
-        <div class="kpis">${['retard', 'aujourdhui', 'semaine', 'critiques', 'surveiller', 'statuts', 'relances'].map(tuile)}</div>
+        <div class="me-familles">${FAMILLES.map(([id, titre, cles]) => html`<section class="me-famille" aria-labelledby="me-${id}"><h3 class="ind-groupe" id="me-${id}">${titre}</h3><div class="kpis me-tuiles">${cles.map(tuile)}</div></section>`)}</div>
         <div class="grille-2">
           <div>
             ${section('À faire', html`${Hub.vues.outilsTaches.saisieRapide()}${aFaire.length ? html`<ul class="taches">${aFaire.map((t) => ligneTache(ctx, t))}</ul>` : vide('Rien à faire dans les 7 prochains jours.')}

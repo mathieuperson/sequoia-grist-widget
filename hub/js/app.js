@@ -232,7 +232,15 @@
       menu.setAttribute('aria-expanded', String(ouvert));
     };
     menu.addEventListener('click', () => ouvrirMenu(!el.nav.classList.contains('deplie')));
-    el.nav.addEventListener('click', e => { if (e.target.closest('a')) ouvrirMenu(false); });
+    // Une page ouverte depuis le menu n'a pas de « page précédente » pertinente :
+    // on retient l'adresse visée pour afficher, à l'arrivée, le parent logique.
+    let viaMenu = null;
+    el.nav.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      ouvrirMenu(false);
+      viaMenu = a.getAttribute('href') !== racine.location.hash ? a.getAttribute('href') : null;
+    });
     conteneur.addEventListener('keydown', e => {
       if (e.key === 'Escape' && el.nav.classList.contains('deplie')) { ouvrirMenu(false); menu.focus(); }
     });
@@ -269,7 +277,9 @@
       const visiteHub = session + '-' + ++sequence;
       racine.history?.replaceState({...racine.history.state, visiteHub}, '');
       visites.splice(index + 1);
-      visites.push({repere:visiteHub, cle, adresse, key:racine.navigation?.currentEntry?.key});
+      const menu = viaMenu !== null && viaMenu === racine.location.hash;
+      viaMenu = null;
+      visites.push({repere:visiteHub, cle, adresse, key:racine.navigation?.currentEntry?.key, menu});
       if (visites.length > 100) visites.shift();
       index = visites.length - 1;
       return null;
@@ -290,6 +300,27 @@
       const titre = texte || defaut;
       return route.espace === 'cluster' && route.params.length ? 'Relations · ' + titre : titre;
     }
+    // Libellé court d'un écran pour « ← Retour · … » : jamais tronqué. Le titre
+    // complet reste dans title et aria-label. Un écran peut déclarer le sien
+    // (data-titre-court) ; sinon un titre long cède la place au type de page.
+    const MAX_COURT = 22;
+    function titreCourt(route, titre) {
+      const declare = el.contenu.querySelector('[data-titre-court]')?.dataset.titreCourt;
+      if (declare) return declare;
+      if (titre.length <= MAX_COURT) return titre;
+      const [vue, id, type] = route.params;
+      const court = (x) => (x && String(x).length <= MAX_COURT ? String(x) : '');
+      if (route.espace === 'projets') return vue === 'opportunite' ? 'Opportunité' : vue === 'projet' ? 'Projet' : vue === 'portefeuille' ? 'Projets' : 'Opportunités';
+      if (route.espace === 'interactions') return vue ? 'Interaction' : 'Interactions';
+      if (route.espace === 'ecosysteme') {
+        if (vue === 'structure') return court(db.parId('structures', Number(id))?.Sigle) || 'Structure';
+        if (vue === 'personne') return 'Contact';
+      }
+      if (route.espace === 'sciences') return vue ? court(db.parId('thematiques', Number(vue))?.Code) || 'Thématique' : 'Thématiques';
+      if (DOMAINES.includes(route.espace) && vue === 'mission') return type === 'brique' ? 'Brique' : type ? 'Dossier' : 'Mission';
+      if (route.espace === 'cluster') return 'Relations';
+      return court(noms[route.espace] || Hub.vues[route.espace]?.titre) || 'Page précédente';
+    }
     // Barre de parcours. Le retour suit l'historique réel et l'annonce en
     // texte visible (« ← Retour · <page précédente> ») : c'est le geste le plus
     // fréquent (structure → interaction → structure), et la position de lecture
@@ -297,15 +328,22 @@
     // parent hiérarchique est déjà dans le fil d'Ariane : il ne s'affiche ici
     // que sans historique (fiche ouverte directement), avec une flèche « ↑ »
     // pour ne pas ressembler à un retour.
+    // Arrivée par le menu : la page d'avant n'a pas de rapport avec celle-ci,
+    // on propose le parent logique (« ↑ Pilotage ») plutôt que « Retour ».
     function afficherParcours(route, contexte, titre) {
-      const precedent = visites[index - 1], suivant = visites[index + 1];
+      const precedent = !visites[index].menu && visites[index - 1], suivant = visites[index + 1];
       const parent = !precedent && parentLogique(ctx, contexte, null);
-      const retour = precedent ? html`<button type="button" class="parcours-retour" data-pas="-1" title="Retour · ${precedent.titre}">${icone('precedent', 17)}<span>Retour · ${precedent.titre}</span></button>` : '';
+      // Nom accessible = libellé visible d'abord (WCAG 2.5.3 : la commande vocale
+      // « Retour · Opportunités » doit fonctionner), puis le titre complet.
+      const court = precedent && (precedent.court || precedent.titre);
+      const nomRetour = precedent && (court === precedent.titre ? `Retour · ${court}` : `Retour · ${court} : ${precedent.titre}`);
+      const retour = precedent ? html`<button type="button" class="parcours-retour" data-pas="-1" title="Retour · ${precedent.titre}" aria-label="${nomRetour}">${icone('precedent', 17)}<span>Retour · ${court}</span></button>` : '';
       const avancer = suivant ? html`<button type="button" class="parcours-histo" data-pas="1" title="Page suivante : ${suivant.titre}" aria-label="Page suivante : ${suivant.titre}">${icone('avancer', 17)}</button>` : '';
       const monter = parent ? html`<a class="parcours-parent" href="#/${parent[0]}" title="Remonter à ${parent[1]}" aria-label="Remonter à ${parent[1]}">${icone('monter', 16)}<span>${parent[1]}</span></a>` : '';
       parcours.innerHTML = String(html`${retour}${avancer}${monter}`);
       parcours.hidden = !retour && !avancer && !monter;
       visites[index].titre = titreVue(route, titre);
+      visites[index].court = titreCourt(route, visites[index].titre);
     }
     parcours.addEventListener('click', e => {
       const pas = Number(e.target.closest('[data-pas]')?.dataset.pas);
@@ -442,10 +480,11 @@
       rendre();
     });
     conteneur.addEventListener('click', (e) => {
-      // button[data-etat-genre] : filtres par type présentés en boutons (catalogue des briques).
-      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode],button[data-etat-genre]');
+      // button[data-etat-genre|source|vue|tri] : filtres, bascules d'affichage et tris
+      // présentés en boutons (catalogue des briques, « Qui travaille dessus », entonnoir).
+      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode],button[data-etat-genre],button[data-etat-source],button[data-etat-vue],button[data-etat-tri]');
       if (bouton && el.contenu.contains(bouton)) {
-        const attr = bouton.hasAttribute('data-etat-filtre') ? 'filtre' : bouton.hasAttribute('data-etat-periode') ? 'periode' : 'genre';
+        const attr = ['filtre', 'periode', 'genre', 'source', 'vue', 'tri'].find((k) => bouton.hasAttribute('data-etat-' + k));
         if (bouton.matches('.rx-noeud,.th-onglets button')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();

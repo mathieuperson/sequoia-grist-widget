@@ -4,12 +4,12 @@
   "type": "module",
   "scripts": {
     "test": "node tests/common.test.mjs && node tests/pilotage.test.mjs && node tests/espace.test.mjs && node tests/finance.test.mjs && node tests/cifre.test.mjs && node tests/carte.test.mjs",
-    "test:browser": "node tests/browser/espace-onglets.mjs && node tests/browser/espace-pilotage.mjs && node tests/browser/hub-formulaires.mjs && node tests/browser/hub-navigation.mjs && node tests/browser/hub-cycle2.mjs",
+    "test:browser": "node tests/browser/espace-onglets.mjs && node tests/browser/espace-pilotage.mjs && node tests/browser/hub-formulaires.mjs && node tests/browser/hub-navigation.mjs && node tests/browser/hub-cycle2.mjs && node tests/browser/hub-cycle3.mjs",
     "test:browser:espace": "npm run test:browser",
     "preview": "node tests/browser/screenshot-espace.mjs",
     "preview:espace": "npm run preview",
     "bump:assets": "node tools/bump-assets.mjs",
-    "test:hub": "node tests/hub-fiches-apercu.test.mjs && node tests/hub-fiches-thematiques.test.mjs && node tests/hub-navigation.test.mjs && node tests/hub-fiches-entetes.test.mjs && node tests/hub-montants.test.mjs && node tests/hub-mon-espace.test.mjs && node tests/hub-rdv.test.mjs && node tests/hub-indicateurs.test.mjs"
+    "test:hub": "node tests/hub-fiches-apercu.test.mjs && node tests/hub-fiches-thematiques.test.mjs && node tests/hub-navigation.test.mjs && node tests/hub-fiches-entetes.test.mjs && node tests/hub-montants.test.mjs && node tests/hub-mon-espace.test.mjs && node tests/hub-rdv.test.mjs && node tests/hub-indicateurs.test.mjs && node tests/hub-qui-travaille.test.mjs && node tests/hub-cycle3.test.mjs"
   },
   "devDependencies": {
     "dompurify": "^3.4.16",

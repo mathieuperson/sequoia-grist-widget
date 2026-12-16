@@ -35,7 +35,8 @@
     structures: [
       { id: 1, Nom: 'Université Exemple', Sigle: 'UEX', Nature: 'Académique', Categories: ['Établissement'] },
       { id: 2, Nom: 'Laboratoire Alpha', Sigle: 'LALPHA', Nature: 'Recherche', Categories: ['Laboratoire'] },
-      { id: 3, Nom: 'Équipe Beta', Sigle: 'BETA', Nature: 'Recherche', Categories: ['Équipe'] },
+      // Cycle 3 : l'équipe porte l'axe P2.1 (« Qui travaille dessus » : ses membres, via l'équipe).
+      { id: 3, Nom: 'Équipe Beta', Sigle: 'BETA', Nature: 'Recherche', Categories: ['Équipe'], Thematiques: [5] },
       { id: 4, Nom: 'Société Gamma Systèmes', Sigle: 'GAMMA', Nature: 'Economique', Taille: 'PME', Thematiques: [5] },
       { id: 5, Nom: 'Delta Océan Technologies', Sigle: 'DELTA', Nature: 'Economique', Taille: 'ETI' },
       { id: 6, Nom: 'Epsilon Numérique', Sigle: 'EPSI', Nature: 'Economique', Taille: 'TPE' },
@@ -51,12 +52,17 @@
       { id: 2, Prenom: 'Jules', Nom: 'Fictif' },
       { id: 3, Prenom: 'Inès', Nom: 'Démo' },
       { id: 4, Prenom: 'Hugo', Nom: 'Modèle' },
+      // Cycle 3 : deux membres de l'équipe Beta sans étiquette thématique.
+      { id: 5, Prenom: 'Léa', Nom: 'Essai' }, { id: 6, Prenom: 'Noé', Nom: 'Maquette' },
     ],
     rattachements: [
       { id: 1, Personne: 1, Structure: 3, Fonction: 'Chercheuse' },
       { id: 2, Personne: 2, Structure: 4, Fonction: 'Directeur R&D' },
       { id: 3, Personne: 3, Structure: 5, Fonction: 'Responsable innovation' },
       { id: 4, Personne: 4, Structure: 1, Fonction: 'Chargé de mission' },
+      { id: 5, Personne: 5, Structure: 3, Fonction: 'Doctorante' }, { id: 6, Personne: 6, Structure: 3, Fonction: 'Ingénieur de recherche' },
+      // Rattachement terminé : ne compte plus (règle « rattachement actuel »).
+      { id: 7, Personne: 4, Structure: 3, Fonction: 'Stagiaire', Date_fin: jour('2025-06-30') },
     ],
     coordonnees: [],
     sites: [],
