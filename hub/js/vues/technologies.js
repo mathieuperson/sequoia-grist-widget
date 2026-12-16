@@ -126,5 +126,15 @@
     const rows=catalogue(ctx).filter(t=>Array.isArray(t[col])&&t[col].includes(id));
     return rows.length?section('Briques technologiques',html`<ul class="liste-simple">${rows.map(t=>html`<li>${lien(chemin(ctx)+t.id,t.Nom)}</li>`)}</ul>`):'';
   }
-  H.technologies={liste,fiche,liees,chemin,catalogue};
+  // Briques d'une personne ou d'une structure : liens CRM confirmés, puis mentions de la veille
+  // rapprochées d'un seul nom de l'annuaire (signalées « à confirmer »).
+  function pourActeur(ctx,type,id){
+    const res=[];
+    for(const t of catalogue(ctx)){
+      const a=acteurs(ctx,t)[type==='personne'?'porteurs':'structures'].find(x=>x.id===id);
+      if(a) res.push({brique:t,role:a.role,aConfirmer:Boolean(a.note)});
+    }
+    return res.sort((a,b)=>H.comparerFr(a.brique.Nom,b.brique.Nom));
+  }
+  H.technologies={liste,fiche,liees,chemin,catalogue,pourActeur};
 })(typeof window!=='undefined'?window.Hub:globalThis.Hub);

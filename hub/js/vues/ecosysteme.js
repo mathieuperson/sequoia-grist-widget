@@ -87,6 +87,45 @@
     </section>`;
   }
 
+  // ---- Dossiers d'une personne ou d'une structure, regroupés par nature ----
+  // Chaires, CIFRE, pool d'ingénieurs, projets étudiants, autres projets, puis briques
+  // technologiques : chaque ligne ouvre la fiche du dossier et rappelle le rôle tenu.
+  const ORDRE_NATURES = ['Chaires', 'CIFRE', "Pool d'ingénieurs", 'Projets étudiants'];
+  function natureProjet(ctx, p) {
+    if (Hub.chaires && Hub.chaires.estChaire(p, Hub.chaires.contexte(ctx).mission, ctx)) return 'Chaires';
+    const type = Hub.normaliser(p.Type || '');
+    if (type === 'cifre') return 'CIFRE';
+    if (/^pool/.test(type)) return "Pool d'ingénieurs";
+    if (/^projets? etudiants?$/.test(type)) return 'Projets étudiants';
+    return p.Type ? 'Projets · ' + p.Type : 'Autres projets';
+  }
+  function dossiersActeur(ctx, champ, id) {
+    const roles = new Map();
+    ctx.db.lignes('partiesPrenantes').filter((x) => !x.Archive && x[champ] === id).forEach((x) => {
+      const l = roles.get(x.Projet) || [];
+      if (x.Role && !l.includes(x.Role)) l.push(x.Role);
+      roles.set(x.Projet, l);
+    });
+    const groupes = new Map();
+    for (const [pid, r] of roles) {
+      const p = ctx.db.parId('projets', pid);
+      if (!p || p.Archive) continue;
+      const n = natureProjet(ctx, p);
+      (groupes.get(n) || groupes.set(n, []).get(n)).push({ p, roles: r });
+    }
+    const rang = (n) => (ORDRE_NATURES.includes(n) ? ORDRE_NATURES.indexOf(n) : ORDRE_NATURES.length);
+    const blocs = [...groupes].sort(([a], [b]) => rang(a) - rang(b) || Hub.comparerFr(a, b)).map(([nature, items]) => html`
+      <div class="dossiers-nature"><h4>${nature} <span class="compte">${items.length}</span></h4><ul class="liste-simple">
+        ${items.sort((a, b) => Hub.comparerFr(a.p.Titre, b.p.Titre)).map(({ p, roles: r }) => html`<li>${lien('projets/projet/' + p.id, p.Titre || 'Sans titre')} ${badgeStatut(p.Statut)}${r.length ? html`<span class="meta">${r.join(', ')}</span>` : ''}</li>`)}
+      </ul></div>`);
+    const briques = Hub.technologies ? Hub.technologies.pourActeur(ctx, champ === 'Personne' ? 'personne' : 'structure', id) : [];
+    if (briques.length) blocs.push(html`<div class="dossiers-nature"><h4>Briques technologiques <span class="compte">${briques.length}</span></h4><ul class="liste-simple">
+      ${briques.map(({ brique: t, role, aConfirmer }) => html`<li>${lien(Hub.technologies.chemin(ctx) + t.id, t.Nom)} ${badgeStatut(t.Statut_valorisation)}<span class="meta">${role}${aConfirmer ? ' · correspondance à confirmer' : ''}</span></li>`)}
+    </ul></div>`);
+    const total = [...groupes.values()].reduce((n, l) => n + l.length, 0) + briques.length;
+    return total ? section('Projets et dossiers', blocs, { nombre: total }) : '';
+  }
+
   function ligneInteraction(ctx, i) {
     return html`<li class="evenement">
       <span class="evenement-date">${Hub.formatDate(i.Date, { utc: false })}</span>
@@ -239,12 +278,11 @@
           ${etat.filtre === 'activite' ? journal(ctx, f.interactions, etat) : html`
           ${s.Description ? section('À propos', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(s.Description))}</div>`) : ''}
           ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
-          ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}
-          ${f.projets.length ? section('Projets', listeProjets(ctx,f.projets), { nombre: f.projets.length }) : ''}`}
+          ${dossiersActeur(ctx, 'Structure', s.id)}
+          ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}`}
         </div>
         <div>
           ${f.personnes.length ? section('Personnes', html`<ul class="liste-simple">${f.personnes.map(({ personne: p, rattachement: r }) => html`<li>${avatar(Hub.relations.nomPersonne(p), 'petit')} ${lien(`ecosysteme/personne/${p.id}`, Hub.relations.nomPersonne(p))}${r.Fonction ? html`<span class="meta">${r.Fonction}</span>` : ''}</li>`)}</ul>`, { nombre: f.personnes.length }) : ''}
-          ${Hub.technologies?.liees(ctx,'Structures_detentrices',s.id)}
           ${f.enfants.length ? section('Composantes', html`<ul class="liste-simple">${f.enfants.map((e) => html`<li>${logoStructure(e, 'petit')} ${lien(`ecosysteme/structure/${e.id}`, e.Nom)} ${chips(e.Categories || [])}</li>`)}</ul>`, { nombre: f.enfants.length }) : ''}
           ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { sansStructures: true, vide: 'Aucune tâche ouverte.' }), { nombre: ouvertes.length }) : ''}
           ${f.relations.length ? section('Relations', html`<ul class="liste-simple">${f.relations.map(({ relation: r, autre }) => html`<li>${r.Type_relation || 'Relation'}${autre ? html` · ${lien(`ecosysteme/structure/${autre.id}`, autre.Nom)}` : ''} ${badge(r.Statut, 'discret')}${r.Date_debut ? html`<span class="meta">depuis le ${Hub.formatDate(r.Date_debut)}</span>` : ''}</li>`)}</ul>`) : ''}
@@ -282,16 +320,15 @@
       <div class="crm-colonnes">
         <div>
           ${etat.filtre === 'activite' ? journal(ctx, f.interactions, etat) : html`
-            ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
+            ${dossiersActeur(ctx, 'Personne', p.id)}
             ${f.opportunites.length ? section('Opportunités', listeOpportunites(ctx, f.opportunites), { nombre: f.opportunites.length }) : ''}
+            ${f.interactions.length ? section('Interactions récentes', listeInteractions(ctx, f.interactions, 6), { nombre: f.interactions.length }) : ''}
           `}
         </div>
         <div>
           ${coordonnees.length ? section('Coordonnées', html`<ul class="liste-simple">${coordonnees.map((c) => html`<li><span class="meta">${c.Type || 'Coordonnée'}</span> ${c.Type === 'Email' ? html`<a class="lien" href="mailto:${c.Valeur}">${c.Valeur}</a>` : c.Valeur} ${c.Principale ? badge('principale', 'discret') : ''}</li>`)}</ul>`, { actions: badgeConfidentialite('Restreint') }) : ''}
           ${f.rattachements.length ? section('Rattachements', html`<ul class="liste-simple">${f.rattachements.map(({ rattachement: r, structure: s }) => html`<li>${s ? lien(`ecosysteme/structure/${s.id}`, s.Nom) : '—'}<span class="meta">${[r.Type_lien, r.Fonction, r.Date_debut ? 'depuis le ' + Hub.formatDate(r.Date_debut) : '', r.Date_fin ? "jusqu'au " + Hub.formatDate(r.Date_fin) : ''].filter(Boolean).join(' · ')}</span></li>`)}</ul>`) : ''}
           ${ouvertes.length ? section('Tâches', Hub.vues.outilsTaches.listeTaches(ctx, ouvertes, { vide: 'Aucune tâche ouverte.' })) : ''}
-          ${f.projets.length ? section('Projets', listeProjets(ctx,f.projets)) : ''}
-          ${Hub.technologies ? Hub.technologies.liees(ctx,'Porteurs',p.id) : ''}
           ${p.Commentaire ? section('Commentaire', html`<div class="texte">${Hub.ui.brut(Hub.markdown.rendreMarkdown(p.Commentaire))}</div>`) : ''}
         </div>
       </div>`;
