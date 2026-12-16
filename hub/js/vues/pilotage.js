@@ -182,9 +182,9 @@
           <button type="button" class="btn" data-copier-indicateurs>${icone('coche', 16)} Copier le tableau</button>
         </div>
         <h3 class="ind-groupe">Sur la période · ${P.label} <small>${bornes}</small></h3>
-        <div class="kpis">${calc.indicateurs.filter((x) => x.groupe === 'periode').map(tuile)}</div>
+        <div class="kpis ind-kpis">${calc.indicateurs.filter((x) => x.groupe === 'periode').map(tuile)}</div>
         <h3 class="ind-groupe">En cours <small>${calc.au}</small></h3>
-        <div class="kpis">${calc.indicateurs.filter((x) => x.groupe === 'etat').slice(0, 1).map(tuile)}${Hub.ui.kpiMontants(calc.actives, 'montant estimé en cours', { route: routeListe(calc, 'opportunites-actives') })}${calc.indicateurs.filter((x) => x.groupe === 'etat').slice(1).map(tuile)}</div>
+        <div class="kpis ind-kpis">${calc.indicateurs.filter((x) => x.groupe === 'etat').slice(0, 1).map(tuile)}${Hub.ui.kpiMontants(calc.actives, 'montant estimé en cours', { route: routeListe(calc, 'opportunites-actives') })}${calc.indicateurs.filter((x) => x.groupe === 'etat').slice(1).map(tuile)}</div>
         <div class="copie-repli" hidden><p class="aide" role="status"></p><textarea readonly rows="8" aria-label="Tableau des indicateurs en texte tabulé"></textarea></div>
         ${section('Répartition par pilier', tableauPiliers(calc), { classe: 'ind-bloc-piliers' })}
         <div class="grille-2">

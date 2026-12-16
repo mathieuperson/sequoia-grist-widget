@@ -1240,6 +1240,8 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 /* Indicateurs COPIL */
 .ind-barre {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 .ind-barre .segment {min-height:28px}
+/* Tuiles assez larges pour un montant à 6 chiffres (« 570 000 € » débordait à 640 px). */
+#hub-contenu .ind-kpis {grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .ind-groupe {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:4px 0 8px;font-size:13px;font-weight:700;color:var(--texte)}
 .ind-groupe small {font-weight:400;color:var(--texte-2)}
 .ind-piliers-scroll {overflow-x:auto}
