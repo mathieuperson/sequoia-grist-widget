@@ -93,4 +93,14 @@ assert.deepEqual(familles, [
   ['Partenaires', ['relances']],
 ], 'trois familles, dans l’ordre, chacune avec ses tuiles');
 
+// ---- 5. Bandeau RDV : cases vides regroupées sur une ligne ----
+const T4 = { ...globalThis.TABLES_FICTIVES };
+const rdvContact = String(H.vues.ecosysteme.rendre(contexte(T4), ['personne', '3'], {}));
+const bandeau = /<section class="rdv"[\s\S]*?<\/section>/.exec(rdvContact)[0];
+assert.match(bandeau, /<p class="rdv-vides">.*Piliers et axes<\/strong> : à positionner/s, 'les cases vides en une ligne discrète');
+assert.ok(!/<div class="rdv-case[^"]*"><h4>Piliers et axes/.test(bandeau), 'plus de case vide « Piliers et axes »');
+assert.match(bandeau, /<div class="rdv-case rdv-dernier">/, 'le dernier échange reste une case');
+const rdvGamma = /<section class="rdv"[\s\S]*?<\/section>/.exec(String(H.vues.ecosysteme.rendre(ctx, ['structure', '4'], {})))[0];
+assert.ok(!rdvGamma.includes('rdv-vides'), 'aucune ligne de cases vides quand tout est renseigné');
+assert.match(rdvGamma, /<div class="rdv-case rdv-avenir">/);
 console.log('hub-cycle3 : OK');

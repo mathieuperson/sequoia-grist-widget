@@ -325,14 +325,24 @@
     ].filter((x) => String(x));
     const dossiers = [...r.opportunites.map((o) => ({ route: `projets/opportunite/${o.id}`, titre: o.Titre, statut: o.Statut })),
       ...r.projets.map((p) => ({ route: `projets/projet/${p.id}`, titre: p.Titre, statut: p.Statut }))];
+    // Une case vide n'occupe plus de place dans la grille : elle rejoint une
+    // ligne discrète en bas du bandeau (« Contacts clés : aucun… · Piliers et
+    // axes : à positionner »). « Dernier échange » reste toujours une case.
+    const vides = [];
+    const casePleine = (classe, titre, contenu, videTexte) => {
+      if (contenu === null) { vides.push(html`<span><strong>${titre}</strong> : ${videTexte}</span>`); return ''; }
+      return html`<div class="rdv-case ${classe}"><h4>${titre}</h4>${contenu}</div>`;
+    };
+    const themes = positionnement(ctx, r.themes);
     const cases = [
       html`<div class="rdv-case rdv-dernier"><h4>Dernier échange</h4>${dernier}</div>`,
-      html`<div class="rdv-case"><h4>À venir</h4>${avenir.length ? html`<ul>${avenir}</ul>` : html`<p class="ap-vide">Ni tâche ouverte ni rendez-vous prévu.</p>`}</div>`,
-      html`<div class="rdv-case"><h4>Dossiers actifs${dossiers.length ? html` <span class="compte">${dossiers.length}</span>` : ''}</h4>${dossiers.length ? html`<ul>${dossiers.slice(0, 4).map((x) => html`<li>${lien(x.route, x.titre || 'Sans titre')} ${badgeStatut(x.statut)}</li>`)}${plus(dossiers.length - 4, '', `et ${dossiers.length - 4} autre${dossiers.length - 4 > 1 ? 's' : ''}`)}</ul>` : html`<p class="ap-vide">Aucun dossier actif.</p>`}</div>`,
-      type === 'structure' ? html`<div class="rdv-case"><h4>Contacts clés</h4>${r.contacts.length ? html`<ul>${r.contacts.slice(0, 3).map((c) => html`<li>${lien(`ecosysteme/personne/${c.personne.id}`, Hub.relations.nomPersonne(c.personne))}<small>${pluriel(c.echanges, 'échange')}</small></li>`)}</ul>` : html`<p class="ap-vide">Aucun contact vu en échange.</p>`}</div>` : '',
-      html`<div class="rdv-case rdv-themes themes-hub"><h4>Piliers et axes</h4>${positionnement(ctx, r.themes)}</div>`,
+      casePleine('rdv-avenir', 'À venir', avenir.length ? html`<ul>${avenir}</ul>` : null, 'ni tâche ouverte ni rendez-vous prévu'),
+      casePleine('rdv-dossiers', html`Dossiers actifs <span class="compte">${dossiers.length}</span>`, dossiers.length ? html`<ul>${dossiers.slice(0, 4).map((x) => html`<li>${lien(x.route, x.titre || 'Sans titre')} ${badgeStatut(x.statut)}</li>`)}${plus(dossiers.length - 4, '', `et ${dossiers.length - 4} autre${dossiers.length - 4 > 1 ? 's' : ''}`)}</ul>` : null, 'aucun'),
+      type === 'structure' ? casePleine('rdv-contacts', 'Contacts clés', r.contacts.length ? html`<ul>${r.contacts.slice(0, 3).map((c) => html`<li>${lien(`ecosysteme/personne/${c.personne.id}`, Hub.relations.nomPersonne(c.personne))}<small>${pluriel(c.echanges, 'échange')}</small></li>`)}</ul>` : null, 'aucun contact vu en échange') : '',
+      casePleine('rdv-themes themes-hub', 'Piliers et axes', String(themes).includes('ap-vide') ? null : themes, 'à positionner'),
     ];
-    return html`<section class="rdv" aria-labelledby="rdv-titre-${type}"><h3 class="rdv-titre" id="rdv-titre-${type}">${icone('cible', 15)} Préparer le RDV</h3><div class="rdv-grille">${cases}</div></section>`;
+    return html`<section class="rdv" aria-labelledby="rdv-titre-${type}"><h3 class="rdv-titre" id="rdv-titre-${type}">${icone('cible', 15)} Préparer le RDV</h3><div class="rdv-grille">${cases}</div>
+      ${vides.length ? html`<p class="rdv-vides">${vides.map((v, i) => html`${i ? ' · ' : ''}${v}`)}</p>` : ''}</section>`;
   }
 
   function ficheStructure(ctx, id, etat) {

@@ -1314,3 +1314,9 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .me-tuiles .kpi a {display:flex;align-items:center;gap:10px;min-height:30px}
 .me-tuiles .kpi strong {flex:none;min-width:1.5em;font-size:21px;line-height:1}
 .me-tuiles .kpi strong + span {line-height:1.25}
+/* Cycle 3 · Bandeau RDV : sous 700 px de large, « Dernier échange » et « À venir » en pleine
+   largeur ; les cases vides tiennent en une ligne discrète en bas du bandeau. */
+.rdv {container-type:inline-size}
+@container (max-width:700px) {.rdv-grille :is(.rdv-dernier,.rdv-avenir) {grid-column:1/-1}}
+.rdv-vides {margin:8px 2px 0;font-size:12px;line-height:1.5;color:var(--texte-2)}
+.rdv-vides strong {font-weight:600;color:#5a6b85}
