@@ -64,4 +64,24 @@ assert.match(/<p class="fiche-liens">([\s\S]*?)<\/p>/.exec(fiche2)[1], /Inès D�
 const T2 = { interactions: [{ id: 1, Objet: 'Note isolée', Date: now }], participants: [], taches: [] };
 assert.ok(!String(H.vues.interactions.rendre(contexte(T2), ['1'], {})).includes('fiche-liens'));
 
+// ---- 3. Mon espace : actions sur les lignes, tuiles par famille ----
+const L = (cle) => String(H.vues.monespace.rendre(ctx, ['liste', cle]));
+const surveiller = L('surveiller');
+// Chaque dossier propose « + Tâche » et « Interaction », préremplis avec le dossier.
+assert.match(surveiller, /<button type="button" class="btn petit discret" data-action="tache" data-opportunite="3"[^>]*>.*Tâche<\/button>/s);
+assert.match(surveiller, /<button type="button" class="btn petit discret" data-action="interaction" data-opportunite="3"[^>]*>.*Interaction<\/button>/s);
+const nDossiers = (surveiller.match(/<li class="ligne-actionnable">/g) || []).length;
+assert.equal(nDossiers, 5);
+assert.equal((surveiller.match(/data-action="interaction"/g) || []).length, nDossiers, 'un bouton par ligne');
+const critiques = L('critiques');
+assert.match(critiques, /data-action="tache" data-opportunite="2"/);
+// Un projet préremplit le projet (même formulaire que sur sa fiche).
+const T3 = { ...globalThis.TABLES_FICTIVES, projets: [{ id: 9, Titre: 'Projet sans action', Statut: 'En cours' }], partiesPrenantes: [] };
+assert.match(String(H.vues.monespace.rendre(contexte(T3), ['liste', 'surveiller'])), /data-action="interaction" data-projet="9"/);
+// Relances : la structure (et l'opportunité si elle est unique) préremplies.
+assert.match(L('relances'), /data-action="interaction" data-structure="6" data-opportunite="3"/);
+assert.match(L('relances'), /data-action="tache" data-structure="6" data-opportunite="3"/);
+// Les boutons portent un nom accessible explicite.
+assert.match(surveiller, /aria-label="Nouvelle tâche · Apprentissage frugal pour capteurs"/);
+
 console.log('hub-cycle3 : OK');

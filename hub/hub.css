@@ -1300,3 +1300,7 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .fiche-lien>svg {flex:none;margin-top:2px;color:var(--accent)}
 .fiche-lien>span {min-width:0;overflow-wrap:anywhere}
 .fiche-lien small {color:var(--texte-2)}
+/* Cycle 3 · Lignes actionnables de Mon espace : « + Tâche » / « Interaction » sous la ligne, sans ouvrir la fiche */
+.ligne-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ligne-actions .btn.petit {min-height:26px;padding:2px 8px;gap:4px;font-weight:550}
+.ligne-actions .btn.petit svg {color:var(--accent)}
