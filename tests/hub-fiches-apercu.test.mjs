@@ -24,14 +24,16 @@ const tables = {
   missions: [{id:10,Nom:'Chaires',Parent:11,Niveau:2},{id:11,Nom:'Recherche académique',Niveau:1,Domaine:1},{id:20,Code:'SM-07',Nom:'Valorisation et transfert',Niveau:1}],
   personnes: [{id:1,Prenom:'Anne',Nom:'Titulaire'},{id:2,Prenom:'Paul',Nom:'Industriel'},{id:3,Prenom:'Léa',Nom:'Encadrante'}],
   structures: [{id:1,Nom:'Entreprise X'},{id:2,Nom:'Équipe Y'}],
+  technologies: [{id:1,Nom:'Brique Z',Porteurs:[3],Structures_detentrices:[2],Thematiques:[4]},{id:2,Nom:'Brique citée',Porteurs_source:'P. Industriel'}],
   projets: [
     {id:1,Titre:'Chaire IA',Type:'Chaire',Thematiques:[1,4],Statut:'En cours',URL:'https://exemple.fr/chaire'},
     {id:2,Titre:'Thèse CIFRE',Type:'CIFRE',Thematiques:[3],Statut:'En cours'},
+    {id:3,Titre:'Pool X',Type:"Pool d'ingénieurs",Statut:'En cours'},
   ],
   partiesPrenantes: [
     {id:1,Projet:1,Personne:1,Role:'Titulaire'},{id:2,Projet:1,Structure:1,Role:'Partenaire'},
     {id:3,Projet:2,Structure:1,Role:'Partenaire'},{id:4,Projet:2,Personne:2,Role:'Contact partenaire'},
-    {id:5,Projet:2,Personne:3,Role:'Contact Cluster'},{id:6,Projet:2,Structure:2,Role:'Équipe Cluster'},
+    {id:5,Projet:2,Personne:3,Role:'Contact Cluster'},{id:7,Projet:3,Structure:1,Role:'Partenaire'},{id:8,Projet:3,Personne:2,Role:'Contact partenaire'},{id:6,Projet:2,Structure:2,Role:'Équipe Cluster'},
   ],
   opportunites: [{id:1,Titre:'Opportunité',Statut:'Qualification',Thematiques:[]}],
   acteursOpportunites: [{id:1,Opportunite:1,Structure:1,Role:'Partenaire'}],
@@ -60,5 +62,21 @@ avant(opp,'<h3>Partenaires','<h3>Côté Cluster');
 assert.match(opp,/href="#\/ecosysteme\/structure\/1"/);
 assert.match(opp,/À positionner/);
 assert.match(opp,/Porteur à renseigner/);
+
+// Fiches CRM : projets et dossiers regroupés par nature, briques comprises.
+const contact = String(H.vues.ecosysteme.rendre(ctx,['personne','2'],{}));
+assert.match(contact,/Projets et dossiers/);
+avant(contact,'<h4>CIFRE','<h4>Pool d');
+avant(contact,'<h4>Pool d','<h4>Briques technologiques');
+assert.match(contact,/brique\/2"/);
+assert.match(contact,/correspondance à confirmer/);
+const encadrante = String(H.vues.ecosysteme.rendre(ctx,['personne','3'],{}));
+assert.match(encadrante,/Contact Cluster/);
+assert.match(encadrante,/brique\/1"/);
+assert.doesNotMatch(encadrante,/correspondance à confirmer/);
+const entreprise = String(H.vues.ecosysteme.rendre(ctx,['structure','1'],{}));
+avant(entreprise,'<h4>Chaires','<h4>CIFRE');
+avant(entreprise,'<h4>CIFRE','<h4>Pool d');
+assert.match(String(H.vues.ecosysteme.rendre(ctx,['structure','2'],{})),/brique\/1"/);
 
 console.log('fiches-apercu : OK');

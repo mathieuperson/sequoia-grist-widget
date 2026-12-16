@@ -1112,3 +1112,8 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 @media (min-width:900px){.fiche-apercu:has(.ap-tuile:nth-child(3)) {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr)}}
 /* Widget étroit : les deux camps côte à côte, les piliers et axes sur toute la largeur. */
 @media (max-width:899px){.fiche-apercu .ap-themes {grid-column:1/-1}}
+
+/* Fiches CRM : projets et dossiers d'une personne ou d'une structure, par nature. */
+.dossiers-nature + .dossiers-nature {margin-top:12px}
+.dossiers-nature h4 {display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5a6b85}
+.dossiers-nature .meta {margin-left:6px}
