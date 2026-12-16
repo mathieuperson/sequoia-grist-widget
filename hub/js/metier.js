@@ -53,13 +53,16 @@
   }
 
   // ---- États d'une opportunité ou d'un projet (repris de la PR #73) ----
+  // gravite : « critique » (bloqué, échéance dépassée) = à traiter maintenant ;
+  // « surveiller » = à regarder sans urgence. « Sans prochaine action » touche
+  // presque tous les dossiers : ton discret, pour ne pas noyer les urgences.
   const ETATS = [
-    { cle: 'bloque', label: 'Bloqué', niveau: 'critique' },
-    { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique' },
-    { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'alerte' },
-    { cle: 'froid', label: 'Froid', niveau: 'alerte' },
-    { cle: 'stagne', label: 'Stagne', niveau: 'info' },
-    { cle: 'aRevoir', label: 'À revoir', niveau: 'info' },
+    { cle: 'bloque', label: 'Bloqué', niveau: 'critique', gravite: 'critique' },
+    { cle: 'retard', label: 'Échéance dépassée', niveau: 'critique', gravite: 'critique' },
+    { cle: 'sansAction', label: 'Sans prochaine action', niveau: 'discret', gravite: 'surveiller' },
+    { cle: 'froid', label: 'Froid', niveau: 'alerte', gravite: 'surveiller' },
+    { cle: 'stagne', label: 'Stagne', niveau: 'info', gravite: 'surveiller' },
+    { cle: 'aRevoir', label: 'À revoir', niveau: 'info', gravite: 'surveiller' },
   ];
   // ctx : { taches, dernierEchange, etapeDepuis, echeance, dateRevue, actif, now, seuils }
   // Une donnée absente ne déclenche rien : on ne suppose pas un âge inconnu.
@@ -91,6 +94,7 @@
     // Au plus trois étiquettes, les plus graves d'abord.
     e.etiquettes = ETATS.filter((x) => e.flags[x.cle]).slice(0, 3);
     e.urgence = (e.flags.bloque ? 8 : 0) + (e.flags.retard ? 6 : 0) + (e.flags.sansAction ? 4 : 0) + (e.flags.froid ? 3 : 0) + (e.flags.aRevoir ? 2 : 0) + (e.flags.stagne ? 1 : 0);
+    e.gravite = e.flags.bloque || e.flags.retard ? 'critique' : e.urgence > 0 ? 'surveiller' : null;
     return e;
   }
   const opportuniteActive = (o) => !!o.Statut && !STATUTS_OPPORTUNITE_CLOS.includes(o.Statut);

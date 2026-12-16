@@ -191,6 +191,7 @@ main { flex: 1; overflow-y: auto; padding: 20px 22px 40px; outline: none; }
 .etat-critique { background: #fee2e2; color: #991b1b; }
 .etat-alerte { background: #ffedd5; color: #9a3412; }
 .etat-info { background: #e0f2fe; color: #075985; }
+.etat-discret { background: #eef1f5; color: #4b5870; font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .chip { font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--vert-clair); color: var(--vert-fonce); }
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--degrade); color: #fff; font-weight: 700; font-size: 12px; flex: none; vertical-align: middle; }
@@ -1202,3 +1203,14 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .f-replie summary {cursor:pointer;font-size:13px;font-weight:650;color:var(--texte-2);display:flex;align-items:center;gap:6px}
 .f-replie[open] summary {margin-bottom:10px}
 .f-motif {margin-top:4px}
+
+/* ---- Cycle 2 : listes exactes, « Préparer le RDV », indicateurs COPIL ---- */
+/* Page d'une liste ouverte depuis une tuile : titre + critère en clair. */
+.liste-tete {margin:0 0 12px}
+.liste-tete h2 {display:flex;align-items:center;gap:6px}
+.liste-tete .sous-titre {font-size:13px;max-width:70ch}
+/* « À surveiller » : replié sous les urgences, sans couleur d'alerte. */
+.a-surveiller {margin-top:10px;border-top:1px solid var(--sep);padding-top:8px}
+.a-surveiller summary {cursor:pointer;font-size:13px;font-weight:600;color:var(--texte-2);display:flex;align-items:center;gap:4px}
+.a-surveiller summary small {font-weight:400}
+.a-surveiller[open] summary {margin-bottom:4px}

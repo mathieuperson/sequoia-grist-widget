@@ -277,7 +277,7 @@
     // Titre d'un écran pour l'historique : data-titre-vue de la vue s'il existe,
     // sinon le texte propre du premier h2 (sans compteur ni sigle).
     function titreVue(route, defaut) {
-      if (route.espace === 'monespace') return 'Mon espace';
+      if (route.espace === 'monespace' && !route.params.length) return 'Mon espace';
       // Seul data-titre-vue déclare un titre de page : les autres data-titre-*
       // (ex. data-titre-tache) pré-remplissent des formulaires.
       const declare = el.contenu.querySelector('[data-titre-vue]')?.dataset.titreVue;
