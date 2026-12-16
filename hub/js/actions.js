@@ -47,7 +47,7 @@
   async function formulaireTache(ctx, d) {
     const t = d.id ? ctx.db.parId('taches', nombre(d.id)) : null;
     const [statuts, priorites] = await Promise.all([ctx.db.choix('taches', 'Statut'), ctx.db.choix('taches', 'Priorite')]);
-    const v = t || { Statut: 'À faire', Priorite: 'Normale', Opportunite: nombre(d.opportunite), Interaction: nombre(d.interaction), Projet: nombre(d.projet),
+    const v = t || { Titre: d.titre || '', Statut: 'À faire', Priorite: 'Normale', Opportunite: nombre(d.opportunite), Interaction: nombre(d.interaction), Projet: nombre(d.projet),
       Structures_concernees: d.structure ? [nombre(d.structure)] : [], Personnes_concernees: d.personne ? [nombre(d.personne)] : [] };
     const corps = html`
       ${!t ? contexteTravail(ctx, d) : ''}<label>Titre<input name="Titre" required value="${v.Titre || ''}" maxlength="300"></label>

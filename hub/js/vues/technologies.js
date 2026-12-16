@@ -127,7 +127,12 @@
       <header class="fiche-tete"><div class="fiche-titre">${pastilleType(t.Type,true)}<h2>${t.Nom}</h2>
         <p>${badgeStatut(t.Statut_valorisation)} ${H.ui.badge(t.Validation_scientifique,'discret')}${t.ID_externe?H.ui.badge(t.ID_externe,'discret'):''}${t.Famille_brevet&&t.Famille_brevet!==t.Nom?H.ui.badge('Famille · '+t.Famille_brevet,'discret'):''}</p>
         ${lienSource(t)}</div>
-        <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}</div></header>
+        <div class="fiche-actions">${H.actions.boutonEdition('technologies',t)}
+          ${/* Une tâche n'a pas de lien vers une brique : on la range dans la sous-mission des briques,
+               avec la structure détentrice, et son titre nomme la brique. Pas d'« Interaction » ici :
+               la structure détentrice est côté Cluster, elle n'est pas un partenaire de l'échange. */''}
+          <button type="button" class="btn" data-action="tache" data-mission="${sm?.id||''}" data-domaine="innovation"
+            data-structure="${structures.find(a=>a.id)?.id||''}" data-titre="${'Brique · '+t.Nom+' : '}">${H.ui.icone('plus',16)} Tâche</button></div></header>
       ${H.vues.outilsEcosysteme.apercu(ctx,{themes:t.Thematiques,groupes:[
         {titre:'Porteurs',acteurs:porteurs,vide:'Porteur à renseigner'},
         {titre:'Structures détentrices',acteurs:structures,vide:'Structure à renseigner'}]})}

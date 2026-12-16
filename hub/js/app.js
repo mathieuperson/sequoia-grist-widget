@@ -346,7 +346,11 @@
       try { corps = String(vue.rendre(ctx, route.params, etat)); }
       catch (e) { console.error(e); corps = String(html`<p class="bandeau erreur">Cet écran n'a pas pu s'afficher.</p>`); }
       nettoyerVue?.();
-      el.contenu.innerHTML = (manquantes.length ? String(html`<p class="bandeau attention">${icone('alerte', 16)} Tables du Hub introuvables ou non conformes : ${manquantes.join(', ')}. Vérifiez que le widget est installé dans un document SequoIA Hub.</p>`) : '') + carte + corps;
+      el.contenu.innerHTML = (manquantes.length ? String(html`<p class="bandeau attention">${icone('alerte', 16)} Tables du Hub introuvables ou non conformes : ${manquantes.join(', ')}. Vérifiez que le widget est installé dans un document SequoIA Hub.</p>`) : '') + corps;
+      // « Relations » rejoint les actions de l'en-tête de fiche (en dernier) ; à défaut, il précède la vue.
+      const actionsFiche = carte && el.contenu.querySelector('.fiche-tete .fiche-actions');
+      if (actionsFiche) actionsFiche.insertAdjacentHTML('beforeend', carte);
+      else if (carte) el.contenu.insertAdjacentHTML('afterbegin', carte);
       nettoyerVue = vue.apres?.(el.contenu, ctx, route.params, etat);
       Hub.ui.activerSelecteurs(el.contenu);
       if (focus) restaurerFocus(focus);

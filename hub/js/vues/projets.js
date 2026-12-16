@@ -76,6 +76,14 @@
     </tbody></table>`;
   }
 
+  // En-tête des fiches dossier : « Éditer » (seul primaire), puis toujours
+  // Interaction et Tâche, dans cet ordre ; les actions propres à la fiche suivent.
+  const attributs = (a) => Hub.ui.brut(Object.entries(a).map(([k, v]) => ` ${k}="${Hub.echapper(v)}"`).join(''));
+  function actionsSuivi(cible, interaction) {
+    return html`<button type="button" class="btn" data-action="interaction"${attributs({ ...cible, ...interaction })}>${icone('bulle', 16)} Interaction</button>
+      <button type="button" class="btn" data-action="tache"${attributs(cible)}>${icone('plus', 16)} Tâche</button>`;
+  }
+
   function blocPilotage(ctx, table, r, e) {
     return section('Pilotage', html`<dl class="champs">
         <dt>Priorité</dt><dd>${badgePriorite(r.Priorite) || '—'}</dd>
@@ -119,10 +127,9 @@
           <p>${badgeStatut(o.Statut)} ${badgePriorite(o.Priorite)} ${nomsDispositifs(ctx, o.Dispositifs).map((d) => badge(d, 'discret'))} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">
           ${Hub.actions.boutonEdition("opportunites",o)}
-          ${conversion ? html`<button type="button" class="btn primaire" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
-          ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn primaire'))}
-          <button type="button" class="btn" data-action="interaction" data-opportunite="${o.id}">${icone('bulle', 16)} Interaction</button>
-          <button type="button" class="btn" data-action="tache" data-opportunite="${o.id}">${icone('plus', 16)} Tâche</button>
+          ${actionsSuivi({ 'data-opportunite': o.id })}
+          ${conversion ? html`<button type="button" class="btn" data-action="lier-projet" data-id="${o.id}">${icone('plus',16)} Créer ou rattacher un projet</button>` : ''}
+          ${lies.map(p=>lien('projets/projet/'+p.id,lies.length===1?'Ouvrir le projet':'Ouvrir · '+p.Titre,'btn'))}
         </div>
       </header>
       ${apercu(ctx, { groupes: groupesApercu(o, f.acteurs, 'opportunite'), themes: o.Thematiques })}
@@ -171,7 +178,7 @@
       <header class="fiche-tete"><div class="fiche-titre"><h2>${p.Titre || 'Sans titre'}${p.Acronyme ? html` <small>${p.Acronyme}</small>` : ''}</h2>
         <p>${badge(chaire ? p.Type_chaire || 'Chaire' : p.Type, 'discret')} ${badgeStatut(p.Statut)} ${badgePriorite(p.Priorite)} ${etiquettes(e)}</p></div>
         <div class="fiche-actions">${Hub.actions.boutonEdition("projets",p)}
-          <button class="btn" data-action="interaction" data-reunion="oui" data-projet="${p.id}">+ Réunion et CR</button>
+          ${actionsSuivi({ 'data-projet': p.id }, { 'data-reunion': 'oui' })}
           ${chaire ? Hub.chaires.pageOfficielle(p, 'bouton') : ''}</div>
       </header>
       ${apercu(ctx, { groupes: groupesApercu(p, f.parties, nature), themes: p.Thematiques })}
@@ -194,6 +201,7 @@
       </div>`;
   }
 
+  Hub.vues.outilsDossiers = { actionsSuivi };
   Hub.vues.projets = {
     id: 'projets', titre: 'Projets et opportunités', icone: 'cible',
     apres(contenu) {
