@@ -214,8 +214,11 @@
     { cle: '30j', label: '30 jours' },
     { cle: 'trimestre', label: 'Trimestre' },
     { cle: 'annee', label: 'Année civile' },
+    { cle: 'precedente', label: 'Année précédente' },
     { cle: 'tout', label: 'Depuis le début' },
   ];
+  // Par défaut l'année civile en cours : c'est la grille du COPIL.
+  const PERIODE_DEFAUT = 'annee';
   function periode(cle, now) {
     const t = typeof now === 'number' ? now : Hub.maintenant();
     const [a, m] = Hub.jourCle(t).split('-').map(Number);
@@ -224,9 +227,11 @@
       const q = Math.floor((m - 1) / 3);
       return { cle, label: `T${q + 1} ${a}`, debut: minuit(`${a}-${String(q * 3 + 1).padStart(2, '0')}-01`), fin: t };
     }
-    if (cle === 'annee') return { cle, label: `Année ${a}`, debut: minuit(`${a}-01-01`), fin: t };
+    // Année précédente : du 1er janvier au 31 décembre de N-1, à Paris (fin = veille de minuit).
+    if (cle === 'precedente') return { cle, label: `Année ${a - 1}`, debut: minuit(`${a - 1}-01-01`), fin: minuit(`${a}-01-01`) - 1 };
     if (cle === 'tout') return { cle, label: 'Depuis le début', debut: null, fin: t };
-    return { cle: '30j', label: '30 derniers jours', debut: t - 30 * Hub.J, fin: t };
+    if (cle === '30j') return { cle, label: '30 derniers jours', debut: t - 30 * Hub.J, fin: t };
+    return { cle: 'annee', label: `Année ${a}`, debut: minuit(`${a}-01-01`), fin: t };
   }
   const dansPeriode = (date, p) => typeof date === 'number' && date <= p.fin && (p.debut === null || date >= p.debut);
   // Série pour l'histogramme : un point par mois de la période (par année au-delà
@@ -295,6 +300,6 @@
     SEUILS, HORIZONS, ETATS, horizonTache, grouperTaches, trierTaches, basculerTache, tacheOuverte, rangPriorite,
     etats, etatsOpportunite, etatsProjet, opportuniteActive, projetActif,
     colonnesEntonnoir, relances, indicateurs, montantEstime, totalMontants, serieMensuelle, compter, validerTache, validerInteraction,
-    PERIODES, periode, dansPeriode, seriePeriode, CODES_PILIERS, piliers, repartitionPiliers,
+    PERIODES, PERIODE_DEFAUT, periode, dansPeriode, seriePeriode, CODES_PILIERS, piliers, repartitionPiliers,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

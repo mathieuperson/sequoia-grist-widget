@@ -21,14 +21,20 @@ assert.deepEqual(M.periode('trimestre', now), { cle: 'trimestre', label: 'T4 202
 assert.equal(M.periode('trimestre', iso('2026-05-02T10:00:00Z')).label, 'T2 2026');
 assert.equal(M.periode('tout', now).debut, null);
 assert.equal(M.periode('30j', now).debut, now - 30 * J);
-assert.equal(M.periode('inconnue', now).cle, '30j', 'défaut sûr');
+assert.equal(M.periode('inconnue', now).cle, 'annee', 'défaut : année civile en cours');
+assert.equal(M.periode(undefined, now).label, 'Année 2026');
+// Année précédente : 1er janvier → 31 décembre 2025, à Paris.
+const prec = M.periode('precedente', now);
+assert.deepEqual([prec.label, prec.debut, prec.fin], ['Année 2025', iso('2024-12-31T23:00:00Z'), iso('2025-12-31T23:00:00Z') - 1]);
+assert.ok(M.dansPeriode(iso('2025-12-31T22:59:00Z'), prec) && !M.dansPeriode(iso('2025-12-31T23:00:00Z'), prec), 'le 1er janvier 2026 à Paris n’est plus dans 2025');
+assert.equal(H.formatDate(prec.fin, { utc: false }), '31/12/2025');
 // Le 1er janvier à 0 h 30 à Paris (23 h 30 UTC la veille) est bien dans l'année.
 assert.ok(M.dansPeriode(iso('2025-12-31T23:30:00Z'), M.periode('annee', now)));
 assert.ok(!M.dansPeriode(iso('2025-12-31T22:30:00Z'), M.periode('annee', now)));
 assert.ok(!M.dansPeriode(now + J, M.periode('tout', now)), 'un rendez-vous futur ne compte pas');
 // Série : la somme des barres égale le nombre d'éléments de la période.
-const dates = [jour('2024-03-02'), jour('2026-01-01'), jour('2026-06-15'), jour('2026-12-01'), now - 3600, now + J];
-for (const cle of ['30j', 'trimestre', 'annee', 'tout']) {
+const dates = [jour('2024-03-02'), jour('2025-05-10'), jour('2026-01-01'), jour('2026-06-15'), jour('2026-12-01'), now - 3600, now + J];
+for (const cle of ['30j', 'trimestre', 'annee', 'precedente', 'tout']) {
   const P = M.periode(cle, now);
   const s = M.seriePeriode(dates, P);
   assert.equal(s.serie.reduce((n, x) => n + x.valeur, 0), dates.filter((d) => M.dansPeriode(d, P)).length, cle + ' : somme des barres');
@@ -36,7 +42,8 @@ for (const cle of ['30j', 'trimestre', 'annee', 'tout']) {
 assert.deepEqual(M.seriePeriode(dates, M.periode('annee', now)).serie.map((x) => x.cle), Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`));
 const tout = M.seriePeriode(dates, M.periode('tout', now));
 assert.equal(tout.pas, 'annee', 'plus de 24 mois : une barre par année');
-assert.deepEqual(tout.serie.map((x) => [x.cle, x.valeur]), [['2024', 1], ['2025', 0], ['2026', 4]]);
+assert.deepEqual(tout.serie.map((x) => [x.cle, x.valeur]), [['2024', 1], ['2025', 1], ['2026', 4]]);
+assert.deepEqual(M.seriePeriode(dates, prec).serie.map((x) => x.cle), Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, '0')}`));
 
 // ---- Piliers ----
 const themes = { 1: { Code: 'P1' }, 2: { Code: 'P2' }, 5: { Code: 'P2.1', Parent: 2 }, 9: { Code: 'X', Parent: 5 }, 7: { Code: 'Autre' } };
@@ -58,7 +65,7 @@ const lignes = (page) => {
   return ul ? (ul[1].match(/<li[\s>]/g) || []).length : 0;
 };
 const ouvrir = (route) => String(H.vues.pilotage.rendre(ctx, route.split('/').slice(1), {}));
-for (const cle of ['30j', 'trimestre', 'annee', 'tout']) {
+for (const cle of ['30j', 'trimestre', 'annee', 'precedente', 'tout']) {
   const page = String(H.vues.pilotage.rendre(ctx, [], { periode: cle }));
   assert.match(page, new RegExp(`data-etat-periode="${cle}" aria-pressed="true"`), cle + ' : période choisie signalée');
   // Toutes les tuiles chiffrées ouvrent une liste qui a autant de lignes.
@@ -99,6 +106,15 @@ const liste = ouvrir('pilotage/liste/interactions.P2/annee');
 assert.match(liste, /<nav class="ariane"[^>]*><ol><li><a class="lien" href="#\/activites">Pilotage<\/a><\/li><li><a class="lien" href="#\/pilotage">Indicateurs<\/a><\/li>/);
 assert.match(liste, /<h2>Interactions · P2 · IA, cybersécurité et défense <span class="compte">1<\/span><\/h2>/);
 assert.match(liste, /Période : Année 2026/);
+// Écran ouvert sans choix : année civile en cours ; libellé du total identique à la copie.
+const defaut = String(H.vues.pilotage.rendre(ctx, [], {}));
+assert.match(defaut, /data-etat-periode="annee" aria-pressed="true"/);
+assert.match(defaut, /<tfoot><tr><th scope="row">Total \(éléments distincts\)<\/th>/);
+assert.match(String(H.vues.pilotage.rendre(ctx, [], {})), /data-etat-periode="precedente" aria-pressed="false">Année précédente</);
+// Année précédente sur le banc (daté de 2026) : 0 interaction, histogramme 2025 vide, copie « Année 2025 ».
+const calcPrec = H.vues.outilsIndicateurs.calculer(ctx, 'precedente');
+assert.equal(calcPrec.parCle.interactions.items.length, 0);
+assert.match(H.vues.outilsIndicateurs.texteTableau(ctx, calcPrec), /^Indicateurs SequoIA Hub\nPériode\tAnnée 2025 \(du 01\/01\/2025 au 31\/12\/2025\)/);
 assert.match(ouvrir('pilotage/liste/inconnue/annee'), /Cet indicateur n’existe pas/);
 assert.deepEqual(H.navigation.parent(ctx, { espace: 'pilotage', params: ['liste', 'interactions', 'annee'] }, null), ['pilotage', 'Indicateurs']);
 

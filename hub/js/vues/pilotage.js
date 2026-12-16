@@ -146,7 +146,7 @@
     const multi = calc.colonnes.reduce((n, c) => n + c.rep.multi, 0);
     return html`<div class="ind-piliers-scroll"><table class="tableau ind-piliers"><thead><tr><th scope="col">Pilier</th>${calc.colonnes.map((c) => html`<th scope="col" class="num">${c.label}</th>`)}</tr></thead><tbody>
       ${calc.lignes.map((l) => html`<tr><th scope="row">${l.cle === 'sans' ? html`<span class="ind-sans">${l.label}</span>` : html`<span class="chip pilier-${l.cle}">${l.cle}</span> ${l.label.split(' · ')[1]}`}</th>${calc.colonnes.map((c) => cellule(c, l))}</tr>`)}
-      </tbody><tfoot><tr><th scope="row">Total</th>${calc.colonnes.map((c) => html`<td class="num">${c.rep.total ? lien(routeListe(calc, c.cle), String(c.rep.total)) : '0'}</td>`)}</tr></tfoot></table></div>
+      </tbody><tfoot><tr><th scope="row">Total (éléments distincts)</th>${calc.colonnes.map((c) => html`<td class="num">${c.rep.total ? lien(routeListe(calc, c.cle), String(c.rep.total)) : '0'}</td>`)}</tr></tfoot></table></div>
       <p class="aide">Un élément rattaché à plusieurs piliers compte dans chacun${multi ? ` (${multi} cas)` : ''} : la somme des piliers peut dépasser le total. Pilier d’une interaction : le sien, sinon celui de ses dossiers.</p>`;
   }
 
@@ -178,7 +178,7 @@
       const tuile = (x) => kpi(x.items.length, x.court, { ton: x.ton && x.items.length ? x.ton : '', route: routeListe(calc, x.cle) });
       return html`
         <div class="ind-barre" data-titre-vue="Indicateurs">
-          <div class="segments" role="group" aria-label="Période">${Hub.metier.PERIODES.map((x) => html`<button type="button" class="segment ${x.cle === P.cle ? 'actif' : ''}" data-etat-periode="${x.cle}" aria-pressed="${x.cle === P.cle}">${x.label}</button>`)}</div>
+          <div class="segments" role="group" aria-label="Période">${Hub.metier.PERIODES.map((x) => html`<button type="button" class="segment ${x.cle === P.cle ? 'actif' : ''}" data-etat-periode="${x.cle}" aria-pressed="${String(x.cle === P.cle)}">${x.label}</button>`)}</div>
           <button type="button" class="btn" data-copier-indicateurs>${icone('coche', 16)} Copier le tableau</button>
         </div>
         <h3 class="ind-groupe">Sur la période · ${P.label} <small>${bornes}</small></h3>
