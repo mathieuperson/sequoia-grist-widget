@@ -1256,3 +1256,9 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 .copie-repli textarea {width:100%;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--bord-champ,#7f8ca0);border-radius:7px;padding:8px}
 .mois-h {display:flex;flex-direction:column;align-items:center;line-height:1.15;min-height:2.3em}
 .annee-h {font-size:10px;font-weight:600;color:var(--texte)}
+/* Cartes de mission : le nom de chaque sous-mission est un lien. */
+.tuile-mission {flex-direction:column;gap:8px}
+.tuile-mission-lien {display:flex;align-items:flex-start;gap:12px;text-decoration:none;color:inherit}
+.tuile-sous {display:flex;flex-wrap:wrap;gap:0 14px;list-style:none;margin:-4px 0 0;padding:0 0 0 52px;font-size:12.5px}
+.tuile-sous a {display:inline-block;min-height:24px;line-height:24px;text-decoration:underline;text-decoration-color:#b9d2c6;text-underline-offset:3px}
+.tuile-sous a:hover {text-decoration-color:currentColor}

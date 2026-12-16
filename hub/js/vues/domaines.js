@@ -152,6 +152,15 @@
   }
   const cartes = items => html`<div class="wiki-tuiles">${items.map(([route, nom, symbole, detail]) =>
     lien(route, html`<span class="wiki-tuile-icone">${icone(symbole, 21)}</span><span class="wiki-tuile-texte"><strong>${nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'wiki-tuile'))}</div>`;
+  // Cartes des missions d'un domaine : le nom de chaque sous-mission est un lien
+  // (1 clic au lieu de 2). La carte n'est plus un seul <a> : un lien ne peut pas
+  // en contenir d'autres.
+  const cartesMissions = (cle, racines, sous) => html`<div class="wiki-tuiles">${racines.map((m) => {
+    const enfants = m.origine ? [] : sous.filter((s) => s.Parent === m.id && s.id !== m.id);
+    const detail = m.origine ? 'En commun avec Formation' : m.Description || '';
+    return html`<div class="wiki-tuile tuile-mission">${lien(cle + '/mission/' + m.id, html`<span class="wiki-tuile-icone">${icone(m.origine ? 'lien' : 'cible', 21)}</span><span class="wiki-tuile-texte"><strong>${m.Nom}</strong>${detail ? html`<small>${detail}</small>` : ''}</span>`, 'tuile-mission-lien')}
+      ${enfants.length ? html`<ul class="tuile-sous" aria-label="Sous-missions de ${m.Nom}">${enfants.map((e) => html`<li>${lien(cle + '/mission/' + e.id, e.Nom)}</li>`)}</ul>` : ''}</div>`;
+  })}</div>`;
   function presentationCluster() {
     return html`<header class="wiki-entete"><div><h2>Cluster SequoIA</h2><p>Porté par l’Université de Rennes, le cluster réunit les acteurs bretons de la recherche, de la formation et de l’innovation en intelligence artificielle.</p></div></header>
       ${section('Explorer le cluster', cartes(Object.entries(definitions).map(([cle,[nom,icone]]) => [cle,nom,icone]).concat([['ecosysteme','Écosystème','reseau','Carte, structures et personnes']])))}
@@ -162,7 +171,7 @@
       const {racines, sous} = missionsDomaine(ctx, cle);
       if (!params.length && cle==='recherche' && !racines.length) return lien('wiki/recherche','Consulter la documentation du domaine');
       if (!params.length) return html`${section('Missions', racines.length
-        ? cartes(racines.map(m => [cle + '/mission/' + m.id, m.Nom, m.origine ? 'lien' : 'cible', m.origine ? 'En commun avec Formation' : m.Description || sous.filter(s => s.Parent === m.id).map(s => s.Nom).join(' · ')])) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
+        ? cartesMissions(cle, racines, sous) : vide('Aucune mission reliée à ce domaine dans Grist.'))}
         <p>${lien('wiki/' + cle, 'Consulter la documentation du domaine')}</p>`;
       const m = [...racines, ...sous].find(m => m.id === Number(params[1]));
       if (params[0] !== 'mission' || !m) return html`${vide('Mission introuvable dans ce domaine.')}`;

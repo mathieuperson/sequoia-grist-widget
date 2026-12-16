@@ -109,4 +109,12 @@ for (const [nom, [page, titre, etapes]] of Object.entries(pages)) {
   assert.deepEqual([...f.matchAll(/<li><a [^>]*>([^<]*)<\/a><\/li>/g)].map((x) => x[1]), etapes, nom + ' : étapes');
   assert.ok(!f.includes('›'), nom + ' : séparateur en CSS, jamais orphelin');
 }
+// Cycle 2 (revue Élise) : sur la page d'un domaine, chaque sous-mission est un lien
+// (1 clic) ; la carte n'est plus un seul <a> (pas de lien imbriqué).
+const domaine = String(H.vues.innovation.rendre(ctx, [], {}));
+for (const [mid, nom] of [[11, 'CIFRE'], [12, 'Projets collaboratifs'], [21, 'Briques technologiques'], [22, 'Pool d’ingénieurs'], [31, 'Événements partenaires']]) {
+  assert.ok(domaine.includes(`<li><a class="lien" href="#/innovation/mission/${mid}">${nom}</a></li>`), 'sous-mission cliquable : ' + nom);
+}
+assert.ok(domaine.includes('<a class="tuile-mission-lien" href="#/innovation/mission/20">'), 'la mission reste cliquable');
+assert.ok(!/<a [^>]*>(?:(?!<\/a>).)*<a /s.test(domaine), 'aucun lien imbriqué');
 console.log('hub-navigation : OK');
