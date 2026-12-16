@@ -442,10 +442,11 @@
       rendre();
     });
     conteneur.addEventListener('click', (e) => {
-      // button[data-etat-genre] : filtres par type présentés en boutons (catalogue des briques).
-      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode],button[data-etat-genre]');
+      // button[data-etat-genre|source|vue|tri] : filtres, bascules d'affichage et tris
+      // présentés en boutons (catalogue des briques, « Qui travaille dessus », entonnoir).
+      const bouton = e.target.closest('[data-etat-filtre],[data-etat-periode],button[data-etat-genre],button[data-etat-source],button[data-etat-vue],button[data-etat-tri]');
       if (bouton && el.contenu.contains(bouton)) {
-        const attr = bouton.hasAttribute('data-etat-filtre') ? 'filtre' : bouton.hasAttribute('data-etat-periode') ? 'periode' : 'genre';
+        const attr = ['filtre', 'periode', 'genre', 'source', 'vue', 'tri'].find((k) => bouton.hasAttribute('data-etat-' + k));
         if (bouton.matches('.rx-noeud,.th-onglets button')) delete etatCourant().q;
         etatCourant()[attr] = bouton.getAttribute('data-etat-' + attr);
         rendre();
