@@ -47,10 +47,10 @@
   // Carte du catalogue : mêmes noms cliquables que sur la fiche, mentions non reliées en clair.
   function auteurs(ctx,t){
     const {porteurs,structures}=acteurs(ctx,t);
-    const noms=l=>l.map((a,i)=>html`${i?', ':''}${a.id?lien('ecosysteme/'+a.type+'/'+a.id,a.nom):html`<span class="non-relie">${a.nom}</span>`}`);
-    // Un seul élément par ligne : .porteurs est en flex, sinon chaque virgule deviendrait un élément espacé.
-    return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)}<span>${noms(porteurs)}</span></div>`:''}
-      ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)}<span>${noms(structures)}</span></div>`:''}`;
+    // Noms en éléments directs de .porteurs : le séparateur « · » est posé par la feuille de style.
+    const noms=l=>l.map(a=>a.id?lien('ecosysteme/'+a.type+'/'+a.id,a.nom):html`<span class="non-relie">${a.nom}</span>`);
+    return html`${porteurs.length?html`<div class="porteurs">${H.ui.icone('personne',15)}${noms(porteurs)}</div>`:''}
+      ${structures.length?html`<div class="porteurs">${H.ui.icone('institution',15)}${noms(structures)}</div>`:''}`;
   }
   // Lien vers la publication (notice HAL, article, dépôt de données). Les liens « Article HAL »
   // et « CV HAL » ne pointent pas sur la notice de la ressource elle-même : on le signale.
