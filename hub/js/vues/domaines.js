@@ -365,9 +365,15 @@
   // Déduction en lecture seule, par trois règles EXPLICITES, toujours affichées
   // avec leur raison pour qu'un « expert » ne soit jamais inventé :
   //  1. theme     : la fiche (personne ou structure) porte elle-même l'axe ;
-  //  2. structure : la personne est rattachée aujourd'hui à une structure qui
-  //                 porte l'axe (rattachement direct seulement : pas de
-  //                 propagation aux sous-structures ni aux structures mères) ;
+  //  2. structure : la personne est rattachée aujourd'hui à une ÉQUIPE (ou à
+  //                 une entreprise) qui porte l'axe (rattachement direct
+  //                 seulement : pas de propagation aux sous-structures ni aux
+  //                 structures mères). Les laboratoires, instituts, établissements
+  //                 et institutions sont exclus de cette règle : un grand
+  //                 laboratoire porte souvent les trois piliers, et ses centaines
+  //                 de membres ne sont pas pour autant experts de chaque axe
+  //                 (cas réel : 248 personnes sur un axe). Leurs membres ne
+  //                 remontent que par leur équipe, leur propre thématique ou un dossier ;
   //  3. dossier / brique : partie prenante d'un projet, acteur d'une
   //                 opportunité, porteur ou détenteur d'une brique qui porte l'axe.
   //                 Un dossier clos compte (l'expérience est réelle) mais à part :
@@ -377,11 +383,23 @@
   // ne dit rien d'une compétence.
   const SOURCES_QUI=[
     ['theme','Thématique de la fiche'],
-    ['structure','Rattachement à une structure de l’axe'],
+    ['structure','Membre d’une équipe ou entreprise de l’axe'],
     ['dossier','Projet ou opportunité en cours'],
     ['dossierClos','Projet ou opportunité clos'],
     ['brique','Brique technologique de l’axe']
   ];
+  // Une structure dont l'appartenance dit quelque chose de la compétence :
+  // une équipe, ou une structure hors académique/recherche/institution
+  // (une entreprise). Jamais un laboratoire, un institut, un établissement.
+  const NATURES_LARGES=['academique','recherche','institution','institutionnel','institutionnelle','public','etablissement'];
+  const CATEGORIES_LARGES=/laboratoire|institut|umr|unite de recherche|etablissement|universite|ecole|organisme|federation|pole|campus/;
+  function rattachementSignifiant(s){
+    const p=H.organigramme?.profil(s)||{};
+    if(p.equipe)return true;
+    if(p.labo)return false;
+    if(NATURES_LARGES.includes(H.normaliser(s.Nature||'')))return false;
+    return !(s.Categories||[]).some(c=>CATEGORIES_LARGES.test(H.normaliser(c)));
+  }
   function quiTravaille(ctx,ids){
     const porte=x=>!!x&&!x.Archive&&Array.isArray(x.Thematiques)&&x.Thematiques.some(k=>ids.has(k));
     const jour=H.aujourdhuiDate(typeof ctx.now==='number'?ctx.now:undefined);
@@ -402,7 +420,7 @@
     for(const table of ['personnes','structures'])
       for(const r of ctx.db.lignes(table))if(porte(r))ajouter(table,r.id,themeFiche);
     // 2. Membres actuels des structures qui portent l'axe (et d'elles seules).
-    const structuresAxe=new Map(ctx.db.lignes('structures').filter(porte).map(s=>[s.id,s]));
+    const structuresAxe=new Map(ctx.db.lignes('structures').filter(s=>porte(s)&&rattachementSignifiant(s)).map(s=>[s.id,s]));
     for(const r of ctx.db.lignes('rattachements')){
       const s=structuresAxe.get(r.Structure);
       if(s&&r.Personne&&enCours(r))ajouter('personnes',r.Personne,{source:'structure',texte:'via '+genreS(s),nom:nomS(s),route:'ecosysteme/structure/'+s.id});
@@ -465,7 +483,7 @@
         <p class="qui-raisons">${visibles.map((r,i)=>html`${i?' · ':''}${raison(r)}`)}${reste>0?html` · <span class="qui-raison">et ${reste} autre${reste>1?'s':''}</span>`:''}</p></div></li>`;
     };
     return html`<div class="qui">
-      <p class="th-note qui-regles">Déduit de règles explicites : thématique portée par la fiche ; rattachement actuel à une structure ou une équipe qui porte l’axe (sans propagation aux sous-structures) ; partie prenante d’un projet, d’une opportunité ou d’une brique de l’axe. La participation à un échange ne suffit pas.</p>
+      <p class="th-note qui-regles">Déduit de règles explicites : thématique portée par la fiche ; rattachement actuel à une équipe ou une entreprise qui porte l’axe (pas aux laboratoires, instituts ni établissements, ni aux sous-structures) ; partie prenante d’un projet, d’une opportunité ou d’une brique de l’axe. La participation à un échange ne suffit pas.</p>
       <div class="th-filtres" role="group" aria-label="Type de fiche">
         ${bouton('genre','',!genre,'Tout',tous.length)}${bouton('genre','personnes',genre==='personnes','Personnes',qui.personnes.length)}${bouton('genre','structures',genre==='structures','Structures',qui.structures.length)}
       </div>
@@ -527,5 +545,5 @@
       ${pilier(t)?html`<p>${lien('wiki/thematiques/'+t.Code,'Lire la présentation du pilier')}</p>`:''}
     </div>`;
   }};
-  H.exploration = {themes, nom, route, pilier, enfants, quiTravaille, SOURCES_QUI};
+  H.exploration = {themes, nom, route, pilier, enfants, quiTravaille, SOURCES_QUI, rattachementSignifiant};
 })(typeof window !== 'undefined' ? window : globalThis);
