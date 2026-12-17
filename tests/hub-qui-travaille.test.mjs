@@ -40,7 +40,7 @@ assert.ok(!/data-etat-filtre="personnes"/.test(p), 'l’ancien onglet « Personn
 assert.match(p, /Déduit de règles explicites/);
 assert.match(p, /data-etat-genre="personnes">Personnes <small>4<\/small>/);
 assert.match(p, /data-etat-genre="structures">Structures <small>2<\/small>/);
-assert.match(p, /data-etat-source="structure">Rattachement à une structure de l’axe <small>4<\/small>/);
+assert.match(p, /data-etat-source="structure">Membre d’une équipe ou entreprise de l’axe <small>4<\/small>/);
 assert.match(p, /data-etat-source="dossier">Projet ou opportunité en cours <small>4<\/small>/);
 assert.ok(!/data-etat-source="dossierClos"/.test(p), 'aucun dossier clos sur le banc : source masquée');
 // Tout est cliquable : la fiche et la raison.
@@ -106,6 +106,41 @@ assert.deepEqual(q2.structures.map((x) => x.fiche.Sigle || x.fiche.Nom).sort(), 
 assert.equal(q2.personnes.find((x) => x.fiche.id === 6).raisons[0].route.endsWith('/brique/1'), true, 'la brique est cliquable');
 const vide = String(H.vues.sciences.rendre(contexte({ thematiques: T.thematiques }), ['2'], { filtre: 'qui' }));
 assert.match(vide, /Personne n’est encore relié à cet axe par une règle explicite/);
+
+// ---- 2 bis. Cycle 4 : un gros laboratoire (et un institut) portant l'axe ne fait pas de ses membres des experts ----
+// Cas réel : 248 personnes sur un axe, parce qu'un grand laboratoire porte les trois piliers.
+const T5 = {
+  thematiques: T.thematiques,
+  structures: [
+    { id: 1, Nom: 'Grand laboratoire fictif', Sigle: 'GLAB', Nature: 'Recherche', Categories: ['Laboratoire'], Thematiques: [1, 2] },
+    { id: 2, Nom: 'Institut fictif', Sigle: 'INST', Nature: 'Académique', Categories: ['Institut'], Thematiques: [2] },
+    { id: 3, Nom: 'Équipe du grand labo', Sigle: 'EQG', Nature: 'Recherche', Categories: ['Équipe'], Thematiques: [2] },
+    { id: 4, Nom: 'Entreprise fictive', Sigle: 'ENTR', Nature: 'Economique', Thematiques: [2] },
+    { id: 5, Nom: 'Université fictive', Sigle: 'UFIC', Nature: 'Economique', Categories: ['Établissement'], Thematiques: [2] },
+  ],
+  relationsStructures: [{ id: 1, Structure_source: 3, Structure_cible: 1, Type_relation: 'Composante de' }],
+  personnes: Array.from({ length: 60 }, (_, i) => ({ id: i + 1, Prenom: 'Membre' + (i + 1), Nom: 'Fictif' })),
+  rattachements: [
+    ...Array.from({ length: 50 }, (_, i) => ({ id: i + 1, Personne: i + 1, Structure: 1 })), // 50 membres du grand labo
+    { id: 51, Personne: 51, Structure: 2 }, { id: 52, Personne: 52, Structure: 5 },
+    { id: 53, Personne: 1, Structure: 3 }, // membre du labo ET de l'équipe de l'axe
+    { id: 54, Personne: 53, Structure: 4 }, // salarié de l'entreprise de l'axe
+  ],
+  opportunites: [{ id: 1, Titre: 'Dossier fictif de l’axe', Statut: 'Qualification', Thematiques: [2] }],
+  acteursOpportunites: [{ id: 1, Opportunite: 1, Personne: 2, Role: 'Contact Cluster' }],
+};
+const c5 = contexte(T5);
+const q5 = H.exploration.quiTravaille(c5, new Set([2]));
+assert.deepEqual(q5.personnes.map((x) => [x.fiche.id, x.raisons.map((r) => r.texte + ' ' + r.nom)]).sort((a, b) => a[0] - b[0]),
+  [[1, ['via l’équipe EQG']], [2, ['via l’opportunité Dossier fictif de l’axe']], [53, ['via la structure ENTR']]],
+  'seuls restent : le membre de l’équipe, le porteur du dossier et le salarié de l’entreprise');
+assert.ok(!q5.personnes.some((x) => x.raisons.some((r) => /GLAB|INST|UFIC/.test(r.nom || ''))), 'jamais « via » un laboratoire, un institut ou un établissement');
+// Les structures portant l'axe restent listées pour elles-mêmes.
+assert.deepEqual(q5.structures.map((x) => x.fiche.Sigle).sort(), ['ENTR', 'EQG', 'GLAB', 'INST', 'UFIC']);
+assert.deepEqual([1, 2, 3, 4, 5].map((id) => H.exploration.rattachementSignifiant(T5.structures[id - 1])), [false, false, true, true, false]);
+// Compteurs de la page Thématiques : 3 personnes, pas 53.
+assert.match(String(H.vues.sciences.rendre(c5, [])), /href="#\/sciences\/2"[^>]*>[\s\S]*?<small class="th-compteurs">1 dossier · 3 personnes · 5 structures<\/small>/);
+assert.match(page(c5, 2), /pas aux laboratoires, instituts ni établissements/, 'la règle est écrite à l’écran');
 
 // ---- 3. Sommaire : compteurs sur chaque pilier et chaque axe ----
 const sommaire = String(H.vues.sciences.rendre(ctx, []));
