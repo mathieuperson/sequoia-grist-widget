@@ -1329,3 +1329,10 @@ a.ap-nom:hover,a.ap-nom:focus-visible {color:var(--accent);text-decoration:under
 /* Revue cycle 3 · Liste des opportunités : priorité et étiquettes d'état sous le titre, comme sur le kanban. */
 .opp-liste .opp-signaux {display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;font-weight:400}
 .opp-liste .opp-signaux .etats {margin:0}
+/* Cycle 4 · Menu latéral : les entrées défilent dans leur propre zone, au-dessus du
+   groupe « Travail » qui reste visible en bas sans jamais les recouvrir. */
+#hub-nav .nav {display:flex;flex-direction:column;overflow:hidden;height:100%;padding-bottom:0}
+#hub-nav .nav-defile {flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -12px;padding:0 12px;scrollbar-width:thin;scrollbar-color:#c1cada transparent}
+#hub-nav .nav-defile .ds-marque {display:flex}
+#hub-nav .nav-pied {position:static;flex:none;box-shadow:none;padding-bottom:12px}
+#hub-nav .nav-deborde .nav-pied {box-shadow:0 -10px 12px -12px #0f284140}

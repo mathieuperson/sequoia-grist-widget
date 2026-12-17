@@ -109,16 +109,24 @@
   }
   function navigation(ctx,route) {
     const actif = outils.includes(route.espace) ? 'activites' : route.espace;
-    return html`<nav class="nav" aria-label="Espaces">
-      <a class="ds-marque" href="#/cluster" aria-label="SequoIA Hub — Accueil"><img src="./assets/cluster-sequoia.png" alt="Cluster SequoIA"><span>Hub</span></a>
-      ${groupesMenu.map(([titre,ids],i)=>html`<section class="nav-groupe ${i===groupesMenu.length-1?'nav-pied':''}"><div class="ex-rubrique">${titre}</div>
+    const groupe = ([titre,ids],pied) => html`<section class="nav-groupe ${pied?'nav-pied':''}"><div class="ex-rubrique">${titre}</div>
         ${ids.map(id=>{
           const choisi = actif===id;
           const enfants = choisi && ctx.db.etat.charge ? branche(ctx,id,route) : '';
           const label=noms[id]||Hub.vues[id].titre;
           return html`<div class="nav-zone zone-${id}"><a href="#/${id}" class="nav-entree ${choisi?'actif':''}" ${choisi && (!enfants || (!route.params.length && route.espace===id)) ? html`aria-current="page"` : ''}><i>${symbole(id)}</i><span>${label}</span></a>${enfants}</div>`;
         })}
-      </section>`)}
+      </section>`;
+    // Le groupe « Travail » reste toujours visible en bas, mais HORS de la zone
+    // qui défile : les entrées au-dessus défilent dans leur propre zone et ne
+    // passent jamais sous le pied (il recouvrait « Événementiel » et
+    // « Opérations » quand une branche était dépliée à faible hauteur).
+    return html`<nav class="nav" aria-label="Espaces">
+      <div class="nav-defile">
+        <a class="ds-marque" href="#/cluster" aria-label="SequoIA Hub — Accueil"><img src="./assets/cluster-sequoia.png" alt="Cluster SequoIA"><span>Hub</span></a>
+        ${groupesMenu.slice(0, -1).map((g) => groupe(g, false))}
+      </div>
+      ${groupe(groupesMenu[groupesMenu.length - 1], true)}
     </nav>`;
   }
 
@@ -261,7 +269,7 @@
         precedente.etat = {...etats[precedente.cle]};
         precedente.prospects = ctx.inclureProspects;
         precedente.chemin = ctx.cheminReseau?.slice();
-        precedente.nav = el.nav.firstElementChild?.scrollTop;
+        precedente.nav = el.nav.querySelector('.nav-defile')?.scrollTop;
       }
       const repere = racine.history?.state?.visiteHub;
       const destination = visites.findIndex(v => v.repere === repere && v.adresse === adresse);
@@ -369,7 +377,7 @@
       const changement = nouvelle !== derniereRoute || (index >= 0 && racine.history?.state?.visiteHub !== visites[index].repere);
       const reprise = db.etat.charge && changement ? changerVue(route, nouvelle, cle) : null;
       const etat = (etats[cle] = etats[cle] || {});
-      const scrollNav = changement ? reprise?.nav || 0 : el.nav.firstElementChild?.scrollTop || 0;
+      const scrollNav = changement ? reprise?.nav || 0 : el.nav.querySelector('.nav-defile')?.scrollTop || 0;
       // Le menu et le parcours sont réécrits à chaque rendu (navigation ou
       // rechargement Grist) : on note où était le focus pour le remettre ensuite.
       const actif = document.activeElement;
@@ -380,12 +388,11 @@
       conteneur.dataset.espace = contexte.espace;
       el.nav.innerHTML = String(navigation(ctx, contexte));
       const menu = el.nav.firstElementChild;
-      menu.scrollTop = scrollNav;
-      // Le groupe « Travail » reste collé en bas du menu (CSS sticky) : l'entrée
-      // courante ne doit pas se retrouver dessous quand on la fait défiler.
-      const pied = menu.querySelector('.nav-pied');
+      const defile = menu.querySelector('.nav-defile');
+      defile.scrollTop = scrollNav;
       const courante = menu.querySelector('.nav-branche [aria-current]') || menu.querySelector('[aria-current]');
-      menu.style.scrollPaddingBottom = pied && courante && !pied.contains(courante) ? pied.offsetHeight + 'px' : '';
+      // Ombre au-dessus du pied seulement quand des entrées défilent dessous.
+      menu.classList.toggle('nav-deborde', defile.scrollHeight > defile.clientHeight + 1);
       if (changement && !reprise) courante?.scrollIntoView({block: 'nearest'});
       if (focusNav !== null) ([...menu.querySelectorAll('a')].find(a => a.getAttribute('href') === focusNav) || courante)?.focus({preventScroll: true});
       el.titre.innerHTML = String(html`<h1>${contexte.ficheChaire ? 'Chaires de recherche' : noms[route.espace] || vue.titre}</h1>${!contexte.ficheChaire && vue.sousTitre && vue.sousTitre(route.params) ? html`<span>${vue.sousTitre(route.params)}</span>` : ''}`);
